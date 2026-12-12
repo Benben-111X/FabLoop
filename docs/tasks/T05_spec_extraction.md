@@ -49,6 +49,43 @@
   lossTangent / zIndex`
 - 校验：`sum(thickness) ≈ totalThickness`，偏差 >1% 要报警
 
+✅ **已完成 2026-12-12**（`tools/extract.js` + `tools/extract.py`，18 项测试）
+
+实测一块临时 2 层空板，`getStackup()` 返回 **9 个层项**，比规格书写的结构复杂：
+
+| zIndex | 层 | kind | 厚度 mm | 备注 |
+|---|---|---|---|---|
+| 1 | Top Silkscreen | other | 0 | 零厚度 |
+| 2 | Top Paste Mask | other | 0 | 零厚度 |
+| 3 | Top Solder Mask | other | **0.0100** | **有厚度，必须计入** |
+| 1000 | Top Layer | copper | 0.0350 | |
+| 1001 | Dielectric1 | dielectric | 1.5101 | FR4，Dk 4.5，**Df 报 0** |
+| 9000 | Bottom Layer | copper | 0.0350 | |
+| 10000 | Bottom Solder Mask | other | **0.0100** | |
+| 10001 | Bottom Paste Mask | other | 0 | |
+| 10002 | Bottom Silkscreen | other | 0 | |
+
+合计 1.60003 mm，与 `totalThickness` 偏差 0（`62.993112 mil × 0.0254`）。
+
+**四条踩坑记录**：
+
+1. **`kind` 不能当厚度判据**：阻焊层是 `other` 却有 0.01mm 厚度、还带 Dk/Df。
+   若只对 copper/dielectric 求和，板厚少 0.02mm，而且**看起来也算得通**（1.58 vs 1.6，
+   仍在 1% 容差内）—— 这是最阴的一类错。
+2. **`zIndex` 不连续**：1/2/3 → 1000/1001 → 9000 → 10000+，按数值排序才是物理顺序，
+   按数组下标排会错。
+3. **`material` 空串**：铜层返回 `null`、阻焊层返回 `""`。空串会在下游渲染成
+   「材料叫空字符串」的字段，看起来有值其实没有 —— 统一洗成 `null`。
+4. **`lossTangent` 报 0**：FR-4 实际约 0.02，0 只可能是工艺单没配。当前载流/热阻
+   不依赖它，但做阻抗或损耗分析前必须补，已在 warnings 里留话。
+
+**`_missing` 只记可行动的**：丝印/钢网本来就没有「材料」这一说，给它们记缺失
+会让 14 条缺失里 8 条是废话，真正该看的（铜、介质的材料）被淹没。
+
+**未证伪**：`stackup.unit` 报的是**显示单位**还是存储单位？本次报 `mil` 且换算后
+恰好 1.6mm，但用户把显示切到 mm 后它会不会改口、图元数值会不会跟着变，仍未测。
+`model/units.py` 的做法是「默认 mil + 物理量级自检降级」，改口也不会静默算错。
+
 ### E2 网络与几何
 
 - `PCB_Net.getAllNetsName()` 拿全部网络名

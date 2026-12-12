@@ -1,0 +1,253 @@
+"""
+E1 叠层抽取测试
+===============
+
+分两类断言：
+  1. **换算与自洽** —— 用 R0 实测的真实原始值（mil 域）构造载荷，验算出的 mm 必须对
+  2. **只读与诚实** —— extract.js 里不能有写操作；没做的阶段必须进 _missing 而不是填假值
+
+第 2 类看着像形式主义，但它是这份文档对「只读你的工程」这句承诺的唯一硬保障。
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from model import units  # noqa: E402
+from tools import extract  # noqa: E402
+
+# R0 实测原始值（mil）：板厚 62.993112 -> 1.6000mm，1oz 铜 1.3789524 -> 0.0350mm
+MIL_TOTAL_1P6 = 62.993112
+MIL_CU_1OZ = 1.3789524
+MIL_PP_200UM = 7.8740157
+MIL_CORE_990UM = 38.9763780
+
+
+def make_payload(layers=None, total=None, unit="mil", ok=True) -> dict:
+    if layers is None:
+        layers = [
+            {"zIndex": 1, "layerName": "Top", "kind": "copper",
+             "material": "Cu", "thickness": MIL_CU_1OZ},
+            {"zIndex": 2, "layerName": "PP1", "kind": "dielectric",
+             "material": "FR-4", "thickness": MIL_PP_200UM,
+             "permittivity": 4.3, "lossTangent": 0.02},
+            {"zIndex": 3, "layerName": "Bottom", "kind": "copper",
+             "material": "Cu", "thickness": MIL_CU_1OZ},
+        ]
+    if total is None:
+        total = sum(l["thickness"] for l in layers)
+    return {
+        "ok": ok,
+        "project": {"uuid": "x", "name": "TEST_BOARD", "itemType": "Project"},
+        "board": {"boardName": "Board1", "pcbUuid": "pcb-x", "pcbName": "PCB1"},
+        "stackup": {"unit": unit, "totalThickness": total, "layers": layers},
+        "warnings": [],
+    }
+
+
+# ---------------------------------------------------------------- 换算正确
+
+def test_thickness_converted_from_mil_to_mm():
+    """1oz 铜 1.3789524 mil 必须落回 0.0350 mm —— 这是 R0 的实测锚点。"""
+    doc = extract.assemble(make_payload())
+    cu = doc["stackup"]["layers"][0]
+    assert cu["thickness"] == pytest.approx(0.0350, abs=1e-4)
+    assert doc["stackup"]["unit"] == "mm"
+
+
+def test_self_consistent_stackup_passes():
+    doc = extract.assemble(make_payload())
+    chk = doc["stackup"]["_check"]
+    assert chk["self_consistent"] is True
+    assert chk["delta_pct"] == pytest.approx(0.0, abs=1e-9)
+    assert doc["units"]["warnings"] == []
+
+
+def test_inconsistent_stackup_warns_and_flags():
+    """板厚报 1.6mm 但各层只加到 1.53mm —— 必须报警，且明说后果。"""
+    doc = extract.assemble(make_payload(total=MIL_TOTAL_1P6))
+    chk = doc["stackup"]["_check"]
+    assert chk["self_consistent"] is False
+    assert chk["delta_pct"] > extract.THICKNESS_TOL
+    joined = " ".join(doc["units"]["warnings"])
+    assert "叠层不自洽" in joined
+    assert "阻抗" in joined, "报警要讲清后果，不能只说数字不对"
+
+
+def test_missing_unit_falls_back_with_warning():
+    doc = extract.assemble(make_payload(unit=None))
+    assert doc["units"]["stackup"] == "mil"
+    assert any("未报 unit" in w for w in doc["units"]["warnings"])
+    # 仍然按 mil 换算，不是按 mm
+    assert doc["stackup"]["layers"][0]["thickness"] == pytest.approx(0.0350, abs=1e-4)
+
+
+def test_declared_mm_is_respected():
+    """叠层若真报 mm，就不能再乘 0.0254（那是 25.4 倍错误）。"""
+    layers = [{"zIndex": 1, "layerName": "Top", "kind": "copper",
+               "material": "Cu", "thickness": 0.035}]
+    doc = extract.assemble(make_payload(layers=layers, total=0.035, unit="mm"))
+    assert doc["stackup"]["layers"][0]["thickness"] == pytest.approx(0.035)
+
+
+def test_unknown_unit_warns_but_keeps_default():
+    doc = extract.assemble(make_payload(unit="furlong"))
+    assert doc["units"]["stackup"] == "mil"
+    assert any("无法识别" in w for w in doc["units"]["warnings"])
+
+
+# ---------------------------------------------------------------- 结构一致
+
+def test_layers_sorted_by_zindex():
+    layers = [
+        {"zIndex": 3, "layerName": "C", "kind": "copper", "thickness": 1.0},
+        {"zIndex": 1, "layerName": "A", "kind": "copper", "thickness": 1.0},
+        {"zIndex": 2, "layerName": "B", "kind": "dielectric", "thickness": 1.0},
+    ]
+    doc = extract.assemble(make_payload(layers=layers, total=3.0))
+    assert [l["layerName"] for l in doc["stackup"]["layers"]] == ["A", "B", "C"]
+
+
+def test_only_dielectric_carries_permittivity():
+    """铜层不该出现介电常数 —— 那会让读者以为铜有 Dk。"""
+    doc = extract.assemble(make_payload())
+    top, pp, _ = doc["stackup"]["layers"]
+    assert "permittivity" not in top and "lossTangent" not in top
+    assert pp["permittivity"] == 4.3 and pp["lossTangent"] == 0.02
+
+
+def test_missing_field_is_null_not_guessed():
+    layers = [{"zIndex": 1, "layerName": None, "kind": "copper",
+               "material": None, "thickness": MIL_CU_1OZ}]
+    doc = extract.assemble(make_payload(layers=layers))
+    layer = doc["stackup"]["layers"][0]
+    assert layer["layerName"] is None, "缺失就是 null，不许编一个名字"
+    assert layer["material"] is None
+    paths = [m["path"] for m in doc["_missing"]]
+    assert "stackup.layers[0].layerName" in paths
+
+
+def test_empty_stackup_recorded_not_skipped():
+    payload = make_payload()
+    payload["stackup"] = None
+    doc = extract.assemble(payload)
+    assert doc["stackup"] is None
+    assert any(m["path"] == "stackup" for m in doc["_missing"])
+
+
+# ---------------------------------------------------------------- 诚实记账
+
+def test_unimplemented_stages_are_listed():
+    """E2~E5 没做，必须写明，否则报告层会把「没抽」当成「没有」。"""
+    doc = extract.assemble(make_payload())
+    paths = {m["path"] for m in doc["_missing"]}
+    assert {"nets", "phases", "mech", "dfm"} <= paths
+    assert "stackup" not in paths
+
+
+def test_failed_probe_is_reported():
+    payload = make_payload(ok=False)
+    payload["error"] = "工程内没有 PCB 文档"
+    doc = extract.assemble(payload)
+    assert any("探针未成功" in w for w in doc["units"]["warnings"])
+    assert any("没有 PCB 文档" in w for w in doc["units"]["warnings"])
+
+
+# ---------------------------------------------------------------- 只读约束
+
+def test_payload_has_no_write_calls():
+    """
+    AC-T05-5：extract.js 里不能出现写操作。
+    这是「只读」承诺的可执行版本 —— 靠人记住不如靠 grep。
+    """
+    src = (ROOT / "tools" / "extract.js").read_text(encoding="utf-8")
+    for bad in (".create(", ".modify(", ".delete("):
+        assert bad not in src, f"extract.js 出现写操作 {bad}"
+
+
+def test_payload_does_not_convert_units():
+    """换算只能有一个地方（model/units.py）。JS 里出现 0.0254 就是第二个地方。"""
+    src = (ROOT / "tools" / "extract.js").read_text(encoding="utf-8")
+    assert "0.0254" not in src and "25.4" not in src
+
+
+# ---------------------------------------------------------------- 真实载荷回归
+
+REAL_FIXTURE = ROOT / "tests" / "data" / "stackup_2l_mil.json"
+
+
+def test_real_2l_board_fixture():
+    """
+    真实平台载荷回归（2026-12-12 抓自一块临时 2 层空板）。
+
+    这块板的实测结构比合成数据复杂得多：9 个层项里只有 2 个铜层、1 个介质层，
+    其余 6 个是丝印/钢网/阻焊，其中阻焊带真实厚度 0.01mm。
+    如果按「只有 copper 和 dielectric 才算叠层」来求和，板厚会少 0.02mm 且看起来也算得通。
+    """
+    payload = json.loads(REAL_FIXTURE.read_text(encoding="utf-8"))
+    doc = extract.assemble(payload)
+    st = doc["stackup"]
+
+    assert len(st["layers"]) == 9
+    assert st["totalThickness"] == pytest.approx(1.6, abs=1e-3)
+    assert st["_check"]["self_consistent"] is True
+    assert st["_check"]["delta_pct"] == pytest.approx(0.0, abs=1e-9)
+    assert st["_summary"] == {
+        "copper_layers": 2, "dielectric_layers": 1,
+        "other_layers": 6, "zero_thickness_layers": 4,
+    }
+    # 阻焊层的厚度必须参与，否则总厚对不上
+    mask = [l for l in st["layers"] if l["layerName"] == "Top Solder Mask Layer"][0]
+    assert mask["thickness"] == pytest.approx(0.01, abs=1e-4)
+    # 层顺序按 zIndex：丝印在最上，铜层 1000/9000，底丝印 10002
+    assert st["layers"][0]["layerName"] == "Top Silkscreen Layer"
+    assert st["layers"][-1]["layerName"] == "Bottom Silkscreen Layer"
+
+
+def test_blank_material_becomes_null_without_noise():
+    """
+    实测阻焊层 material 返回 ""、铜层返回 null。
+    空串要变成 null；但丝印/钢网本来没有「材料」，不该往 _missing 里塞记录 ——
+    否则 14 条缺失里 8 条是废话，真正该看的两条（铜、介质）被淹没。
+    """
+    doc = extract.assemble(json.loads(REAL_FIXTURE.read_text(encoding="utf-8")))
+    mats = {l["layerName"]: l["material"] for l in doc["stackup"]["layers"]}
+    assert mats["Top Solder Mask Layer"] is None
+    assert mats["Top Copper" if "Top Copper" in mats else "Top Layer"] is None
+
+    mat_missing = [m["path"] for m in doc["_missing"] if m["path"].endswith(".material")]
+    assert len(mat_missing) == 2, f"只该记铜层和介质层，实际 {mat_missing}"
+    assert "stackup.layers[2].material" not in mat_missing   # 阻焊层（index 2）不记
+
+
+def test_loss_tangent_zero_on_dielectric_warns():
+    """FR-4 的 Df 报 0 是「没配」，不是「无损耗」。要留话，不能沉默。"""
+    doc = extract.assemble(json.loads(REAL_FIXTURE.read_text(encoding="utf-8")))
+    joined = " ".join(doc["units"]["warnings"])
+    assert "lossTangent 报 0" in joined
+    assert "0.02" in joined
+
+
+# ---------------------------------------------------------------- 命令行
+
+def test_cli_raw_to_file(tmp_path):
+    raw = tmp_path / "raw.json"
+    raw.write_text(json.dumps(make_payload(), ensure_ascii=False), encoding="utf-8")
+    out = tmp_path / "sub" / "extract.json"
+    proc = subprocess.run(
+        [sys.executable, str(ROOT / "tools" / "extract.py"),
+         "--raw", str(raw), "--out", str(out)],
+        capture_output=True, text=True, encoding="utf-8", cwd=str(ROOT))
+    assert proc.returncode == 0, proc.stderr
+    doc = json.loads(out.read_text(encoding="utf-8"))
+    assert doc["_stage"] == "E1 叠层"
+    assert doc["stackup"]["layers"]
+    assert "叠层" in proc.stderr, "进度与警告走 stderr，不污染 --raw 的产物"
