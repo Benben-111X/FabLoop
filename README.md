@@ -6,6 +6,8 @@
 
 立项名称：工程检测助手　·　赛道：AI Agent　·　赛事：嘉立创 EDA「AI 驱动硬件开发工具生态热身赛」
 
+> **只想先跑起来？** 直接跳 [七、快速开始](#七快速开始5-分钟不需要板子)——5 分钟、不需要板子、不需要开 EDA 客户端。
+
 ---
 
 ## 零、先读这一节：我们不重写检测
@@ -342,7 +344,7 @@ FabLoop/
 │   └── scan.py              扫描：调 DFM + 归一化 + 定位             ← 待做
 ├── .github/workflows/       dfm.yml：SARIF 上传 + 棘轮门禁
 ├── fabiloop.cmd             Windows 启动器
-├── tests/                   318 项校验，全部对业界对照表核过
+├── tests/                   321 项校验，全部对业界对照表核过
 ├── data/
 │   ├── process_tiers.json   工艺档位能力与成本参数（每项标来源与估算性质）
 │   └── rule_glossary.json   规则人话字典 15 条（人话/后果/豁免/出处/改法）
@@ -377,3 +379,60 @@ FabLoop/
 - `[假设]` 工程假设，必须写明验证方法
 
 **没有来源标签的数字一律不允许出现在报告里。**
+
+---
+
+## 七、快速开始（5 分钟，不需要板子）
+
+前置：Windows + 嘉立创 EDA 专业版 4.1.70 以上（实测 4.1.100）+ Python 3.11~3.13
+（本机 3.13.14，CI 用 3.12，两者都跑过全绿）。
+
+```bash
+git clone <repo> && cd FabLoop
+python -m pip install -r requirements.txt pytest
+
+python tools/check_env.py          # 环境自检：Python / EDA / CLI 端点 / 案例目录
+python -m pytest tests/ -q         # 321 项，约 18 秒
+```
+
+**只要判定结果，不碰 EDA**——`cases/` 里已存好抽取载荷，纯离线可跑：
+
+```bash
+# 人读版一句话结论 + 逐条处置
+python tools/cli.py check cases/demo_3ph_motor --gate serious --brief
+
+# 流水线形态：SARIF 给 Code Scanning，棘轮门禁只拦新增严重项
+python tools/cli.py check cases/demo_3ph_motor --gate serious \
+  --baseline .fabiloop/base.json --format sarif --out out/fabiloop.sarif
+python tools/cli.py check cases/demo_3ph_motor --gate serious \
+  --baseline .fabiloop/base.json --fail-on-new --quiet
+```
+
+退出码：`0` 通过 / `1` 未过门槛 / `2` 用法或输入错误。
+
+**打板对照（E6）**——先看该量什么，再填实测值：
+
+```bash
+python tools/bench.py plan  --case cases/ab_asis    # 量什么、用什么量、量具够不够格（TUR）
+python tools/bench.py check --case cases/ab_asis    # 没填实测值时输出「未测」，不冒充通过
+python tools/bench.py pair  --a cases/ab_asis --b cases/ab_fixed   # A/B 逐字段比对，证明单一变量
+```
+
+产物默认写 `out/bench/<case>/`，不污染 `cases/`。
+
+### 什么时候必须开着 EDA 客户端
+
+`tools/extract.js` 及 `build_*.js` / `e4_*.js` / `e5_*.js` / `e6_export_gerber.js`
+都是在编辑器里跑的载荷，必须经 `lceda-pro invoke` 执行，且**要求客户端已打开目标工程**。
+纯 Python 部分（`cli.py` / `bench.py` / `report.py`）只吃 `cases/` 里的 JSON，不需要客户端。
+
+> `cases/**/*.eprj3` 与 `out/*` 被 `.gitignore` 排除：EDA 工程原文件许可不明，
+> 生成产物可重建。**克隆下来没有 `.eprj3` 是正常的**，离线路径不依赖它。
+
+### 三个最常见的失败
+
+| 现象 | 原因 | 处理 |
+|---|---|---|
+| `dfm 数据缺失：拒绝给出放行结论` | `cases/<case>/dfm_issues.json` 不存在 | 这是**有意设计**，没有 DFM 数据不许放行。先跑 `e5_probe_dfm.js` 采信，或用 `--dfm-replay` 回放 |
+| `getDfmRules()` 抛「仅在私有化构建可用」 | 官方 DFM 判定在非私有化构建下不可用 | 属平台限制，非本项目缺陷；见 `docs/FEEDBACK_dfm_availability.md` |
+| 打开工程超时 / 恒返回 `notLoaded` | `getDocumentReadyState()` 必须传 tabId，无参恒为未加载 | 先 `openDocument()` 取 tabId，再 `waitForDocumentReady(tabId, 30000)` |
