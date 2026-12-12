@@ -190,6 +190,17 @@ def cmd_check(args: argparse.Namespace) -> int:
     elif not args.quiet or args.format != "text":
         print(text)
 
+    # ---- 一页结论单 ----
+    # 用上面这同一个 Analysis 渲染，不重新分析。这样「--sheet 说豁免放行、
+    # 正文说必须改」在结构上不可能发生。日志走 stderr，避免污染 --format json。
+    if args.sheet:
+        from tools import onepager as op   # 延迟导入：只有需要时才载入渲染层
+        sp = Path(args.sheet)
+        sp.parent.mkdir(parents=True, exist_ok=True)
+        sp.write_text(op.render(a), encoding="utf-8")
+        if not args.quiet:
+            print(f"[一页单] {sp}", file=sys.stderr)
+
     # ---- 退出码 ----
     code = g.exit_code
 
@@ -411,6 +422,7 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("case", help="case 目录（含 dfm_issues.json）")
     c.add_argument("--format", choices=("text", "json", "sarif"), default="text")
     c.add_argument("--out", help="写入文件；不给则打到标准输出")
+    c.add_argument("--sheet", help="同时写出一页结论单 HTML（复用本次分析结果，不重算）")
     c.add_argument("--gate", choices=pl.GATE_LEVELS, default="serious",
                    help="；".join(f"{k}={v}" for k, v in pl.GATE_MEANING.items()))
     c.add_argument("--waiver", help="豁免文件路径（默认 <case>/waiver.json）")

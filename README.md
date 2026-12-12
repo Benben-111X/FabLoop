@@ -121,16 +121,34 @@ demo 板（5 处违规，`cases/demo_3ph_motor`）实跑结果：
 **一页结论单**的视线顺序是刻意排的，一条都不能乱：
 
 ```
-① 能不能下单   → 大徽章（可投产 / 有条件可投产 / 不可投产）
-② 要改几处     → 四个计数（必须改 / 建议改 / 可不改 / 已被覆盖）
+① 能不能下单   → 大徽章（可投产 / 有条件可投产 / 已签署豁免放行 / 不可投产）
+② 要改几处     → 五个计数（必须改 / 建议改 / 可不改 / 已被覆盖 / 已签豁免）
 ③ 花多少钱多久 → 推荐方案 vs「客户最省那条」的对照，并说明为什么不推荐后者
 ④ 最该看哪几条 → 带「不改会怎样」，用后果说服，不用术语
-⑤ 下一步       → 自动生成的四步行动清单，不是让人自己琢磨
-⑥ 边界声明     → 主动写清不做什么
+⑤ 豁免与失效   → 谁签的字、担到哪天；过期/失配/多余的豁免单独用黄条点出来
+⑥ 下一步       → 自动生成的行动清单，不是让人自己琢磨
+⑦ 边界声明     → 主动写清不做什么
 ```
 
-第 ⑤ 步是自动生成的：改版图几处、下单选哪一档、哪几处建议接受、改完点二次复核 ——
+第 ⑥ 步是自动生成的：改版图几处、下单选哪一档、哪几处建议接受、改完点二次复核 ——
 **它告诉用户的不是「哪里有问题」，而是「按什么顺序动手」**。
+
+**一页单自己不做任何判断。** 结论、豁免、成本、推荐方案全部来自
+`model/pipeline.py::analyze()`，与 CLI、SARIF、JSON 用的是同一次计算。
+原因很实际：三处各自拼一遍流程，迟早在某处出现「一页单说已豁免、CLI 说必须改」——
+这种矛盾一旦出现在答辩现场，再好的模型也没人信。现在它在结构上不可能发生，
+并且有两条测试守着（`test_onepager_matches_cli` 逐项比对两份出口的数字，
+`test_cli_sheet_is_byte_identical` 要求 `--sheet` 与单独渲染逐字节相同）。
+
+一次扫描同时拿两种视图，不必跑两遍：
+
+```bash
+fabiloop check ./boards/rev3 --sheet out/rev3/onepager.html
+```
+
+第 ⑤ 项是豁免机制唯一的失败模式所在：**不是「没签」，而是「以为签了、其实没生效」**。
+过期、板号不符、严重度升级、文件写坏，全都默认静默 —— 于是用户带着这个错觉下单。
+所以这一块必须显式出现在一页纸上，且措辞不能柔化（「不是修好了，是有人签字承担了风险」）。
 
 **规则人话字典**（`data/rule_glossary.json`，15 条）是这套东西的内容底座。每条规则六个字段：
 
@@ -165,6 +183,7 @@ fabiloop check ./boards/rev3 --format json         # 脚本吃
 fabiloop check ./boards/rev3 --format sarif \
   --out gl.sarif                                   # GitHub Code Scanning / GitLab
 fabiloop check ./boards/rev3 --gate serious --quiet # CI 门禁，只看退出码
+fabiloop check ./boards/rev3 --sheet out/onepager.html  # 顺带出一页结论单
 ```
 
 退出码只有三个语义，不铺开：
@@ -295,14 +314,14 @@ FabLoop/
 │   ├── check_env.py         环境自检
 │   ├── report.py            量化对照报告（md / html / json）
 │   ├── ledger_demo.py       双账本决策 demo（含 AC-07 自检）
-│   ├── onepager.py          一页结论单（渐进披露第一层）
+│   ├── onepager.py          一页结论单（纯渲染层，判断复用 pipeline）
 │   ├── cli.py               [已实现] 命令行：check / waiver / 基线 / 门槛
 │   ├── emit.py              [已实现] 三格式输出：text / json / sarif
 │   ├── scan.py              扫描：调 DFM + 归一化 + 定位             ← 待做
 │   └── extract.py           从 .eprj3 抽参数                        ← 待做
 ├── .github/workflows/       dfm.yml：SARIF 上传 + 棘轮门禁
 ├── fabiloop.cmd             Windows 启动器
-├── tests/                   141 项校验，全部对业界对照表核过
+├── tests/                   153 项校验，全部对业界对照表核过
 ├── data/
 │   ├── process_tiers.json   工艺档位能力与成本参数（每项标来源与估算性质）
 │   └── rule_glossary.json   规则人话字典 15 条（人话/后果/豁免/出处/改法）
