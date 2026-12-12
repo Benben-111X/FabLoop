@@ -32,12 +32,15 @@ import re
 from dataclasses import dataclass, field
 from typing import Iterable, Literal
 
+from model import units
+
 # --------------------------------------------------------------------------
 # 常量
 # --------------------------------------------------------------------------
 
 OZ_TO_UM: float = 34.798          # 1 oz 铜厚
-UM_PER_MIL: float = 25.4
+# 单位换算只有一处定义，见 model/units.py（R0 实测：PCB 内部单位为 mil）
+UM_PER_MIL: float = units.MM_PER_UNIT["mil"] * 1000.0
 MIL2_PER_MM2: float = 1.0 / 0.00064516
 K_EXTERNAL: float = 0.048         # IPC-2221 外层系数
 K_INTERNAL: float = 0.024         # IPC-2221 内层系数

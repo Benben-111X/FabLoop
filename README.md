@@ -308,6 +308,7 @@ FabLoop/
 │   ├── verdict.py           [已实现] 结论层：评分/分级/人话映射/一句话结论
 │   ├── waiver.py            [已实现] 豁免簿：几何指纹 + 署名 + 到期失效
 │   ├── pipeline.py          [已实现] 分析流水线：唯一入口 + 门槛判定（gate）
+│   ├── units.py             [已实现] 单位体系：mil↔mm 唯一换算口 + 量级自检
 │   ├── collect.js           在编辑器内执行的 JS：采信 DFM + 抽几何   ← 待做
 │   └── repair.js            在编辑器内执行的 JS：局部修复与写回      ← 待做
 ├── tools/
@@ -317,11 +318,12 @@ FabLoop/
 │   ├── onepager.py          一页结论单（纯渲染层，判断复用 pipeline）
 │   ├── cli.py               [已实现] 命令行：check / waiver / 基线 / 门槛
 │   ├── emit.py              [已实现] 三格式输出：text / json / sarif
+│   ├── probe_units.js       R0 单位探针（只在临时工程里跑，建板→写读→删板）
 │   ├── scan.py              扫描：调 DFM + 归一化 + 定位             ← 待做
 │   └── extract.py           从 .eprj3 抽参数                        ← 待做
 ├── .github/workflows/       dfm.yml：SARIF 上传 + 棘轮门禁
 ├── fabiloop.cmd             Windows 启动器
-├── tests/                   153 项校验，全部对业界对照表核过
+├── tests/                   171 项校验，全部对业界对照表核过
 ├── data/
 │   ├── process_tiers.json   工艺档位能力与成本参数（每项标来源与估算性质）
 │   └── rule_glossary.json   规则人话字典 15 条（人话/后果/豁免/出处/改法）
