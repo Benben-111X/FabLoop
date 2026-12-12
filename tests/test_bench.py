@@ -315,28 +315,3 @@ def test_cost_breakeven_is_4_86_hours():
     assert delta(0.2) == pytest.approx(699, abs=1)
     assert delta(4.86) == pytest.approx(0, abs=2)
     assert delta(6) < 0, "工时够长时改版图反而更贵，结论会翻"
-
-
-# ==========================================================================
-# 8. 成本对照的翻转点必须真实存在
-# ==========================================================================
-
-def test_cost_breakeven_is_4_86_hours():
-    """「改版图更省」这句话有翻转点，不是无条件成立。
-
-    改版图侧成本 = 工时 × ¥150/h，升档侧 ¥729 固定，所以 729/150 = 4.86 h 追平。
-    文档里引用了这个数，测试就把它钉住 —— 档位表一改，这里会先红。
-    """
-    from tools import ab_cost
-    cost = ab_cost.fl.CostModel()
-    tiers = ab_cost.fl.load_tiers(ab_cost.TIERS)
-
-    def delta(hours: float) -> float:
-        v = ab_cost.ring_violation(0.127, 0.13, hours)
-        up = ab_cost.fl.baseline_all_upgrade([v], tiers, cost)
-        rp = ab_cost.fl.baseline_all_repair([v], tiers, cost)
-        return up.joint() - rp.joint()
-
-    assert delta(0.2) == pytest.approx(699, abs=1)
-    assert delta(4.86) == pytest.approx(0, abs=2)
-    assert delta(6) < 0, "工时够长时改版图反而更贵，结论会翻"
