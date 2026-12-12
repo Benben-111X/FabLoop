@@ -1,0 +1,68 @@
+{
+  "_comment": "工艺档位能力与成本参数。capability 单位统一为 mm，键名与 Violation.capability_key 对应。",
+  "_honesty": "surcharge_cny 来自公开工艺能力表与社区报价经验区间的量级取整；changeover/unit_penalty/yield_delta 为工程成本量级估算，非厂商内部数据。全部仅用于方案相对排序，不用于报价。抓取/整理日期：2026-12-12。",
+  "_source_policy": "上架前每一项必须补 source 字段（URL + 访问日期 + 版本号），否则视为不可引用",
+
+  "tiers": [
+    {
+      "id": "T0_standard",
+      "name": "标准工艺（1oz / 0.10mm 线距）",
+      "surcharge_cny": 0,
+      "capability": {
+        "mask_bridge_mm": 0.10,
+        "pad_spacing_mm": 0.10,
+        "trace_width_mm": 0.10,
+        "annular_ring_mm": 0.13,
+        "board_edge_mm": 0.30,
+        "hole_diameter_mm": 0.30
+      },
+      "changeover_cny": 0,
+      "unit_penalty_cny": 0,
+      "yield_delta_pp": 0,
+      "scrap_value_cny": 50,
+      "lead_time_days": 0,
+      "is_baseline": true,
+      "source": "基准档，无加价；能力值取通用双层/多层标准工艺下限"
+    },
+    {
+      "id": "T1_fine",
+      "name": "精细工艺（0.075mm 线距）",
+      "surcharge_cny": 28,
+      "capability": {
+        "mask_bridge_mm": 0.075,
+        "pad_spacing_mm": 0.075,
+        "trace_width_mm": 0.075,
+        "annular_ring_mm": 0.13,
+        "board_edge_mm": 0.30,
+        "hole_diameter_mm": 0.25
+      },
+      "changeover_cny": 180,
+      "unit_penalty_cny": 24,
+      "yield_delta_pp": -1.2,
+      "scrap_value_cny": 50,
+      "lead_time_days": 0.5,
+      "is_baseline": false,
+      "source": "0.075mm 线距为常见加价档；换线/单位成本/良率为量级估算"
+    },
+    {
+      "id": "T2_advanced",
+      "name": "高精工艺（0.06mm 线距 / 0.10mm 环宽）",
+      "surcharge_cny": 68,
+      "capability": {
+        "mask_bridge_mm": 0.06,
+        "pad_spacing_mm": 0.06,
+        "trace_width_mm": 0.06,
+        "annular_ring_mm": 0.10,
+        "board_edge_mm": 0.25,
+        "hole_diameter_mm": 0.20
+      },
+      "changeover_cny": 380,
+      "unit_penalty_cny": 55,
+      "yield_delta_pp": -2.5,
+      "scrap_value_cny": 50,
+      "lead_time_days": 1.5,
+      "is_baseline": false,
+      "source": "高精档需专用产线；换线与良率代价显著高于精细档，仍为量级估算"
+    }
+  ]
+}
