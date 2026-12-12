@@ -279,3 +279,20 @@ def test_stage_bookkeeping_is_honest():
     assert "mech" not in paths, "E4 已实现，不该再挂「未实现」"
     assert "dfm" in paths, "E5 未实现必须继续诚实列出"
     assert "E4" in doc["_stage"]
+
+
+# ==========================================================================
+# 7. 渲染：Markdown 粗体不能漏进 HTML
+# ==========================================================================
+
+def test_html_report_renders_mech_without_markdown_leak():
+    """板框那段文案是 Markdown/HTML 共用的，最容易把 `**` 原样漏进 HTML。
+    评审第一眼就看这一节，漏一次就等于「报告是脚本拼的」。"""
+    from tools import report as rp
+
+    doc = extract.assemble(load_board(BAD_HOLES))
+    computed = rp.compute(doc, {})
+    html = rp.to_html(computed, rp.to_markdown(computed))
+    assert "**" not in html
+    assert "60.00 × 40.00 mm" in html
+    assert "孔心在板外" in html

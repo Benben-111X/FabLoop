@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import sys
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
@@ -207,6 +208,12 @@ def mech_outline_text(m: dict) -> str:
     if o.get("approx"):
         txt += f"；{o['approx']}"
     return txt
+
+
+def md_bold_to_html(text: str) -> str:
+    """`mech_outline_text` 返回的是 Markdown（**粗体**），进 HTML 前要换标签。
+    只处理粗体 —— 这是本文件里唯一跨两种格式复用的一段文案。"""
+    return re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", text)
 
 
 def mech_kind_label(kind: str) -> str:
@@ -799,7 +806,7 @@ def to_html(c: dict, md: str) -> str:
 
 <h2>结构与固定接口</h2>
 <div class="card">
-<div class="note" style="margin:0 0 8px">板框：{mech_outline_text(c['mech'])}</div>
+<div class="note" style="margin:0 0 8px">板框：{md_bold_to_html(mech_outline_text(c['mech']))}</div>
 <table><tr><th>孔</th><th>坐标 mm</th><th>钻孔</th><th>焊盘</th><th>类型</th><th>金属化</th>
 <th>网络</th><th>焊盘外缘到板边</th></tr>{hole_rows}</table>
 <div style="height:14px"></div>
