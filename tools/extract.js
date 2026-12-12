@@ -124,7 +124,7 @@ try {
   const bucket = (net) => {
     const key = net == null ? '' : String(net);
     if (!agg[key]) {
-      agg[key] = { lines: 0, vias: 0, pads: 0, pours: 0, min_width: null, drills: [] };
+      agg[key] = { lines: 0, vias: 0, pads: 0, pours: 0, min_width: null, drills: [], rings: [] };
     }
     return agg[key];
   };
@@ -143,6 +143,10 @@ try {
     b.vias += 1;
     const hole = state(v, 'getState_HoleDiameter');
     if (hole != null) b.drills.push(hole);
+    // 外径也要：孔环 =（外径 - 孔径）/2，只有孔径算不出环宽。
+    // E5 的预检要用它，而 DFM 引擎在标准构建上不可用，只能自己量。
+    const dia = state(v, 'getState_Diameter');
+    if (hole != null && dia != null) b.rings.push((dia - hole) / 2);
   }
 
   const pads = list(await eda.pcb_PrimitivePad.getAll());
@@ -183,6 +187,7 @@ try {
     pours: agg[name].pours,
     min_width: agg[name].min_width,          // 原始单位（mil），换算交给 Python
     drills: agg[name].drills,                // 全部孔径，Python 取最小与去重
+    rings: agg[name].rings,                  // 全部孔环宽（已按 (dia-hole)/2 算好，仍是 mil）
   }));
 
   // ---- 器件（E3）----
@@ -298,6 +303,56 @@ try {
   note('outlinePrimitives',
        mech.outline.polylines.length + mech.outline.lines.length + mech.outline.arcs.length);
   note('holePads', mech.holes.length);
+
+  // ---- E5 DFM（只读，采信官方引擎）----
+  // 官方文档写明：checkDfm / getDfmRules **仅私有化构建可用**，
+  // getDfmAvailability 则「所有构建均可调用」。
+  // 所以顺序只能是：先探可用性 -> 可用才跑检查 -> 不可用就记下原因。
+  // 绝不在这里补一个「空 issues」冒充「没有违规」—— 那是最危险的一种假数据。
+  const dfm = { availability: null, rules: null, check: null, attempts: [] };
+  try {
+    dfm.availability = await eda.pcb_Dfm.getDfmAvailability();
+  } catch (e) {
+    dfm.availability = { available: false, reason: 'PROBE_THREW', thrown: String(e).slice(0, 300) };
+    dfm.attempts.push({ target: 'getDfmAvailability', ok: false, thrown: String(e).slice(0, 300) });
+  }
+
+  const dfmUsable = dfm.availability && dfm.availability.available === true;
+  if (dfmUsable) {
+    try {
+      const rules = await eda.pcb_Dfm.getDfmRules();
+      dfm.rules = list(rules).map((r) => ({
+        name: r && r.name, comment: r && r.comment,
+      }));
+      dfm.attempts.push({ target: 'getDfmRules', ok: true, count: dfm.rules.length });
+    } catch (e) {
+      dfm.attempts.push({ target: 'getDfmRules', ok: false, thrown: String(e).slice(0, 300) });
+    }
+    // options.rules 省略 = 用默认规则集。传空数组在语义上不等价，
+    // 但两种情况都试，把真实返回值记下来而不是猜。
+    for (const [label, options] of [['default', undefined], ['empty', { rules: [] }]]) {
+      try {
+        dfm.check = options === undefined
+          ? await eda.pcb_Dfm.checkDfm()
+          : await eda.pcb_Dfm.checkDfm(options);
+        dfm.attempts.push({ target: 'checkDfm:' + label, ok: true });
+        break;
+      } catch (e) {
+        const msg = String(e).slice(0, 400);
+        dfm.attempts.push({
+          target: 'checkDfm:' + label, ok: false, thrown: msg,
+          // INCOMPLETE_RESULT 与「没有引擎」是两件事：
+          // 前者是规则没配全（检查跑了但结果不完整），后者是压根没跑。
+          incomplete: /INCOMPLETE_RESULT/i.test(msg),
+        });
+      }
+    }
+  } else {
+    dfm.attempts.push({ target: 'checkDfm', ok: false, skipped: true,
+                        reason: '可用性探测为 false，未执行检查' });
+  }
+  out.dfm_raw = dfm;
+  note('dfmAvailable', dfmUsable);
 
   // ---- 双路径互校 ----
   // 上面走的是「每类图元 getAll() 一次 + 本地按网分组」。

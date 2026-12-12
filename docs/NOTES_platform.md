@@ -174,3 +174,63 @@
 
 **躲法**：真值断言给容差（本项目用 ±0.01 mm），并在报告里按 2 位小数呈现 ——
 0.0005 mm 的差对人没有意义，对断言有意义。
+
+## 16. 官方 DFM 在标准构建上**根本不存在** —— 不是配置问题
+
+**现象**（本机 EDA 标准在线构建，实测）：
+
+```text
+eda.pcb_Dfm.getDfmAvailability()
+  -> { available: false, reason: "NOT_PRIVATE", buildType: "unknown" }   // 不抛错
+
+eda.pcb_Dfm.getDfmRules()
+eda.pcb_Dfm.checkDfm()
+eda.pcb_Dfm.checkDfm({ rules: [] })
+  -> throw "DFM 仅在私有化构建可用"
+```
+
+官方类注释原文：
+
+> DFM 仅在**私有化构建**可用，其它构建下无法执行 DFM 检查。
+
+**这意味着什么**：调参、补规则集、重试都没用。换 `options` 的两种写法
+（省略 / 空数组）抛的是同一句。想跑官方 DFM，只能换构建。
+
+**躲法**：
+
+1. 先探 `getDfmAvailability()`，`available===true` 才调 `checkDfm()`。
+   文档明确「可用性探测所有构建均可调用，且不可用时不抛错」，所以探测本身是安全的。
+2. **绝不用 `issues: []` 表示「跑过了没违规」**。不可用时 issues 必然为空，
+   下游把它读成「0 条违例 -> 放行」是最坏的一种假数据。本项目用
+   `pipeline.DfmUnavailable` 在载入时就截住（CLI 退出码 3）。
+3. 区分三种「没有结果」：
+   `NO_PROBE_DATA`（没问过，载荷旧） / `NOT_PRIVATE`（问了，说不行） /
+   `DFM_NOT_CONFIGURED`（引擎在，规则没配）。三者补法完全不同。
+
+## 17. `checkDfm` 的 `failedItems > 0` 不是「通过」
+
+`getDfmRules()` 里的 `IPCB_DfmCheckResult.failedItems` 只要非零，
+按官方说法结果就是 `INCOMPLETE_RESULT`：
+
+> 结果可能不完整：未配置检查规则或存在检查失败项时，将以 `INCOMPLETE_RESULT`
+> 错误抛出，不得视为检查通过。
+
+注意是**两种**触发条件：规则没配全、或有检查项失败。后者很容易被忽略 ——
+「一堆规则都跑了，就 2 条出错」看起来像「基本通过」，官方定义里不是。
+
+**躲法**：`failedItems` 非零就写进 `_missing`「结果不完整，不得视为通过」，
+报告里单独一行 ⚠，不与「0 条风险」并列。
+
+## 18. `IPCB_DfmIssue.position` 是对象，不是数组
+
+实测返回 `{ x: 18.42, y: 26.71 }`；而早期 DEMO 数据里写成 `[18.42, 26.71]`。
+两种都能解析，但如果你只按数组写，实机上会得到 `undefined` 而**不报错** ——
+报告里那一列静默变空，最难查。
+
+**躲法**：`model/dfm.py: _num()` 同时接受 `dict / list / 单个数`，三路都试。
+
+## 19. `dmt_EditorControl.getCurrentDocumentInfo` 不存在
+
+想确认「当前激活的是不是 PCB 文档」，这个函数名很自然会写出来，但实测
+`is not a function`。板文档要用 `dmt_Board.getAllBoardsInfo()` 拿 `pcb.uuid`，
+再 `openDocument(uuid)` + 轮询 `getDocumentReadyState()`。

@@ -313,6 +313,7 @@ FabLoop/
 │   ├── units.py             [已实现] 单位体系：mil↔mm 唯一换算口 + 量级自检
 │   ├── classify.py          [已实现] 器件分类与三相聚类：多证据投票 + 置信度
 │   ├── mech.py              [已实现] 结构层：板框拼接/面积、孔分类、板边距（纯函数）
+│   ├── dfm.py               [已实现] E5：官方采信通道 + 本地预检（线宽/孔环，非官方判定）
 │   ├── collect.js           在编辑器内执行的 JS：采信 DFM + 抽几何   ← 待做
 │   └── repair.js            在编辑器内执行的 JS：局部修复与写回      ← 待做
 ├── tools/
@@ -323,17 +324,18 @@ FabLoop/
 │   ├── cli.py               [已实现] 命令行：check / waiver / 基线 / 门槛
 │   ├── emit.py              [已实现] 三格式输出：text / json / sarif
 │   ├── probe_units.js       R0 单位探针（只在临时工程里跑，建板→写读→删板）
-│   ├── extract.js           [已实现] E1 叠层 + E2 网络 + E3 器件 + E4 结构探针（只读）
-│   ├── extract.py           [已实现] E1~E4 抽取：换算 + 自洽校验 + 缺数据记账
+│   ├── extract.js           [已实现] E1~E5 探针：叠层/网络/器件/结构/DFM（全只读）
+│   ├── extract.py           [已实现] E1~E5 抽取：换算 + 自洽校验 + 缺数据记账 + --dfm-out
 │   ├── build_3ph_board.js   三相真值板生成器（临时工程，已知尺寸，验证相识别）
 │   ├── build_e4_board.js    E4 真值板：60×40 mm 板框 + 四角 M3 孔 + 两连接器
 │   ├── e4_add_outline_holes.js  给现有板补板框与安装孔（三相案例用）
 │   ├── e4_bad_holes.js      E4 反面：孔贴边 0.05 mm / 孔心在板框外
 │   ├── e4_lines_outline.js  E4 反面：删板框后的载荷（验证「无板框」不被渲染成 0×0）
+│   ├── e5_probe_dfm.js      E5 探针：官方 DFM 可用性 + 三个接口的真实行为
 │   └── scan.py              扫描：调 DFM + 归一化 + 定位             ← 待做
 ├── .github/workflows/       dfm.yml：SARIF 上传 + 棘轮门禁
 ├── fabiloop.cmd             Windows 启动器
-├── tests/                   279 项校验，全部对业界对照表核过
+├── tests/                   301 项校验，全部对业界对照表核过
 ├── data/
 │   ├── process_tiers.json   工艺档位能力与成本参数（每项标来源与估算性质）
 │   └── rule_glossary.json   规则人话字典 15 条（人话/后果/豁免/出处/改法）

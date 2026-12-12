@@ -9,8 +9,9 @@ T05 抽取层 · .eprj3 -> extract.json（**只读**）
 为什么这么切：换算和校验必须能单测，而单测跑不起编辑器。
 所以 JS 那一半刻意不含任何判定 —— 它连 `st.unit` 都不解释，原样带回来。
 
-当前完成 **E1 叠层 / E2 网络与几何 / E3 器件与相**。E4~E5 尚未实现，
-`_missing` 会诚实列出没做的部分，不填假值。
+当前完成 **E1 叠层 / E2 网络与几何 / E3 器件与相 / E4 结构与固定接口 /
+E5 DFM 采信**。E5 在本机实测是「官方引擎不可用」（标准构建），
+所以 `dfm.available=false` + 原因 + 本地预检，而不是编一份 issues 出来。
 
 用法：
     # 离线：喂一份已保存的原始载荷（测试与复核用，不需要编辑器）
@@ -36,17 +37,35 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from model import classify, mech as mech_model, units  # noqa: E402
+from model import classify, dfm as dfm_model, mech as mech_model, units  # noqa: E402
 
 PAYLOAD = ROOT / "tools" / "extract.js"
 
 # 板厚自洽容差（AC-T05-4）：叠层各层厚度之和与 totalThickness 的偏差上限
 THICKNESS_TOL = 0.01
 
+# 预检用的基准工艺档：取档位表里 is_baseline 那一档。
+# 不用「最宽松档」是因为预检要回答的是「按常规工艺能不能做」，
+# 而不是「加钱能不能做」—— 后者是成本决策（T04）的活。
+TIERS_FILE = ROOT / "data" / "process_tiers.json"
+
 # 尚未实现的抽取阶段。列在这里而不是假装有值 —— AC-T05-6 要求缺数据不编。
-PENDING_STAGES = {
-    "dfm": "E5 DFM（采信官方 checkDfm）",
-}
+PENDING_STAGES: dict[str, str] = {}
+
+
+def baseline_tier() -> dict | None:
+    """读基准档能力值，给预检当地划线。读不到就返回 None（预检会明说「没跑」）。"""
+    try:
+        raw = json.loads(TIERS_FILE.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    for t in raw.get("tiers") or []:
+        if t.get("is_baseline"):
+            cap = dict(t.get("capability") or {})
+            cap["_label"] = str(t.get("name") or t.get("id") or "")
+            cap["id"] = t.get("id")
+            return cap
+    return None
 
 
 def _r(value: float | None, nd: int = 5) -> float | None:
@@ -234,15 +253,25 @@ def normalize_nets(raw_nets: list | None, ctx: units.UnitContext
             missing.append({"path": f"nets[{name}].via_drill_mm",
                             "reason": f"该网络有 {vias} 个过孔但读不到孔径"})
 
+        # 孔环：JS 侧已按 (外径-孔径)/2 算好，这里只换算单位。
+        # 单位仍是 mil，所以要走同一个 ctx.geom_mm —— 不是 mm 直通。
+        rings_mm = [r for r in (ctx.geom_mm(x) for x in (rec.get("rings") or []))
+                    if r is not None]
+        if vias and not rings_mm:
+            missing.append({"path": f"nets[{name}].min_ring_mm",
+                            "reason": f"该网络有 {vias} 个过孔但读不到外径，孔环无法计算"})
+
         nets.append({
             "name": name,
             "pins": pins,
             "min_width_mm": _r(width_mm),
             "vias": vias,
             "via_drill_mm": _r(drill_mm),
+            "min_ring_mm": _r(min(rings_mm)) if rings_mm else None,
             "is_plane": pours > 0,
             "_lines": lines,
             "_pours": pours,
+            "_rings": [_r(r) for r in rings_mm],
         })
 
     # 引脚多的网络排前面：读报告的人先看到电源与地，不是先看到一堆信号网
@@ -525,6 +554,16 @@ def assemble(payload: dict) -> dict:
     warnings += w4
     missing += m4
 
+    # ---- E5 制板 / 贴装风险 ----
+    # 官方 DFM 可用就采信官方；不可用就只报预检，并把原因写进 _missing。
+    # 两种情况都**不产生**「放行」结论 —— 那是 pipeline 的事。
+    dfm_doc, m5 = dfm_model.build(payload.get("dfm_raw"), nets, baseline_tier())
+    missing += m5
+    if not dfm_doc["available"]:
+        warnings.append(f"官方 DFM 未执行：{dfm_doc['reason_zh']}；"
+                        f"本次只出本地预检（{len(dfm_doc['precheck'])} 条），"
+                        f"不代表制板风险已被官方判定。")
+
     # 双路径互校结果：不一致说明分组逻辑有问题，必须显式喊出来，
     # 不能让它躺在 JSON 里等人自己发现。
     verify = payload.get("verify") or {}
@@ -542,7 +581,7 @@ def assemble(payload: dict) -> dict:
     all_warnings = list(dict.fromkeys(ctx.warnings + warnings))  # 去重保序
     return {
         "_extracted_by": "tools/extract.py",
-        "_stage": "E1 叠层 + E2 网络与几何 + E3 器件与相 + E4 结构与固定接口",
+        "_stage": "E1 叠层 + E2 网络与几何 + E3 器件与相 + E4 结构与固定接口 + E5 DFM 采信",
         "units": {
             "primitive": ctx.primitive_unit,
             "stackup": ctx.stackup_unit,
@@ -566,6 +605,7 @@ def assemble(payload: dict) -> dict:
         },
         "_net_counts": net_counts,
         "mech": gear,
+        "dfm": dfm_doc,
         "_verify": verify or None,
         "board": payload.get("board") or None,
         "_missing": missing,
@@ -633,6 +673,70 @@ def open_session(binary: str, project: str) -> str:
     return sess.get("id") or sess.get("sessionId") or sess.get("uuid")
 
 
+def build_dfm_file(doc: dict, case_name: str) -> dict:
+    """extract.json 的 dfm 段 -> case 目录用的 dfm_issues.json。
+
+    这个文件是 `pipeline.load_case` 的**唯一**入口，所以它必须自己说清楚
+    「是不是真的跑过官方 DFM」。`available=false` 时 `issues` 是空的，
+    但**空不等于通过** —— 这一点由 `pipeline` 检查 `available` 字段兜底。
+
+    预检条目单独放在 `precheck`，不混进 `issues`：前者是我量的，
+    后者是官方判的，混在一起以后就分不出谁说的了。
+    """
+    d = doc.get("dfm") or {}
+    mech = doc.get("mech") or {}
+    outline = mech.get("outline") or {}
+    stack = doc.get("stackup") or {}
+    summary = stack.get("_summary") or {}
+
+    size = None
+    if outline.get("width_mm") and outline.get("height_mm"):
+        size = [outline["width_mm"], outline["height_mm"]]
+
+    # 层数要报铜层数，不是叠层条目数 —— 2 层板在平台里是 9 个条目
+    # （含丝印/阻焊/助焊与 zIndex 跳空），直接 len(layers) 会写成「9 层板」。
+    copper = [l for l in (stack.get("layers") or []) if l.get("kind") == "copper"]
+    copper.sort(key=lambda l: l.get("zIndex") or 0)
+    outer_cu = copper[0].get("thickness") if copper else None
+    inner = [l.get("thickness") for l in copper[1:-1] if l.get("thickness")]
+    inner_cu = min(inner) if inner else None
+
+    board = {
+        "size_mm": size,
+        "layers": summary.get("copper_layers") or (len(copper) or None),
+        # 叠层内部是 mm，这里统一换成 μm：档位表与工艺单都用 μm。
+        "outer_copper_um": round(outer_cu * 1000, 1) if outer_cu else None,
+        "inner_copper_um": round(inner_cu * 1000, 1) if inner_cu else None,
+        "quantity": None,
+        "rev": None,
+    }
+
+    return {
+        "_comment": ("FabLoop 导出：issues 只装官方 PCB_Dfm.checkDfm() 条目，"
+                     "precheck 是本工具自有的几何预检（非官方判定）。"),
+        "_invariant": ("len(issues) 必须等于官方返回条数；available=false 时 issues 为空"
+                       "且**不得**被解释为「无风险」。FabLoop 不新增、不删除官方条目。"),
+        "_source": d.get("engine") or "PCB_Dfm.checkDfm",
+        "_generated_by": "tools/extract.py --dfm-out",
+        "case": case_name,
+        "available": d.get("available", False),
+        "reason": d.get("reason", ""),
+        "reason_zh": d.get("reason_zh", ""),
+        "build_type": d.get("build_type", ""),
+        "attempts": d.get("attempts") or [],
+        "availability_raw": d.get("availability_raw"),
+        "failedItems": d.get("failed_items"),
+        "warnings": d.get("warnings") or [],
+        "board": board,
+        "issues": d.get("issues") or [],
+        "precheck": {
+            "baseline": d.get("precheck_baseline", ""),
+            "items": d.get("precheck") or [],
+            "notes": d.get("precheck_notes") or [],
+        },
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="T05 抽取：.eprj3 -> extract.json（只读）")
     src = ap.add_mutually_exclusive_group(required=True)
@@ -640,11 +744,22 @@ def main(argv: list[str] | None = None) -> int:
     src.add_argument("--project", help="本地 .eprj3 路径（自动起无头会话）")
     src.add_argument("--session", help="复用已存在的会话 uuid")
     ap.add_argument("--out", help="输出路径；不给则打到标准输出")
+    ap.add_argument("--dfm-out", help="另存一份 case 用的 dfm_issues.json（含官方条目与预检）")
+    ap.add_argument("--dfm-replay",
+                    help="离线载荷缺 dfm_raw 时，注入一份实测记录（tests/data/dfm_availability_record.json）。"
+                         "可用性是**机器属性**，同一构建下可回放；issues 从不回放。")
     ap.add_argument("--keep-raw", help="把探针原始载荷另存一份，便于复核换算过程")
     args = ap.parse_args(argv)
 
     if args.raw:
         payload = read_payload(args.raw)
+        if args.dfm_replay and "dfm_raw" not in payload:
+            rec = json.loads(Path(args.dfm_replay).read_text(encoding="utf-8"))
+            if "dfm_raw" not in rec:
+                raise SystemExit(f"{args.dfm_replay} 里没有 dfm_raw 段，无法回放")
+            payload["dfm_raw"] = rec["dfm_raw"]
+            payload.setdefault("warnings", []).append(
+                "DFM 可用性为离线回放（实测记录），非本次现场探测")
     else:
         binary = lceda_bin()
         session = args.session or open_session(binary, args.project or "")
@@ -660,6 +775,14 @@ def main(argv: list[str] | None = None) -> int:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
         Path(args.out).write_text(text, encoding="utf-8")
 
+    if args.dfm_out:
+        case_name = Path(args.dfm_out).resolve().parent.name
+        Path(args.dfm_out).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.dfm_out).write_text(
+            json.dumps(build_dfm_file(doc, case_name), ensure_ascii=False, indent=1) + "\n",
+            encoding="utf-8")
+        print(f"dfm_issues.json 已写出：{args.dfm_out}", file=sys.stderr)
+
     st = doc.get("stackup") or {}
     chk = st.get("_check") or {}
     print(f"工程：{doc['project']['name']}　叠层 {len(st.get('layers') or [])} 层，"
@@ -668,6 +791,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[!] 叠层不自洽，偏差 {chk.get('delta_pct'):.2%}", file=sys.stderr)
     for w in doc["units"]["warnings"]:
         print(f"[!] {w}", file=sys.stderr)
+    dfm = doc.get("dfm") or {}
+    if dfm.get("available"):
+        print(f"官方 DFM：可用，{len(dfm.get('issues') or [])} 条风险", file=sys.stderr)
+    else:
+        print(f"官方 DFM：不可用（{dfm.get('reason') or '未说明'}），"
+              f"预检 {len(dfm.get('precheck') or [])} 条 —— 不等于「无风险」", file=sys.stderr)
     print(f"缺失项 {len(doc['_missing'])} 条（未实现阶段已列出）", file=sys.stderr)
 
     if not args.out:

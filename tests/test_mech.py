@@ -270,15 +270,17 @@ def test_no_outline_does_not_break_hole_records():
 
 
 # ==========================================================================
-# 6. 阶段账目：E4 已实现，E5 仍未实现
+# 6. 阶段账目：E1~E5 都已实现，缺的只能是「载荷没带」
 # ==========================================================================
 
 def test_stage_bookkeeping_is_honest():
     doc = extract.assemble(load_board(TRUTH_BOARD))
     paths = {m["path"] for m in doc["_missing"]}
     assert "mech" not in paths, "E4 已实现，不该再挂「未实现」"
-    assert "dfm" in paths, "E5 未实现必须继续诚实列出"
-    assert "E4" in doc["_stage"]
+    # 这份载荷是 E5 之前录的，没有 dfm_raw：缺的应该是「没问过官方 DFM」，
+    # 而不是「E5 没写」。两者对应的补法完全不同。
+    assert "dfm.issues" in paths
+    assert "E4" in doc["_stage"] and "E5" in doc["_stage"]
 
 
 # ==========================================================================

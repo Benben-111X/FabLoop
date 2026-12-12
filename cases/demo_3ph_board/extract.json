@@ -1,12 +1,13 @@
 {
   "_extracted_by": "tools/extract.py",
-  "_stage": "E1 叠层 + E2 网络与几何 + E3 器件与相 + E4 结构与固定接口",
+  "_stage": "E1 叠层 + E2 网络与几何 + E3 器件与相 + E4 结构与固定接口 + E5 DFM 采信",
   "units": {
     "primitive": "mil",
     "stackup": "mil",
     "warnings": [
       "介质层 Dielectric1 的 lossTangent 报 0，实际 FR-4 约 0.02 —— 多半是工艺单未配。本报告的载流与热阻计算不依赖它，但要做阻抗或损耗分析前必须先补。",
-      "L4 两端都不像开关节点（VBUS 是母线；VBUS_IN 是母线），不算一相"
+      "L4 两端都不像开关节点（VBUS 是母线；VBUS_IN 是母线），不算一相",
+      "官方 DFM 未执行：当前是标准（在线）构建，官方 DFM 引擎仅在私有化构建提供；本次只出本地预检（1 条），不代表制板风险已被官方判定。"
     ],
     "_note": "R0 实测：PCB 图元与叠层内部单位均为 mil，见 docs/NOTES_units.md；本文件里所有 *_mm 字段已换算完毕，可直接用于计算"
   },
@@ -17,27 +18,31 @@
   },
   "stackup": {
     "unit": "mm",
-    "totalThickness": 1.60003,
+    "totalThickness": 1.60005,
     "layers": [
       {
         "zIndex": 1,
         "layerName": "Top Silkscreen Layer",
         "kind": "other",
         "thickness": 0.0,
-        "material": null
+        "material": null,
+        "permittivity": 0,
+        "lossTangent": 0
       },
       {
         "zIndex": 2,
         "layerName": "Top Paste Mask Layer",
         "kind": "other",
         "thickness": 0.0,
-        "material": null
+        "material": null,
+        "permittivity": 0,
+        "lossTangent": 0
       },
       {
         "zIndex": 3,
         "layerName": "Top Solder Mask Layer",
         "kind": "other",
-        "thickness": 0.01,
+        "thickness": 0.01001,
         "material": null,
         "permittivity": 3.3,
         "lossTangent": 0.02
@@ -47,7 +52,9 @@
         "layerName": "Top Layer",
         "kind": "copper",
         "thickness": 0.03503,
-        "material": null
+        "material": null,
+        "permittivity": 0,
+        "lossTangent": 0
       },
       {
         "zIndex": 1001,
@@ -63,13 +70,15 @@
         "layerName": "Bottom Layer",
         "kind": "copper",
         "thickness": 0.035,
-        "material": null
+        "material": null,
+        "permittivity": 0,
+        "lossTangent": 0
       },
       {
         "zIndex": 10000,
         "layerName": "Bottom Solder Mask Layer",
         "kind": "other",
-        "thickness": 0.01,
+        "thickness": 0.01001,
         "material": null,
         "permittivity": 3.3,
         "lossTangent": 0.02
@@ -79,14 +88,18 @@
         "layerName": "Bottom Paste Mask Layer",
         "kind": "other",
         "thickness": 0.0,
-        "material": null
+        "material": null,
+        "permittivity": 0,
+        "lossTangent": 0
       },
       {
         "zIndex": 10002,
         "layerName": "Bottom Silkscreen Layer",
         "kind": "other",
         "thickness": 0.0,
-        "material": null
+        "material": null,
+        "permittivity": 0,
+        "lossTangent": 0
       }
     ],
     "_summary": {
@@ -96,8 +109,8 @@
       "zero_thickness_layers": 4
     },
     "_check": {
-      "sum_mm": 1.60003,
-      "total_mm": 1.60003,
+      "sum_mm": 1.60005,
+      "total_mm": 1.60005,
       "delta_pct": 0.0,
       "tolerance": 0.01,
       "self_consistent": true
@@ -110,9 +123,11 @@
       "min_width_mm": null,
       "vias": 0,
       "via_drill_mm": null,
+      "min_ring_mm": null,
       "is_plane": false,
       "_lines": 0,
-      "_pours": 0
+      "_pours": 0,
+      "_rings": []
     },
     {
       "name": "VBUS",
@@ -120,9 +135,11 @@
       "min_width_mm": null,
       "vias": 0,
       "via_drill_mm": null,
+      "min_ring_mm": null,
       "is_plane": false,
       "_lines": 0,
-      "_pours": 0
+      "_pours": 0,
+      "_rings": []
     },
     {
       "name": "N12",
@@ -130,9 +147,13 @@
       "min_width_mm": 1.016,
       "vias": 1,
       "via_drill_mm": 0.254,
+      "min_ring_mm": 0.127,
       "is_plane": false,
       "_lines": 1,
-      "_pours": 0
+      "_pours": 0,
+      "_rings": [
+        0.127
+      ]
     },
     {
       "name": "PHASE_B",
@@ -140,9 +161,13 @@
       "min_width_mm": 1.524,
       "vias": 1,
       "via_drill_mm": 0.3048,
+      "min_ring_mm": 0.1524,
       "is_plane": false,
       "_lines": 1,
-      "_pours": 0
+      "_pours": 0,
+      "_rings": [
+        0.1524
+      ]
     },
     {
       "name": "PH_U",
@@ -150,9 +175,13 @@
       "min_width_mm": 2.032,
       "vias": 1,
       "via_drill_mm": 0.4064,
+      "min_ring_mm": 0.2032,
       "is_plane": false,
       "_lines": 1,
-      "_pours": 0
+      "_pours": 0,
+      "_rings": [
+        0.2032
+      ]
     },
     {
       "name": "VBUS_IN",
@@ -160,9 +189,11 @@
       "min_width_mm": null,
       "vias": 0,
       "via_drill_mm": null,
+      "min_ring_mm": null,
       "is_plane": false,
       "_lines": 0,
-      "_pours": 0
+      "_pours": 0,
+      "_rings": []
     },
     {
       "name": "GATE_UH",
@@ -170,9 +201,11 @@
       "min_width_mm": null,
       "vias": 0,
       "via_drill_mm": null,
+      "min_ring_mm": null,
       "is_plane": false,
       "_lines": 0,
-      "_pours": 0
+      "_pours": 0,
+      "_rings": []
     },
     {
       "name": "MOT_U",
@@ -180,9 +213,11 @@
       "min_width_mm": null,
       "vias": 0,
       "via_drill_mm": null,
+      "min_ring_mm": null,
       "is_plane": false,
       "_lines": 0,
-      "_pours": 0
+      "_pours": 0,
+      "_rings": []
     },
     {
       "name": "MOT_V",
@@ -190,9 +225,11 @@
       "min_width_mm": null,
       "vias": 0,
       "via_drill_mm": null,
+      "min_ring_mm": null,
       "is_plane": false,
       "_lines": 0,
-      "_pours": 0
+      "_pours": 0,
+      "_rings": []
     },
     {
       "name": "N13",
@@ -200,9 +237,11 @@
       "min_width_mm": null,
       "vias": 0,
       "via_drill_mm": null,
+      "min_ring_mm": null,
       "is_plane": false,
       "_lines": 0,
-      "_pours": 0
+      "_pours": 0,
+      "_rings": []
     },
     {
       "name": "SHUNT_U",
@@ -210,9 +249,11 @@
       "min_width_mm": null,
       "vias": 0,
       "via_drill_mm": null,
+      "min_ring_mm": null,
       "is_plane": false,
       "_lines": 0,
-      "_pours": 0
+      "_pours": 0,
+      "_rings": []
     },
     {
       "name": "SHUNT_V",
@@ -220,9 +261,11 @@
       "min_width_mm": null,
       "vias": 0,
       "via_drill_mm": null,
+      "min_ring_mm": null,
       "is_plane": false,
       "_lines": 0,
-      "_pours": 0
+      "_pours": 0,
+      "_rings": []
     },
     {
       "name": "GATE_UL",
@@ -230,9 +273,11 @@
       "min_width_mm": null,
       "vias": 0,
       "via_drill_mm": null,
+      "min_ring_mm": null,
       "is_plane": false,
       "_lines": 0,
-      "_pours": 0
+      "_pours": 0,
+      "_rings": []
     },
     {
       "name": "GATE_VH",
@@ -240,9 +285,11 @@
       "min_width_mm": null,
       "vias": 0,
       "via_drill_mm": null,
+      "min_ring_mm": null,
       "is_plane": false,
       "_lines": 0,
-      "_pours": 0
+      "_pours": 0,
+      "_rings": []
     },
     {
       "name": "GATE_VL",
@@ -250,9 +297,11 @@
       "min_width_mm": null,
       "vias": 0,
       "via_drill_mm": null,
+      "min_ring_mm": null,
       "is_plane": false,
       "_lines": 0,
-      "_pours": 0
+      "_pours": 0,
+      "_rings": []
     },
     {
       "name": "GATE_WH",
@@ -260,9 +309,11 @@
       "min_width_mm": null,
       "vias": 0,
       "via_drill_mm": null,
+      "min_ring_mm": null,
       "is_plane": false,
       "_lines": 0,
-      "_pours": 0
+      "_pours": 0,
+      "_rings": []
     },
     {
       "name": "GATE_WL",
@@ -270,9 +321,11 @@
       "min_width_mm": null,
       "vias": 0,
       "via_drill_mm": null,
+      "min_ring_mm": null,
       "is_plane": false,
       "_lines": 0,
-      "_pours": 0
+      "_pours": 0,
+      "_rings": []
     },
     {
       "name": "MOT_W",
@@ -280,9 +333,11 @@
       "min_width_mm": null,
       "vias": 0,
       "via_drill_mm": null,
+      "min_ring_mm": null,
       "is_plane": false,
       "_lines": 0,
-      "_pours": 0
+      "_pours": 0,
+      "_rings": []
     }
   ],
   "phases": [
@@ -687,6 +742,45 @@
     "findings": [],
     "_note": "板框/孔的几何事实来自图元本身；findings 是参照常用工艺下限的提示，不是 DFM 判定 —— 判定权在官方 checkDfm（E5）。"
   },
+  "dfm": {
+    "available": false,
+    "reason": "NOT_PRIVATE",
+    "reason_zh": "当前是标准（在线）构建，官方 DFM 引擎仅在私有化构建提供",
+    "build_type": "unknown",
+    "engine": "PCB_Dfm.checkDfm",
+    "issues": [],
+    "failed_items": null,
+    "warnings": [],
+    "rules_count": null,
+    "attempts": [
+      {
+        "target": "checkDfm",
+        "ok": false,
+        "skipped": true,
+        "reason": "可用性探测为 false，未执行检查"
+      }
+    ],
+    "availability_raw": {
+      "available": false,
+      "reason": "NOT_PRIVATE",
+      "buildType": "unknown"
+    },
+    "precheck": [
+      {
+        "code": "ring_below_baseline",
+        "severity": "notice",
+        "subject": "N12",
+        "measured_mm": 0.127,
+        "required_mm": 0.13,
+        "capability_key": "annular_ring_mm",
+        "detail": "网络 N12 最小孔环 0.127 mm，低于基准档下限 0.130 mm（该网络 1 个过孔）",
+        "_source": "fabloop_precheck"
+      }
+    ],
+    "precheck_baseline": "标准工艺（1oz / 0.10mm 线距）",
+    "precheck_notes": [],
+    "_invariant": "issues 只装官方 checkDfm 条目，数量与官方返回一致；FabLoop 的本地判断只进 precheck。available=false 时issues 恒为空**且不等于通过** —— 见 reason。"
+  },
   "_verify": {
     "method": "getAllPrimitivesByNet",
     "nets": 18,
@@ -716,8 +810,8 @@
       "reason": "平台未返回材料名"
     },
     {
-      "path": "dfm",
-      "reason": "未实现：E5 DFM（采信官方 checkDfm）"
+      "path": "dfm.issues",
+      "reason": "官方 DFM 未执行：当前是标准（在线）构建，官方 DFM 引擎仅在私有化构建提供（reason=NOT_PRIVATE）"
     }
   ]
 }

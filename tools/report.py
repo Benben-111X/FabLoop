@@ -193,6 +193,8 @@ def _f(v, n=2, unit="", dash="待补充"):
 # --------------------------------------------------------------------------
 
 MECH_SEV_LABEL = {"serious": "严重", "general": "一般", "notice": "提示"}
+# 预检的标签故意与结构提示共用词表：读者不该为了读懂一张表去记两套分级。
+DFM_SEV_LABEL = MECH_SEV_LABEL
 
 
 def mech_outline_text(m: dict) -> str:
@@ -277,8 +279,15 @@ def to_markdown(c: dict) -> str:
                      f"{f'（其中 {n_serious} 条严重）' if n_serious else ''}，见第 8 节 | — |")
     else:
         L.append("| 固定接口 | 待补充（E4 未抽取，不是「没有」） | — |")
-    issues = c["dfm"].get("issues", [])
-    L.append(f"| 风险条目 | {len(issues)} 条 | T |")
+    dfm = c["dfm"]
+    if dfm.get("available"):
+        issues = dfm.get("issues") or []
+        L.append(f"| 风险条目 | {len(issues)} 条（官方） | T |")
+    else:
+        # 不能写「0 条」：那会被读成「官方检查过、没有风险」。
+        n_pre = len(dfm.get("precheck") or [])
+        L.append(f"| 风险条目 | **未判定**（官方 DFM 不可用）；"
+                 f"本地预检 {n_pre} 条 | — |")
     L.append("")
 
     L.append("## 2. 母线最高电压 —— 三证据交叉")
@@ -455,17 +464,67 @@ def to_markdown(c: dict) -> str:
                  "`PCB_Dfm.checkDfm()`（第 9 节）。")
         L.append("")
 
-    L.append("## 9. 制板 / 贴装风险（采信官方 DFM）")
+    L.append("## 9. 制板 / 贴装风险")
     L.append("")
     d = c["dfm"]
     if not d.get("available"):
-        L.append("> ⚠ **DFM 引擎不可用，本次未做制板风险判定，报告不完整。**")
+        # 三种状态必须长得不一样：官方跑过、官方没跑但预检跑了、都没跑。
+        # 混成一句「0 条风险」，读者就会拿它去下单打板。
+        L.append("> ⚠ **官方 DFM 未执行，本节不含任何官方判定结论。**")
+        L.append(">")
+        L.append(f"> 原因：{d.get('reason_zh') or d.get('reason') or '未说明'}"
+                 f"（`reason={d.get('reason') or '—'}`，"
+                 f"`buildType={d.get('build_type') or '—'}`）。")
+        L.append(">")
+        L.append("> **这不等于「没有风险」**，只等于「官方没判过」。"
+                 "放行结论已被工具拒绝给出（CLI 退出码 3）。")
+        L.append("")
+        pre = d.get("precheck") or []
+        base = d.get("precheck_baseline") or ""
+        if pre:
+            L.append(f"以下为 **FabLoop 本地预检**（基准档：{base or '—'}），"
+                     "只报「量到了什么」，不是 DFM 判定：")
+            L.append("")
+            L.append("| 严重度 | 对象 | 实测 | 基准档下限 | 说明 |")
+            L.append("|---|---|---|---|---|")
+            for p in pre:
+                L.append(f"| {DFM_SEV_LABEL.get(p.get('severity'), p.get('severity'))} | "
+                         f"{p.get('subject')} | {_f(p.get('measured_mm'), 3, ' mm')} | "
+                         f"{_f(p.get('required_mm'), 3, ' mm')} | {p.get('detail')} |")
+            L.append("")
+        else:
+            L.append("本地预检：未发现触及基准档下限的项（线宽 / 孔环）。")
+            L.append("")
+        for n in (d.get("precheck_notes") or []):
+            L.append(f"- {n}")
+        if d.get("precheck_notes"):
+            L.append("")
     else:
-        L.append("| 规则 | 位置 | 图层 | 涉及图元 | 定位索引 |")
-        L.append("|---|---|---|---|---|")
-        for i in d.get("issues", []):
-            L.append(f"| {i.get('ruleName')} | {i.get('position')} | {i.get('layerIds')} | "
-                     f"{i.get('obj1')} ↔ {i.get('obj2')} | {i.get('globalIndex')} |")
+        issues = d.get("issues") or []
+        if issues:
+            L.append(f"官方 `{d.get('engine')}` 共 **{len(issues)} 条**风险：")
+            L.append("")
+            L.append("| 规则 | 位置 | 图层 | 涉及图元 | 定位索引 |")
+            L.append("|---|---|---|---|---|")
+            for i in issues:
+                L.append(f"| {i.get('ruleName')} | {i.get('position')} | {i.get('layerIds')} | "
+                         f"{i.get('obj1')} ↔ {i.get('obj2')} | {i.get('globalIndex')} |")
+        else:
+            L.append("官方引擎已执行，未返回风险条目。")
+        L.append("")
+        if d.get("failed_items"):
+            L.append(f"> ⚠ 另有 **{d.get('failed_items')} 项检查失败**，"
+                     "官方约定此情形结果不完整，**不得视为通过**。")
+            L.append("")
+        for w in (d.get("warnings") or []):
+            L.append(f"> ⚠ {w}")
+        if d.get("warnings"):
+            L.append("")
+        pre = d.get("precheck") or []
+        if pre:
+            L.append(f"本地预检另有 {len(pre)} 条（基准档："
+                     f"{d.get('precheck_baseline') or '—'}），见上表结论外的补充。")
+            L.append("")
     L.append("")
 
     if c["cost"]:
@@ -694,17 +753,40 @@ def to_html(c: dict, md: str) -> str:
 
     d = c["dfm"]
     if d.get("available"):
+        issues = d.get("issues") or []
+        body = ("".join(
+            f"<tr><td>{i.get('ruleName')}</td><td class='mono'>{i.get('position')}</td>"
+            f"<td>{i.get('layerIds')}</td>"
+            f"<td class='mono'>{i.get('obj1')} ↔ {i.get('obj2')}</td>"
+            f"<td>{i.get('globalIndex')}</td></tr>" for i in issues)
+            or "<tr><td colspan='5'>官方引擎已执行，未返回风险条目</td></tr>")
         dfm_html = ("<table><tr><th>规则</th><th>位置</th><th>图层</th>"
-                    "<th>涉及图元</th><th>定位索引</th></tr>"
-                    + "".join(
-                        f"<tr><td>{i.get('ruleName')}</td><td class='mono'>{i.get('position')}</td>"
-                        f"<td>{i.get('layerIds')}</td>"
-                        f"<td class='mono'>{i.get('obj1')} ↔ {i.get('obj2')}</td>"
-                        f"<td>{i.get('globalIndex')}</td></tr>"
-                        for i in d.get("issues", [])) + "</table>")
+                    "<th>涉及图元</th><th>定位索引</th></tr>" + body + "</table>")
+        if d.get("failed_items"):
+            dfm_html += (f"<div class='warn'><b>{d.get('failed_items')} 项检查失败</b>："
+                         "官方约定此情形结果不完整，<b>不得视为通过</b>。</div>")
     else:
-        dfm_html = ("<div class='warn'><b>DFM 引擎不可用</b>：本次未做制板风险判定，"
-                    "报告不完整。</div>")
+        pre = d.get("precheck") or []
+        pre_rows = "".join(
+            f"<tr><td>{DFM_SEV_LABEL.get(p.get('severity'), p.get('severity'))}</td>"
+            f"<td class='mono'>{p.get('subject')}</td>"
+            f"<td>{_f(p.get('measured_mm'), 3, ' mm')}</td>"
+            f"<td>{_f(p.get('required_mm'), 3, ' mm')}</td>"
+            f"<td>{p.get('detail')}</td></tr>" for p in pre)
+        pre_html = (
+            "<div class='note'>以下为 <b>FabLoop 本地预检</b>（基准档："
+            f"{d.get('precheck_baseline') or '—'}），只报「量到了什么」，不是 DFM 判定。"
+            "</div><table><tr><th>严重度</th><th>对象</th><th>实测</th>"
+            f"<th>基准档下限</th><th>说明</th></tr>{pre_rows}</table>"
+            if pre else
+            "<div class='note'>本地预检：未发现触及基准档下限的项（线宽 / 孔环）。</div>")
+        dfm_html = (
+            "<div class='warn'><b>官方 DFM 未执行，本节不含任何官方判定结论。</b><br>"
+            f"原因：{d.get('reason_zh') or d.get('reason') or '未说明'}"
+            f"（<code>reason={d.get('reason') or '—'}</code>，"
+            f"<code>buildType={d.get('build_type') or '—'}</code>）。<br>"
+            "<b>这不等于「没有风险」</b>，只等于「官方没判过」；"
+            "放行结论已被工具拒绝给出（CLI 退出码 3）。</div>" + pre_html)
 
     cost_html = ""
     if c["cost"]:
@@ -816,7 +898,7 @@ def to_html(c: dict, md: str) -> str:
 <div class="warn"><b>不覆盖项</b>：外壳 3D 配合、装配公差、螺钉头避让、线缆插拔空间。
 这些需外壳与线缆模型，本工具不假装能做。</div></div>
 
-<h2>制板 / 贴装风险（采信官方 DFM）</h2>
+<h2>制板 / 贴装风险</h2>
 <div class="card">{dfm_html}</div>
 
 {cost_html}

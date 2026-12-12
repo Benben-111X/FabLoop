@@ -1,12 +1,14 @@
 {
   "_extracted_by": "tools/extract.py",
-  "_stage": "E1 叠层 + E2 网络与几何 + E3 器件与相 + E4 结构与固定接口",
+  "_stage": "E1 叠层 + E2 网络与几何 + E3 器件与相 + E4 结构与固定接口 + E5 DFM 采信",
   "units": {
     "primitive": "mil",
     "stackup": "mil",
     "warnings": [
       "工程内有 1 个游离的 PCB 文档（未被任何 Board 引用，疑似删板残留），已跳过；本次抽取正常挂载的板。",
-      "介质层 Dielectric1 的 lossTangent 报 0，实际 FR-4 约 0.02 —— 多半是工艺单未配。本报告的载流与热阻计算不依赖它，但要做阻抗或损耗分析前必须先补。"
+      "DFM 可用性为离线回放（实测记录），非本次现场探测",
+      "介质层 Dielectric1 的 lossTangent 报 0，实际 FR-4 约 0.02 —— 多半是工艺单未配。本报告的载流与热阻计算不依赖它，但要做阻抗或损耗分析前必须先补。",
+      "官方 DFM 未执行：当前是标准（在线）构建，官方 DFM 引擎仅在私有化构建提供；本次只出本地预检（0 条），不代表制板风险已被官方判定。"
     ],
     "_note": "R0 实测：PCB 图元与叠层内部单位均为 mil，见 docs/NOTES_units.md；本文件里所有 *_mm 字段已换算完毕，可直接用于计算"
   },
@@ -110,9 +112,11 @@
       "min_width_mm": null,
       "vias": 0,
       "via_drill_mm": null,
+      "min_ring_mm": null,
       "is_plane": false,
       "_lines": 0,
-      "_pours": 0
+      "_pours": 0,
+      "_rings": []
     },
     {
       "name": "MOT_U",
@@ -120,9 +124,11 @@
       "min_width_mm": null,
       "vias": 0,
       "via_drill_mm": null,
+      "min_ring_mm": null,
       "is_plane": false,
       "_lines": 0,
-      "_pours": 0
+      "_pours": 0,
+      "_rings": []
     },
     {
       "name": "MOT_V",
@@ -130,9 +136,11 @@
       "min_width_mm": null,
       "vias": 0,
       "via_drill_mm": null,
+      "min_ring_mm": null,
       "is_plane": false,
       "_lines": 0,
-      "_pours": 0
+      "_pours": 0,
+      "_rings": []
     },
     {
       "name": "VBUS_IN",
@@ -140,9 +148,11 @@
       "min_width_mm": null,
       "vias": 0,
       "via_drill_mm": null,
+      "min_ring_mm": null,
       "is_plane": false,
       "_lines": 0,
-      "_pours": 0
+      "_pours": 0,
+      "_rings": []
     }
   ],
   "phases": [],
@@ -365,6 +375,36 @@
     ],
     "_note": "板框/孔的几何事实来自图元本身；findings 是参照常用工艺下限的提示，不是 DFM 判定 —— 判定权在官方 checkDfm（E5）。"
   },
+  "dfm": {
+    "available": false,
+    "reason": "NOT_PRIVATE",
+    "reason_zh": "当前是标准（在线）构建，官方 DFM 引擎仅在私有化构建提供",
+    "build_type": "unknown",
+    "engine": "PCB_Dfm.checkDfm",
+    "issues": [],
+    "failed_items": null,
+    "warnings": [],
+    "rules_count": null,
+    "attempts": [
+      {
+        "target": "checkDfm",
+        "ok": false,
+        "skipped": true,
+        "reason": "可用性探测为 false，未执行检查"
+      }
+    ],
+    "availability_raw": {
+      "available": false,
+      "reason": "NOT_PRIVATE",
+      "buildType": "unknown"
+    },
+    "precheck": [],
+    "precheck_baseline": "标准工艺（1oz / 0.10mm 线距）",
+    "precheck_notes": [
+      "线宽与孔环均未触及基准档下限"
+    ],
+    "_invariant": "issues 只装官方 checkDfm 条目，数量与官方返回一致；FabLoop 的本地判断只进 precheck。available=false 时issues 恒为空**且不等于通过** —— 见 reason。"
+  },
   "_verify": {
     "method": "getAllPrimitivesByNet",
     "nets": 4,
@@ -394,8 +434,8 @@
       "reason": "平台未返回材料名"
     },
     {
-      "path": "dfm",
-      "reason": "未实现：E5 DFM（采信官方 checkDfm）"
+      "path": "dfm.issues",
+      "reason": "官方 DFM 未执行：当前是标准（在线）构建，官方 DFM 引擎仅在私有化构建提供（reason=NOT_PRIVATE）"
     }
   ]
 }

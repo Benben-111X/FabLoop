@@ -290,12 +290,68 @@ H6 孔心在**板框外** → 两条 `serious`，文案指名到孔位。
 760 × 1060 mm 的板，器件全在框外），现在是一块 60 × 50 mm 的板，
 四角安装孔净距 2 mm，E1–E4 在同一块板上闭环。
 
-### E5 DFM
+### E5 制板 / 贴装风险（已实现，本节按**实测**改写）
 
-- `PCB_Dfm.getDfmAvailability()` 先查可用性 → `dfm.available`
-- `PCB_Dfm.checkDfm(options)` 取 `issues / failedItems / warnings`
-- 每条映射：`ruleName / position / layerIds / obj1 / obj1Type / obj2 / obj2Type / globalIndex`
-- 若 `DFM_NOT_CONFIGURED` → `available: false` 并在 `_missing` 记录原因
+原设想只有一个失败分支（`DFM_NOT_CONFIGURED`），实测根本不是这样：
+
+| 调用 | 标准构建下的实际行为 |
+|---|---|
+| `PCB_Dfm.getDfmAvailability()` | **不抛错**，返回 `{available: false, reason: "NOT_PRIVATE", buildType: "unknown"}` |
+| `PCB_Dfm.getDfmRules()` | 抛 `DFM 仅在私有化构建可用` |
+| `PCB_Dfm.checkDfm()` / `checkDfm({rules:[]})` | 抛同一句 `DFM 仅在私有化构建可用` |
+
+官方文档原话：「DFM 仅在**私有化构建**可用，其它构建下无法执行 DFM 检查」。
+
+也就是说，**在本机（标准在线构建）上官方 DFM 一次都跑不成**。
+这不是配置问题，换参数、补规则集都没用 —— 只能换构建。
+
+**做法**
+
+1. 探针顺序固定：`getDfmAvailability()` → `available===true` 才调 `checkDfm`，
+   否则记 `skipped` 并保留原因，不去调一个已知不可用的接口撞同一堵墙。
+2. `available=true` 时：`issues / failedItems / warnings` 原样映射，
+   字段名与 `IPCB_DfmIssue` 一一对应，**不改写、不增删**。
+   `position` 实测是 `{x, y}` 对象（DEMO 数据里是数组），两种都收。
+3. `available=false` 时：`issues` 保持空，**并在 `_missing` 写下原因**。
+   空列表 + 原因 ≠ 通过 —— 下游由 `pipeline.DfmUnavailable` 强制拒绝出结论。
+4. `failedItems > 0`：官方约定结果 `INCOMPLETE_RESULT`，同样记进 `_missing`，
+   不当作通过。
+
+**为什么要多加一层「本地预检」**
+
+照上面做完，报告对每块真实板都只能说「不可用」，工具等于没做 E5。
+所以补一层只依赖已抽取几何量的预检（`model/dfm.py`）：
+
+| 预检项 | 输入 | 判据 |
+|---|---|---|
+| 线宽 | 每个网络的 `min_width_mm`（E2） | 低于基准档 `trace_width_mm` |
+| 孔环 | 每个过孔的 `(外径-孔径)/2`（E2 新增 `getState_Diameter`） | 低于基准档 `annular_ring_mm` |
+
+纪律三条（否则预检就成了「自己造 DFM」）：
+
+- 预检条目**只进 `precheck`**，从不混进 `issues`；每条自带 `_source=fabloop_precheck`。
+- 措辞是「低于**基准档**常用下限」，不写「违反 DFM 规则」。
+- 没有基准档时返回空 + 「预检未执行」，**不能**返回空表示「没问题」。
+
+**真板实测**
+
+- 三相真值板（60 × 50 mm）：预检命中 1 条 —— `N12` 过孔环 **0.127 mm**
+  低于标准档 0.130 mm（10 mil 孔 / 20 mil 盘）。这是造板时无意留下、
+  0.003 mm 的差，人眼看不出、官方引擎又用不上 —— 正好说明预检的位置。
+- E4 真值板：预检 0 条，`precheck_notes` 写「线宽与孔环均未触及基准档下限」，
+  与「没跑」分开。
+- 三相 DEMO 案例（`demo_3ph_motor`，手写官方条目）：走 `available=true` 分支，
+  2 条 issues 原样进报告，CLI 仍照常出结论 —— 说明采信通道没被预检挤掉。
+
+**拒绝行为**（本阶段的产品价值）
+
+| 情形 | 异常 | CLI 退出码 | 说明 |
+|---|---|---|---|
+| 没有 `dfm_issues.json` | `FileNotFoundError` | 2 | 去补数据 |
+| 有文件但 `available=false` | `DfmUnavailable` | 3 | 换构建，或接受「不给结论」 |
+
+`tools/onepager.py` 同样拒绝：结论单的全部内容就是「放不放行」，
+没有官方判定时渲染一张漂亮的一页纸，比不给更危险（它会被直接转给采购）。
 
 ## 验收标准
 
@@ -310,6 +366,9 @@ H6 孔心在**板框外** → 两条 `serious`，文案指名到孔位。
 | AC-T05-7 | 端到端 | `python tools/extract.py --project X --out cases/X/extract.json` 后，`python tools/report.py --case X` 直接出报告 |
 | AC-T05-8 | 结构有据 | 真值板（60×40 mm、四角 Φ3.2 安装孔、2 连接器）抽出值与设计值对比 | 尺寸偏差 ≤0.01 mm、孔数/孔径/金属化全对、诱饵金属化焊盘不计入安装孔 |
 | AC-T05-9 | 反面不静默 | 无板框 / 孔贴边 / 孔出界三种载荷 | 各出一条对应 `findings`，且无板框时**不出现** 0×0 尺寸 |
+| AC-T05-10 | 采信不掺假 | 官方 2 条 issues 的载荷 | 输出的 `issues` 仍为 2 条，字段逐项一致，预检不混入 |
+| AC-T05-11 | 拒绝放行 | `dfm_issues.json` 带 `available=false` | `pipeline` 抛 `DfmUnavailable`（非 `FileNotFoundError`），CLI 退出码 3 |
+| AC-T05-12 | 预检可复算 | 三相真值板 | 命中 `N12` 孔环 0.127 mm < 0.130 mm，与手算一致 |
 
 ## 非目标（做了要打回）
 

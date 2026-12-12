@@ -40,6 +40,9 @@ from tools import emit                    # noqa: E402
 VERSION = "0.6.0"
 
 EXIT_OK, EXIT_GATE, EXIT_USAGE = 0, 1, 2
+# 3 = 有数据但数据说明「官方没判定过」。与 2（用法/缺文件）分开，
+# 这样 CI 里能分别处理：2 去补文件，3 去换环境或接受「不给结论」。
+EXIT_DFM_UNAVAILABLE = 3
 
 
 # --------------------------------------------------------------------------
@@ -134,6 +137,13 @@ def cmd_check(args: argparse.Namespace) -> int:
     except FileNotFoundError as exc:
         print(f"错误：{exc}", file=sys.stderr)
         return EXIT_USAGE
+    except pl.DfmUnavailable as exc:
+        # 与「缺文件」分开：这不是没配置好，是这台机器上根本没有官方判定能力。
+        # 退出码也给不同值，脚本调用方能区分「去导数据」和「换个环境」。
+        print(f"拒绝出结论：{exc}", file=sys.stderr)
+        print("  报告里仍可看：E1~E4 的结构与载流结论不受影响"
+              "（tools/report.py）；受影响的是「放行」这一句。", file=sys.stderr)
+        return EXIT_DFM_UNAVAILABLE
 
     g = pl.gate(a, args.gate, strict_waivers=args.strict_waivers)
 

@@ -27,6 +27,31 @@ DEFAULT_LAM = 1.0
 DEFAULT_LABOR_CNY_H = 150.0
 
 
+class DfmUnavailable(RuntimeError):
+    """官方 DFM 没跑成 —— 因此**没有**放行结论可言。
+
+    这不是异常流程，是产品的一部分：标准构建上官方 DFM 引擎根本不存在
+    （实测 `getDfmAvailability()` 返回 `reason=NOT_PRIVATE`）。
+    如果这时还照常出结论，等于把「没检查」说成「没问题」——
+    比不检查更糟，因为读者会据此下单打板。
+
+    与 `FileNotFoundError` 分开，是因为补法完全不同：
+    缺文件是「你去导一份」，引擎不可用是「你换构建或别指望官方判定」。
+    """
+
+    def __init__(self, reason: str, reason_zh: str = "", case_dir=None, precheck: int = 0):
+        self.reason = reason
+        self.reason_zh = reason_zh
+        self.case_dir = Path(case_dir) if case_dir else None
+        self.precheck = precheck
+        msg = (f"官方 DFM 未执行（reason={reason or '未说明'}）"
+               f"{'：' + reason_zh if reason_zh else ''}。"
+               f"没有官方判定就不给放行结论 —— 这不等于「没有风险」。")
+        if precheck:
+            msg += f" 本地预检另有 {precheck} 条结果，见 dfm_issues.json 的 precheck 段。"
+        super().__init__(msg)
+
+
 @dataclass
 class Analysis:
     """一次完整分析的全部产物。渲染层只读，不再自行计算。"""
@@ -83,9 +108,25 @@ def load_case(case_dir: str | Path) -> tuple[str, dict, list[fl.Violation], list
                     "tools/report.py 生成，但**不给放行结论**。）")
         raise FileNotFoundError(
             f"找不到 {issues_file}：没有 DFM 数据就不给放行结论{hint} "
-            f"补法：在嘉立创 EDA 里跑官方 PCB_Dfm.checkDfm() 并导出 dfm_issues.json。")
+            f"补法：`python tools/extract.py --session <会话> "
+            f"--dfm-out {d / 'dfm_issues.json'}`。"
+            f"注意：标准构建上官方 DFM 引擎不可用，导出的文件会是 available=false，"
+            f"那种情况下仍然不给放行结论（会报 DfmUnavailable，不是缺文件）。")
 
     raw = json.loads(issues_file.read_text(encoding="utf-8"))
+
+    # 「文件在」不等于「检查跑过」。导出文件带 available=false 时 issues 必然是空的，
+    # 而空 issues 在下游会被读成「0 条违例 -> 全绿放行」——这是本工具最怕的一种错。
+    # 所以在这里就截住，且用与「缺文件」不同的异常类型，让上层能给出不同的补法。
+    if raw.get("available") is False:
+        pre = raw.get("precheck") or {}
+        raise DfmUnavailable(
+            reason=str(raw.get("reason") or ""),
+            reason_zh=str(raw.get("reason_zh") or ""),
+            case_dir=d,
+            precheck=len(pre.get("items") or []),
+        )
+
     name = raw.get("case") or d.name
     board = dict(raw.get("board", {}) or {})
 

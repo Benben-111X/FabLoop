@@ -511,6 +511,13 @@ def main() -> int:
     except FileNotFoundError as exc:
         print(f"错误：{exc}", file=sys.stderr)
         return 2
+    except pl.DfmUnavailable as exc:
+        # 结论单的全部内容就是「放不放行」。没有官方判定时，
+        # 渲染一张漂亮的一页纸比不给更危险 —— 它会被直接转发给采购。
+        print(f"拒绝出结论单：{exc}", file=sys.stderr)
+        print("  想看结构与载流部分可用：python tools/report.py --case "
+              f"{case_dir.name}（第 9 节会标明「未判定」）。", file=sys.stderr)
+        return 3
 
     note = "" if not args.no_waiver else "本次未采信任何豁免（--no-waiver）。"
     if a.waiver_source is not None and not a.book.error_free:

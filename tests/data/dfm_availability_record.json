@@ -1,0 +1,21 @@
+{
+ "dfm_raw": {
+  "availability": {
+   "available": false,
+   "reason": "NOT_PRIVATE",
+   "buildType": "unknown"
+  },
+  "rules": null,
+  "check": null,
+  "attempts": [
+   {
+    "target": "checkDfm",
+    "ok": false,
+    "skipped": true,
+    "reason": "可用性探测为 false，未执行检查"
+   }
+  ]
+ },
+ "_comment": "实测记录：本机为 EDA 标准（在线）构建，getDfmAvailability 返回 available=false / reason=NOT_PRIVATE。用于离线回放，不代表对任何具体板的判定。",
+ "_recorded_from": "out/e5/ph3_raw.json（2026-12-12，三相真值板工程）"
+}

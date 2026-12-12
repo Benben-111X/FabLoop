@@ -68,7 +68,8 @@ def test_self_consistent_stackup_passes():
     chk = doc["stackup"]["_check"]
     assert chk["self_consistent"] is True
     assert chk["delta_pct"] == pytest.approx(0.0, abs=1e-9)
-    assert doc["units"]["warnings"] == []
+    # 这条只关心叠层：DFM 不可用之类的告警是另一件事，不该混进来断这条的真假
+    assert not any("叠层" in w or "板厚" in w for w in doc["units"]["warnings"])
 
 
 def test_inconsistent_stackup_warns_and_flags():
@@ -146,13 +147,15 @@ def test_empty_stackup_recorded_not_skipped():
 # ---------------------------------------------------------------- 诚实记账
 
 def test_unimplemented_stages_are_listed():
-    """E4/E5 没做、载荷里也没有器件，必须写明，否则报告层会把「没抽」当成「没有」。"""
+    """阶段账目要说真话。E1~E5 都已实现，剩下的缺失只该来自「这份载荷没带这段」，
+    不该再出现「未实现」字样 —— 否则报告层会把「没抽」当成「没有」。"""
     doc = extract.assemble(make_payload())
     paths = {m["path"] for m in doc["_missing"]}
-    assert {"mech", "dfm"} <= paths
-    assert "components" in paths          # E3 已实现，但这份载荷不含器件段
+    assert "components" in paths          # 这份载荷不含器件段
+    assert "dfm.issues" in paths          # 载荷里没有 dfm_raw = 没问过官方 DFM
     assert doc["phases"] == []            # 没器件就不该凭空出相
     assert "stackup" not in paths
+    assert not any("未实现" in m["reason"] for m in doc["_missing"])
 
 
 def test_failed_probe_is_reported():
