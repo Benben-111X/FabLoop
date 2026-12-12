@@ -290,3 +290,33 @@ const ready = await eda.dmt_EditorControl.waitForDocumentReady(tabId, 30000);  /
 ```
 
 实测无头下 `waitForDocumentReady` 能正常 resolve（3~15 s），并不会挂死。
+
+---
+
+## 22. 工程目录被客户端占着时，删除会报「这个系统不支持该功能」
+
+清理临时工程时踩到的：四个 `FLE4_MECH_*` 工程，`lceda-pro` 的页签已经关掉、
+对工程主文件做独占读也通得过，但删除仍然失败，报的还不是「拒绝访问」：
+
+- 调 `Microsoft.VisualBasic.FileIO.FileSystem.DeleteDirectory($p,'OnlyErrorDialogs','SendToRecycleBin')`
+- 抛 `NotSupportedException：这个系统不支持该功能。`
+
+**这句报错是误导。** 同卷 `%TEMP%` 下删同样的内容一次就成功；
+把整个工程 `Copy-Item` 到 `%TEMP%` 再删，也一次就成功。
+所以既不是路径太长、不是回收站配额、也不是权限不足，
+而是**工程目录本身被持有一个 deny-delete 句柄**。
+
+两个判别实验（都不用先删任何东西）：
+
+1. **文件级**：以 `FileShare.None` 打开工程主文件。能打开 ⇒ 文件没被锁——但这说明不了目录。
+2. **目录级**：把目录改个名。能改名 ⇒ 没被占用；报 `访问被拒绝` ⇒ 被占用，
+   此时回收站接口就会报「这个系统不支持该功能」。
+
+两次实验在同一批目录上都指向后者。
+**结论：要清理工程目录，必须先退出 `lceda-pro`；关页签不够，进程还在就不放句柄。**
+
+坑中坑：`[System.IO.File]::Open` 的 mode 参数只认 `Open` / `OpenOrCreate` / `Create` 等枚举名，
+传 `'ReadWrite'` 会抛 `MethodException`。用 `catch` 包起来的话，会把这个**参数错误**
+误判成「文件被锁」，于是整张表刷成「被锁」而实际一个都没锁。
+判别脚本里必须按异常类型分开处理，不能只按「抛没抛」。
+
