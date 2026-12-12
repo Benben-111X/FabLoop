@@ -74,7 +74,16 @@ def load_case(case_dir: str | Path) -> tuple[str, dict, list[fl.Violation], list
     d = Path(case_dir)
     issues_file = d / "dfm_issues.json"
     if not issues_file.exists():
-        raise FileNotFoundError(f"找不到 {issues_file}")
+        # 这不是「文件放错地方」，而是**有意的拒绝**：
+        # 没有官方 DFM 数据就没有违例可判，任何「放行」结论都是编的。
+        # 说清楚缺什么、怎么补、以及还有什么别的输出可以拿。
+        hint = ""
+        if (d / "extract.json").exists():
+            hint = ("（本 case 已有 extract.json：结构与载流报告可以用 "
+                    "tools/report.py 生成，但**不给放行结论**。）")
+        raise FileNotFoundError(
+            f"找不到 {issues_file}：没有 DFM 数据就不给放行结论{hint} "
+            f"补法：在嘉立创 EDA 里跑官方 PCB_Dfm.checkDfm() 并导出 dfm_issues.json。")
 
     raw = json.loads(issues_file.read_text(encoding="utf-8"))
     name = raw.get("case") or d.name

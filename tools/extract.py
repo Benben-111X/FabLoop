@@ -36,7 +36,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from model import classify, units  # noqa: E402
+from model import classify, mech as mech_model, units  # noqa: E402
 
 PAYLOAD = ROOT / "tools" / "extract.js"
 
@@ -45,7 +45,6 @@ THICKNESS_TOL = 0.01
 
 # 尚未实现的抽取阶段。列在这里而不是假装有值 —— AC-T05-6 要求缺数据不编。
 PENDING_STAGES = {
-    "mech": "E4 结构与固定接口（板框 / 安装孔 / 连接器）",
     "dfm": "E5 DFM（采信官方 checkDfm）",
 }
 
@@ -321,6 +320,131 @@ def normalize_components(raw: object) -> tuple[list[classify.Component], list[st
     return comps, warnings, missing
 
 
+def normalize_mech(raw: object,
+                   ctx: units.UnitContext,
+                   components: list[classify.Component],
+                   judgements: list[classify.Judgement],
+                   coords: dict[str, dict]) -> tuple[dict | None, list[str], list[dict]]:
+    """
+    E4：板框 / 安装孔 / 连接器。
+
+    这一层只做三件事：**取反坐标系、换算单位、把判定交给 model/mech.py**。
+    几何拼接、面积、孔到板边距离、发现清单全在纯函数里，能脱离编辑器单测。
+
+    `coords` 是位号 -> 原始坐标（mil），来自载荷里的 components 段 ——
+    classify.Component 刻意不带坐标（它只服务相识别），所以坐标另取。
+    """
+    warnings: list[str] = []
+    missing: list[dict] = []
+
+    if not isinstance(raw, dict):
+        missing.append({"path": "mech",
+                        "reason": "探针未返回 E4 段（旧载荷不含板框与孔）"})
+        return None, warnings, missing
+
+    outline_raw = raw.get("outline") or {}
+    parse_notes: list[str] = []
+
+    def to_mm(x, y) -> tuple[float, float] | None:
+        """原始 mil + SVG 方向（Y 向下）-> mm + 笛卡尔方向。"""
+        xm, ym = ctx.geom_mm(x), ctx.geom_mm(y)
+        if xm is None or ym is None:
+            return None
+        return (xm, -ym)
+
+    segments: list[tuple] = []
+    arc_count = 0
+    prim_count = 0
+
+    for poly in (outline_raw.get("polylines") or []):
+        prim_count += 1
+        pts_raw, arcs, notes = mech_model.parse_polygon_source(poly.get("source"))
+        arc_count += arcs
+        for note in notes:
+            if note not in parse_notes:
+                parse_notes.append(note)
+        pts = [p for p in (to_mm(x, y) for x, y in pts_raw) if p is not None]
+        if len(pts) < 2:
+            warnings.append(f"板框折线 {poly.get('id')} 解析后不足两点，已跳过")
+            continue
+        segments.extend(mech_model.chains_to_segments(pts))
+
+    for ln in (outline_raw.get("lines") or []):
+        prim_count += 1
+        a = to_mm(ln.get("x1"), ln.get("y1"))
+        b = to_mm(ln.get("x2"), ln.get("y2"))
+        if a and b:
+            segments.append((a, b))
+
+    for ar in (outline_raw.get("arcs") or []):
+        prim_count += 1
+        a = to_mm(ar.get("x1"), ar.get("y1"))
+        b = to_mm(ar.get("x2"), ar.get("y2"))
+        if a and b:
+            segments.append((a, b))
+            arc_count += 1
+
+    loops, leftovers = mech_model.stitch_loops(segments)
+
+    # ---- 孔 ----
+    holes: list[mech_model.Hole] = []
+    skipped_component_holes = 0
+    for item in (raw.get("holes") or []):
+        if item.get("from_component"):
+            skipped_component_holes += 1      # 器件焊盘孔归 E3/DFM，不算板级结构孔
+            continue
+        drill_raw, shape = mech_model.parse_hole(item.get("hole"))
+        drill_mm = ctx.geom_mm(drill_raw)
+        pad_mm = ctx.geom_mm(mech_model.pad_diameter(item.get("pad")))
+        if drill_mm is None:
+            missing.append({"path": f"mech.holes[{item.get('padNumber')}].drill_mm",
+                            "reason": "平台未返回孔直径"})
+        net = (item.get("net") or "").strip() or None
+        plated = bool(item.get("plated"))
+        holes.append(mech_model.Hole(
+            designator=_text(item.get("padNumber")),
+            x_mm=ctx.geom_mm(item.get("x")),
+            y_mm=ctx.geom_mm(item.get("y")),
+            drill_mm=drill_mm,
+            pad_mm=pad_mm,
+            plated=plated,
+            net=net,
+            layer=item.get("layer"),
+            source="pad",
+            kind=mech_model.classify_hole(plated, net, False),
+        ))
+        if shape and shape.upper() == "SLOT":
+            warnings.append(f"孔 {item.get('padNumber')} 是槽孔（SLOT），"
+                            f"本版按圆孔直径报，槽长需人工确认")
+
+    # ---- 连接器：复用 E3 的多证据分类，只取 kind=connector ----
+    connectors: list[dict] = []
+    for comp, judge in zip(components, judgements):
+        if judge.kind != classify.KIND_CONNECTOR:
+            continue
+        c = coords.get(comp.designator) or {}
+        pad_nets = [p.net for p in comp.pads]
+        connectors.append({
+            "designator": comp.designator,
+            "footprint": comp.footprint or None,
+            "pins": len(comp.pads),
+            "pad_nets": pad_nets,
+            "nets": sorted({n for n in pad_nets if n}),
+            "x_mm": ctx.geom_mm(c.get("x")),
+            "y_mm": ctx.geom_mm(c.get("y")),
+            "rotation": c.get("rotation"),
+            "confidence": judge.confidence,
+        })
+
+    doc = mech_model.summarize(loops, leftovers, prim_count, arc_count,
+                              holes, connectors,
+                              outline_missing_reason=None)
+    if parse_notes:
+        doc["outline"]["_parse_notes"] = parse_notes
+    doc["_counts"]["component_holes_skipped"] = skipped_component_holes
+    return doc, warnings, missing
+
+
 def _phase_to_doc(p: classify.Phase) -> dict:
     """classify.Phase -> extract.json 的 phases[] 条目（report.py 认的键名）。"""
     return {
@@ -388,6 +512,19 @@ def assemble(payload: dict) -> dict:
         missing.append({"path": "components",
                         "reason": "探针未返回器件（E3 之前抽取的载荷不含该段）"})
 
+    # ---- E4 结构与固定接口 ----
+    # 坐标单独取：classify.Component 不带坐标（它只服务相识别），
+    # 而连接器位置与安装孔校验都要坐标。
+    coords = {
+        (item.get("designator") or "").strip(): {
+            "x": item.get("x"), "y": item.get("y"), "rotation": item.get("rotation")}
+        for item in (payload.get("components") or []) if isinstance(item, dict)
+    }
+    gear, w4, m4 = normalize_mech(payload.get("mech_raw"), ctx, components,
+                                  phase_result.judgements, coords)
+    warnings += w4
+    missing += m4
+
     # 双路径互校结果：不一致说明分组逻辑有问题，必须显式喊出来，
     # 不能让它躺在 JSON 里等人自己发现。
     verify = payload.get("verify") or {}
@@ -405,7 +542,7 @@ def assemble(payload: dict) -> dict:
     all_warnings = list(dict.fromkeys(ctx.warnings + warnings))  # 去重保序
     return {
         "_extracted_by": "tools/extract.py",
-        "_stage": "E1 叠层 + E2 网络与几何 + E3 器件与相",
+        "_stage": "E1 叠层 + E2 网络与几何 + E3 器件与相 + E4 结构与固定接口",
         "units": {
             "primitive": ctx.primitive_unit,
             "stackup": ctx.stackup_unit,
@@ -428,6 +565,7 @@ def assemble(payload: dict) -> dict:
             "_note": "相识别是推定不是断言：每条相都带 switching_net/evidence，可逐条查",
         },
         "_net_counts": net_counts,
+        "mech": gear,
         "_verify": verify or None,
         "board": payload.get("board") or None,
         "_missing": missing,
@@ -469,7 +607,13 @@ def run_invoke(binary: str, session: str, timeout_ms: int = 120000) -> dict:
            "--code-file", str(PAYLOAD), "--timeout", str(timeout_ms)]
     proc = subprocess.run(cmd, capture_output=True, text=True,
                           encoding="utf-8", errors="replace")
-    return json.loads(_clean_stdout(proc.stdout))
+    outer = json.loads(_clean_stdout(proc.stdout))
+    # `invoke` 的外壳是 {ok, value, logs, durationMs}；探针自己的返回值在 value 里。
+    # 不剥这一层的话，assemble 会拿着外壳当载荷：ok=true 却一个字段都读不到，
+    # 最后渲染成「叠层 0 层、工程名 None」—— 看起来像板子空，其实是读错层。
+    if isinstance(outer.get("value"), dict) and "durationMs" in outer:
+        return outer["value"]
+    return outer
 
 
 def open_session(binary: str, project: str) -> str:

@@ -1,17 +1,26 @@
 {
-  "_comment": "这块板是自建的三相驱动真值板（临时工程），意图按板子真实设计填 —— 24V 母线、每相 3A 连续。",
-  "bus_net": "VBUS",
-  "bus_rated_v": 24,
-  "bus_device_rating_v": 40,
-  "delta_t_allowed_c": 10,
-  "ambient_c": 25,
-  "t_limit_c": 150,
-  "phases_required_continuous_a": [
-    3.0,
-    3.0,
-    3.0
+ "_comment": "这块板是自建的三相驱动真值板（临时工程），意图按板子真实设计填 —— 24V 母线、每相 3A 连续。",
+ "bus_net": "VBUS",
+ "bus_rated_v": 24,
+ "bus_device_rating_v": 40,
+ "delta_t_allowed_c": 10,
+ "ambient_c": 25,
+ "t_limit_c": 150,
+ "phases_required_continuous_a": [
+  3.0,
+  3.0,
+  3.0
+ ],
+ "peak_required_a": 9,
+ "peak_pulse_ms": 10,
+ "target_process": "嘉立创 标准工艺 · 双层 1oz",
+ "case": "demo_3ph_board",
+ "e4": {
+  "board_mm": [
+   60,
+   50
   ],
-  "peak_required_a": 9,
-  "peak_pulse_ms": 10,
-  "target_process": "嘉立创 标准工艺 · 双层 1oz"
+  "holes": "4 × M3（3.2/6.0 mm，非金属化），孔心距板边 5 mm",
+  "note": "板框与安装孔由 tools/e4_add_outline_holes.js 补入；器件坐标由 build_3ph_board.js 缩放 0.05 落地"
+ }
 }

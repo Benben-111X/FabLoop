@@ -236,13 +236,59 @@ XH2.54 ×2、16 脚排阻 ×1），17 器件 59 焊盘。刻意做得**不整齐
 4. **`VBUS_IN` 也该算母线**（名字规则），否则磁珠两端都是「相节点」。
 5. **`{Manufacturer Part}` 这类占位符不能当型号**：检测 `={\w+}` 形态直接跳过。
 
-### E4 结构与固定接口
+### E4 结构与固定接口（已实现，本节按**实测**改写）
 
-- 板框：`PCB_PrimitiveLine` 中 layer 属于板框层的图元，求包围盒 → `board_w/board_h`
-- 安装孔：`Pad.getState_Hole()` 非空 且 `getState_PadType()` 为 NPTH/安装孔类
-  → `ref / x / y / drill / plated(Metallization) / net`
-- 连接器：器件名称含 `Connector / 排针 / 端子 / Header / XH / PH` 等
-  → `ref / type / pins / pitch / overhang(包围盒是否超出板框)`
+原设想三处与平台实际不符，先记改正，再看做法：
+
+| 原设想 | 实测 |
+|---|---|
+| 板框用 `PCB_PrimitiveLine` | 板框层（id 11）**拒绝创建直线**；板框是 `pcb_PrimitivePolyline` 闭合折线 |
+| 安装孔靠 `getState_PadType()` | 该枚举只有 `NORMAL/TEST/MARK_POINT`，安装孔读回来是 `0` |
+| 连接器靠名字关键字 | 走 E3 的多证据投票（封装 + 库属性 + 文本），名字只算一票弱证据 |
+
+**做法**
+
+- 板框：读板框层上的折线 / 直线 / 圆弧 → 解析多边形源（**SVG 坐标，Y 需取反**）
+  → 端点拼接成闭合环 → 包围盒给 `width_mm/height_mm`，鞋带公式给 `area_mm2`。
+  三种状态严格区分：没有图元 / 有图元但接不成环 / 闭合（前两种是 `serious`）。
+  圆弧与贝塞尔只取端点，并在 `outline.approx` 里写明「面积是近似值」。
+- 安装孔：`getState_Hole()` 非空 且 `Metallization=false` 且 `net=''` → `kind=mounting`；
+  金属化或有网络 → `kind=plated`（电连接孔，钻孔规则归 DFM）；器件焊盘孔 → 跳过。
+  每个孔再算 `edge_clearance_mm`（焊盘外缘到板边，孔心距离减半径）与 `outside_board`。
+- 连接器：E3 分类结果里 `kind=connector` 的器件 → `designator / footprint / pins /
+  connected_pins / nets / center_to_edge_mm`。
+
+**发现清单（`mech.findings`）**：`outline_missing` / `outline_open` / `outline_multi_loop` /
+`hole_outside_board` / `hole_near_edge` / `no_mounting_hole` / `connector_unconnected` /
+`no_connector`。措辞是「低于常用工艺下限 0.5 mm」，**不是**「违反 DFM 规则」——
+判定权在官方 `checkDfm`（E5）。
+
+**真值板验证（自建新工程，造完即删）**
+
+`tools/build_e4_board.js`：60 × 40 mm 矩形板框、四角 M3 安装孔
+（钻孔 3.2 mm / 焊盘 6.0 mm / 非金属化，孔心距板边 4 mm → 净距 1 mm）、
+CN1/CN2 两个 XH2.54、外加一个「金属化 + 接 GND + 0.8 mm 孔」的诱饵焊盘。
+
+| 项 | 设计值 | 抽出值 |
+|---|---|---|
+| 板框 | 60 × 40 mm | 60.00 × 40.00 mm，闭合 1 环，面积 2400.0 mm² |
+| 安装孔 | 4 个，Φ3.2 / Φ6.0，NPTH | 4 个，3.20 / 6.00 mm，`plated=false`，净距 1.00 mm |
+| 诱饵 TP1 | 金属化、GND | `kind=plated`，**不计入**安装孔（5 个孔里 4 个是安装孔） |
+| 连接器 | CN1 / CN2，各 2 信号 | 封装 CONN-SMD_2P-P2.50-WT，4 焊盘 / 2 已接网络 |
+| 发现清单 | 无 | 无（好板子不能报警） |
+
+**同一块板上改出的反面**（`tools/e4_bad_holes.js`）：H5 焊盘距板边 **0.05 mm**、
+H6 孔心在**板框外** → 两条 `serious`，文案指名到孔位。
+删掉板框再抽（`tools/e4_lines_outline.js` 的解释见下）→ `outline_missing`，
+且**不渲染成 0 × 0 的板**。
+
+> 补充实测：那次「用四条直线拼板框」的尝试被平台拒绝，所以「接不成环」这一支
+> 用合成线段在单测里覆盖（`tests/test_mech.py::test_stitch_reports_open_outline_*`），
+> 不在真板上硬造。
+
+**三相案例同步补齐**：`build_3ph_board.js` 增加了布局缩放（原坐标按 mil 落地会得到
+760 × 1060 mm 的板，器件全在框外），现在是一块 60 × 50 mm 的板，
+四角安装孔净距 2 mm，E1–E4 在同一块板上闭环。
 
 ### E5 DFM
 
@@ -262,6 +308,8 @@ XH2.54 ×2、16 脚排阻 ×1），17 器件 59 焊盘。刻意做得**不整齐
 | AC-T05-5 | 只读 | 代码里可 grep 不到 `.create( / .modify( / .delete(` |
 | AC-T05-6 | 缺数据不编 | 随机删掉一条器件的 `Name`，输出应为 `null` 且进 `_missing` |
 | AC-T05-7 | 端到端 | `python tools/extract.py --project X --out cases/X/extract.json` 后，`python tools/report.py --case X` 直接出报告 |
+| AC-T05-8 | 结构有据 | 真值板（60×40 mm、四角 Φ3.2 安装孔、2 连接器）抽出值与设计值对比 | 尺寸偏差 ≤0.01 mm、孔数/孔径/金属化全对、诱饵金属化焊盘不计入安装孔 |
+| AC-T05-9 | 反面不静默 | 无板框 / 孔贴边 / 孔出界三种载荷 | 各出一条对应 `findings`，且无板框时**不出现** 0×0 尺寸 |
 
 ## 非目标（做了要打回）
 

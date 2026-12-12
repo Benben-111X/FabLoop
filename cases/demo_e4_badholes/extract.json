@@ -1,0 +1,401 @@
+{
+  "_extracted_by": "tools/extract.py",
+  "_stage": "E1 叠层 + E2 网络与几何 + E3 器件与相 + E4 结构与固定接口",
+  "units": {
+    "primitive": "mil",
+    "stackup": "mil",
+    "warnings": [
+      "工程内有 1 个游离的 PCB 文档（未被任何 Board 引用，疑似删板残留），已跳过；本次抽取正常挂载的板。",
+      "介质层 Dielectric1 的 lossTangent 报 0，实际 FR-4 约 0.02 —— 多半是工艺单未配。本报告的载流与热阻计算不依赖它，但要做阻抗或损耗分析前必须先补。"
+    ],
+    "_note": "R0 实测：PCB 图元与叠层内部单位均为 mil，见 docs/NOTES_units.md；本文件里所有 *_mm 字段已换算完毕，可直接用于计算"
+  },
+  "project": {
+    "name": "FLE4_MECH_1797065889588",
+    "revision": null,
+    "eda_version": null
+  },
+  "stackup": {
+    "unit": "mm",
+    "totalThickness": 1.60003,
+    "layers": [
+      {
+        "zIndex": 1,
+        "layerName": "Top Silkscreen Layer",
+        "kind": "other",
+        "thickness": 0.0,
+        "material": null
+      },
+      {
+        "zIndex": 2,
+        "layerName": "Top Paste Mask Layer",
+        "kind": "other",
+        "thickness": 0.0,
+        "material": null
+      },
+      {
+        "zIndex": 3,
+        "layerName": "Top Solder Mask Layer",
+        "kind": "other",
+        "thickness": 0.01,
+        "material": null,
+        "permittivity": 3.3,
+        "lossTangent": 0.02
+      },
+      {
+        "zIndex": 1000,
+        "layerName": "Top Layer",
+        "kind": "copper",
+        "thickness": 0.03503,
+        "material": null
+      },
+      {
+        "zIndex": 1001,
+        "layerName": "Dielectric1",
+        "kind": "dielectric",
+        "thickness": 1.51,
+        "material": "FR4",
+        "permittivity": 4.5,
+        "lossTangent": 0
+      },
+      {
+        "zIndex": 9000,
+        "layerName": "Bottom Layer",
+        "kind": "copper",
+        "thickness": 0.035,
+        "material": null
+      },
+      {
+        "zIndex": 10000,
+        "layerName": "Bottom Solder Mask Layer",
+        "kind": "other",
+        "thickness": 0.01,
+        "material": null,
+        "permittivity": 3.3,
+        "lossTangent": 0.02
+      },
+      {
+        "zIndex": 10001,
+        "layerName": "Bottom Paste Mask Layer",
+        "kind": "other",
+        "thickness": 0.0,
+        "material": null
+      },
+      {
+        "zIndex": 10002,
+        "layerName": "Bottom Silkscreen Layer",
+        "kind": "other",
+        "thickness": 0.0,
+        "material": null
+      }
+    ],
+    "_summary": {
+      "copper_layers": 2,
+      "dielectric_layers": 1,
+      "other_layers": 6,
+      "zero_thickness_layers": 4
+    },
+    "_check": {
+      "sum_mm": 1.60003,
+      "total_mm": 1.60003,
+      "delta_pct": 0.0,
+      "tolerance": 0.01,
+      "self_consistent": true
+    }
+  },
+  "nets": [
+    {
+      "name": "GND",
+      "pins": 2,
+      "min_width_mm": null,
+      "vias": 0,
+      "via_drill_mm": null,
+      "is_plane": false,
+      "_lines": 0,
+      "_pours": 0
+    },
+    {
+      "name": "MOT_U",
+      "pins": 1,
+      "min_width_mm": null,
+      "vias": 0,
+      "via_drill_mm": null,
+      "is_plane": false,
+      "_lines": 0,
+      "_pours": 0
+    },
+    {
+      "name": "MOT_V",
+      "pins": 1,
+      "min_width_mm": null,
+      "vias": 0,
+      "via_drill_mm": null,
+      "is_plane": false,
+      "_lines": 0,
+      "_pours": 0
+    },
+    {
+      "name": "VBUS_IN",
+      "pins": 1,
+      "min_width_mm": null,
+      "vias": 0,
+      "via_drill_mm": null,
+      "is_plane": false,
+      "_lines": 0,
+      "_pours": 0
+    }
+  ],
+  "phases": [],
+  "_phase_evidence": {
+    "judgements": [
+      {
+        "designator": "CN1",
+        "kind": "connector",
+        "confidence": "high",
+        "evidence": [
+          "connector+4（封装 CONN-SMD_2P-P2.50-WT）",
+          "connector+2（文本含连接器）",
+          "connector+1（位号前缀 CN）"
+        ],
+        "conflicts": []
+      },
+      {
+        "designator": "CN2",
+        "kind": "connector",
+        "confidence": "high",
+        "evidence": [
+          "connector+4（封装 CONN-SMD_2P-P2.50-WT）",
+          "connector+2（文本含连接器）",
+          "connector+1（位号前缀 CN）"
+        ],
+        "conflicts": []
+      }
+    ],
+    "notes": [
+      "全板 2 颗器件里没有识别到电感（储能元件），不按多相拓扑解析；相参数留空而不是填 0"
+    ],
+    "problems": [],
+    "_note": "相识别是推定不是断言：每条相都带 switching_net/evidence，可逐条查"
+  },
+  "_net_counts": {
+    "nets": 4,
+    "with_traces": 0,
+    "pins": 5,
+    "vias": 0,
+    "unnamed_primitives": 10
+  },
+  "mech": {
+    "outline": {
+      "found": true,
+      "primitives": 1,
+      "arc_segments": 0,
+      "loops": 1,
+      "closed": true,
+      "unclosed_segments": 0,
+      "approx": null,
+      "layer": 11,
+      "bbox_mm": {
+        "x_min": 50.8,
+        "y_min": 50.8,
+        "x_max": 110.8,
+        "y_max": 90.8
+      },
+      "width_mm": 60.0,
+      "height_mm": 40.0,
+      "area_mm2": 2400.0,
+      "vertex_count": 4,
+      "origin_mm": {
+        "x": 50.8,
+        "y": 50.8
+      }
+    },
+    "holes": [
+      {
+        "designator": "H1",
+        "x_mm": 54.8005,
+        "y_mm": 54.8005,
+        "drill_mm": 3.2,
+        "pad_mm": 5.9995,
+        "plated": false,
+        "net": null,
+        "kind": "mounting",
+        "layer": 12,
+        "source": "pad",
+        "outside_board": false,
+        "edge_clearance_mm": 1.0008
+      },
+      {
+        "designator": "H2",
+        "x_mm": 106.7994,
+        "y_mm": 54.8005,
+        "drill_mm": 3.2,
+        "pad_mm": 5.9995,
+        "plated": false,
+        "net": null,
+        "kind": "mounting",
+        "layer": 12,
+        "source": "pad",
+        "outside_board": false,
+        "edge_clearance_mm": 1.0008
+      },
+      {
+        "designator": "H3",
+        "x_mm": 54.8005,
+        "y_mm": 86.7994,
+        "drill_mm": 3.2,
+        "pad_mm": 5.9995,
+        "plated": false,
+        "net": null,
+        "kind": "mounting",
+        "layer": 12,
+        "source": "pad",
+        "outside_board": false,
+        "edge_clearance_mm": 1.0008
+      },
+      {
+        "designator": "H4",
+        "x_mm": 106.7994,
+        "y_mm": 86.7994,
+        "drill_mm": 3.2,
+        "pad_mm": 5.9995,
+        "plated": false,
+        "net": null,
+        "kind": "mounting",
+        "layer": 12,
+        "source": "pad",
+        "outside_board": false,
+        "edge_clearance_mm": 1.0008
+      },
+      {
+        "designator": "TP1",
+        "x_mm": 70.8,
+        "y_mm": 60.8,
+        "drill_mm": 0.8,
+        "pad_mm": 1.6002,
+        "plated": true,
+        "net": "GND",
+        "kind": "plated",
+        "layer": 12,
+        "source": "pad",
+        "outside_board": false,
+        "edge_clearance_mm": 9.1999
+      },
+      {
+        "designator": "H5",
+        "x_mm": 53.8505,
+        "y_mm": 70.8,
+        "drill_mm": 3.2,
+        "pad_mm": 5.9995,
+        "plated": false,
+        "net": null,
+        "kind": "mounting",
+        "layer": 12,
+        "source": "pad",
+        "outside_board": false,
+        "edge_clearance_mm": 0.0508
+      },
+      {
+        "designator": "H6",
+        "x_mm": 40.8,
+        "y_mm": 70.8,
+        "drill_mm": 3.2,
+        "pad_mm": 5.9995,
+        "plated": false,
+        "net": null,
+        "kind": "mounting",
+        "layer": 12,
+        "source": "pad",
+        "outside_board": true,
+        "edge_clearance_mm": 7.0002
+      }
+    ],
+    "connectors": [
+      {
+        "designator": "CN1",
+        "footprint": "CONN-SMD_2P-P2.50-WT",
+        "pins": 4,
+        "connected_pins": 2,
+        "nets": [
+          "GND",
+          "VBUS_IN"
+        ],
+        "x_mm": 62.8,
+        "y_mm": 56.8,
+        "rotation": 0,
+        "center_to_edge_mm": 6.0
+      },
+      {
+        "designator": "CN2",
+        "footprint": "CONN-SMD_2P-P2.50-WT",
+        "pins": 4,
+        "connected_pins": 2,
+        "nets": [
+          "MOT_U",
+          "MOT_V"
+        ],
+        "x_mm": 80.8,
+        "y_mm": 56.8,
+        "rotation": 0,
+        "center_to_edge_mm": 6.0
+      }
+    ],
+    "_counts": {
+      "holes": 7,
+      "mounting_holes": 6,
+      "connectors": 2,
+      "component_holes_skipped": 0
+    },
+    "findings": [
+      {
+        "code": "hole_near_edge",
+        "severity": "serious",
+        "text": "H5 焊盘外缘距板边 0.05 mm，低于常用工艺下限 0.5 mm：铣边容易削到孔壁。",
+        "refs": [
+          "H5"
+        ]
+      },
+      {
+        "code": "hole_outside_board",
+        "severity": "serious",
+        "text": "H6 的孔心落在板框外：这个孔钻不出来。",
+        "refs": [
+          "H6"
+        ]
+      }
+    ],
+    "_note": "板框/孔的几何事实来自图元本身；findings 是参照常用工艺下限的提示，不是 DFM 判定 —— 判定权在官方 checkDfm（E5）。"
+  },
+  "_verify": {
+    "method": "getAllPrimitivesByNet",
+    "nets": 4,
+    "ok": true,
+    "mismatch": []
+  },
+  "board": {
+    "boardName": "Board1",
+    "pcbUuid": "da4e1925b7531f67",
+    "pcbName": "PCB1"
+  },
+  "_missing": [
+    {
+      "path": "project.revision",
+      "reason": "工程无版本号字段"
+    },
+    {
+      "path": "project.eda_version",
+      "reason": "平台未暴露版本号，需另查（E1 不含）"
+    },
+    {
+      "path": "stackup.layers[3].material",
+      "reason": "平台未返回材料名"
+    },
+    {
+      "path": "stackup.layers[5].material",
+      "reason": "平台未返回材料名"
+    },
+    {
+      "path": "dfm",
+      "reason": "未实现：E5 DFM（采信官方 checkDfm）"
+    }
+  ]
+}

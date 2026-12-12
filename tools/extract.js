@@ -21,14 +21,20 @@ try {
   // ---- 找 PCB 文档 ----
   // proj.data 里混着 Schematic / PCB / Board / Panel 四类项；
   // Board 项把下属 PCB 挂在 .pcb 上，PCB 项自己就是文档。两种都收。
-  const found = [];
+  //
+  // 但要**分两档**：Board 底下的 PCB 是「正常挂载」，裸 PCB 项多半是
+  // deleteBoard 留下的孤儿（实测：删 Board 只删节点，下属 PCB 被提升到工程根）。
+  // 混在一起按遍历顺序取第一块，就可能抽到孤儿板 —— 那样报告里全是空数据，
+  // 而工程其实好好的。
+  const boarded = [];
+  const orphan = [];
   const walk = (items) => {
     for (const it of (items || [])) {
       if (!it) continue;
       if (it.pcb && it.pcb.uuid) {
-        found.push({ boardName: it.name, pcbUuid: it.pcb.uuid, pcbName: it.pcb.name });
+        boarded.push({ boardName: it.name, pcbUuid: it.pcb.uuid, pcbName: it.pcb.name });
       } else if (it.itemType === 'PCB' && it.uuid) {
-        found.push({ boardName: it.parentBoardName, pcbUuid: it.uuid, pcbName: it.name });
+        orphan.push({ boardName: null, pcbUuid: it.uuid, pcbName: it.name });
       }
       if (Array.isArray(it.data)) walk(it.data);
       if (Array.isArray(it.page)) walk(it.page);
@@ -37,14 +43,26 @@ try {
   walk(proj.data);
 
   const seen = {};
-  const pcbs = found.filter((p) => (seen[p.pcbUuid] ? false : (seen[p.pcbUuid] = true)));
+  const dedupe = (arr) => arr.filter((p) => (seen[p.pcbUuid] ? false : (seen[p.pcbUuid] = true)));
+  const pcbs = dedupe(boarded.concat(orphan));
   out.pcbs = pcbs;
   note('pcbCount', pcbs.length);
+  note('pcbBoarded', boarded.length);
+  note('pcbOrphan', orphan.length);
   if (!pcbs.length) throw new Error('工程内没有 PCB 文档');
+  if (!boarded.length && orphan.length) {
+    out.warnings.push('工程里只有 ' + orphan.length + ' 个游离的 PCB 文档（没有挂在 Board 下）：' +
+      '可能是删板后留下的孤儿，请确认这就是要检的板。');
+  }
+  if (boarded.length && orphan.length) {
+    out.warnings.push('工程内有 ' + orphan.length + ' 个游离的 PCB 文档（未被任何 Board 引用，' +
+      '疑似删板残留），已跳过；本次抽取正常挂载的板。');
+  }
 
   const target = pcbs[0];
-  if (pcbs.length > 1) {
-    out.warnings.push('工程内有 ' + pcbs.length + ' 块 PCB，本次只抽第一块：' + target.boardName);
+  if (boarded.length > 1) {
+    out.warnings.push('工程内有 ' + boarded.length + ' 块板，本次只抽第一块：' +
+      (target.boardName || target.pcbName));
   }
   out.board = target;
 
@@ -174,6 +192,7 @@ try {
   // 只读硬约束：这里用 getAll() + getAllPinsByPrimitiveId()，不碰 create/modify/delete。
   const comps = list(await eda.pcb_PrimitiveComponent.getAll());
   out.components = [];
+  const pinIds = {};          // 器件焊盘的图元 id：用来把「板级结构孔」和「器件焊盘孔」分开
   for (const c of comps) {
     if (!c) continue;
     const primId = c.getState_PrimitiveId();
@@ -182,6 +201,7 @@ try {
     // 真实板上这两个字段的值是 "={Manufacturer Part}" 这类变量占位符，
     // 不能当型号用 —— 型号在 otherProperty 与 supplierId 里。
     const pads2 = list(await eda.pcb_PrimitiveComponent.getAllPinsByPrimitiveId(primId));
+    for (const p of pads2) if (p && p.primitiveId) pinIds[p.primitiveId] = true;
     out.components.push({
       designator: c.getState_Designator() || null,
       name: c.getState_Name() || null,
@@ -214,6 +234,70 @@ try {
     });
   }
   note('componentCount', out.components.length);
+
+  // ---- 结构与固定接口（E4）----
+  // 只搬事实：板框层上的图元、带孔的焊盘。**不在 JS 里算尺寸** ——
+  // 拼接闭合环、算面积、算孔到板边距离都在 model/mech.py，那部分要能单测。
+  //
+  // 板框层 id = 11（EPCB_LayerId.BOARD_OUTLINE），实测见 tools/e4_probe_default.js。
+  const LAYER_OUTLINE = 11;
+  const mech = { outline: { layer: LAYER_OUTLINE, polylines: [], lines: [], arcs: [] }, holes: [] };
+
+  for (const pl of list(await eda.pcb_PrimitivePolyline.getAll())) {
+    if (state(pl, 'getState_Layer') !== LAYER_OUTLINE) continue;
+    let src = null;
+    try {
+      const g = pl.getState_Polygon();
+      src = g && typeof g.getSource === 'function' ? g.getSource() : null;
+    } catch (e) { src = null; }
+    mech.outline.polylines.push({
+      id: state(pl, 'getState_PrimitiveId'),
+      width: state(pl, 'getState_LineWidth'),
+      source: src,                      // SVG 坐标系（Y 向下），换算与取反在 Python
+    });
+  }
+  for (const ln of lines) {   // E2 已经 getAll 过一次，复用，不再调平台
+    if (state(ln, 'getState_Layer') !== LAYER_OUTLINE) continue;
+    mech.outline.lines.push({
+      x1: state(ln, 'getState_StartX'), y1: state(ln, 'getState_StartY'),
+      x2: state(ln, 'getState_EndX'), y2: state(ln, 'getState_EndY'),
+      width: state(ln, 'getState_LineWidth'),
+    });
+  }
+  for (const ar of list(await eda.pcb_PrimitiveArc.getAll())) {
+    if (state(ar, 'getState_Layer') !== LAYER_OUTLINE) continue;
+    mech.outline.arcs.push({
+      x1: state(ar, 'getState_StartX'), y1: state(ar, 'getState_StartY'),
+      x2: state(ar, 'getState_EndX'), y2: state(ar, 'getState_EndY'),
+      angle: state(ar, 'getState_ArcAngle'),
+      width: state(ar, 'getState_LineWidth'),
+    });
+  }
+
+  // 带孔的焊盘：元件焊盘也在 getAll 里，所以要用 pinIds 把两者分开。
+  // 孔直径来自 getState_Hole()（形如 ['ROUND', 60]），单位与其它几何一样是 mil。
+  for (const p of pads) {
+    const hole = state(p, 'getState_Hole');
+    if (!hole) continue;
+    const pid = state(p, 'getState_PrimitiveId');
+    mech.holes.push({
+      id: pid,
+      from_component: pinIds[pid] === true,
+      padNumber: state(p, 'getState_PadNumber'),
+      layer: state(p, 'getState_Layer'),
+      x: state(p, 'getState_X'),
+      y: state(p, 'getState_Y'),
+      pad: state(p, 'getState_Pad'),
+      hole,
+      plated: state(p, 'getState_Metallization') === true,
+      padType: state(p, 'getState_PadType'),
+      net: state(p, 'getState_Net'),
+    });
+  }
+  out.mech_raw = mech;
+  note('outlinePrimitives',
+       mech.outline.polylines.length + mech.outline.lines.length + mech.outline.arcs.length);
+  note('holePads', mech.holes.length);
 
   // ---- 双路径互校 ----
   // 上面走的是「每类图元 getAll() 一次 + 本地按网分组」。

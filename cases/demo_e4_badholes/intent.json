@@ -1,0 +1,9 @@
+{
+ "case": "demo_e4_badholes",
+ "what": "同一块 E4 真值板的反面：孔贴边 0.05 mm + 孔心在板框外",
+ "provenance": {
+  "built_by": "tools/e4_bad_holes.js",
+  "extracted_by": "tools/extract.py",
+  "note": "原始载荷见 tests/data/mech_board_badholes.json"
+ }
+}

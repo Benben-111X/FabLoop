@@ -187,6 +187,41 @@ def _f(v, n=2, unit="", dash="待补充"):
     return f"{v:.{n}f}{unit}" if isinstance(v, (int, float)) else dash
 
 
+# --------------------------------------------------------------------------
+# 结构与固定接口（E4）的渲染片段
+# --------------------------------------------------------------------------
+
+MECH_SEV_LABEL = {"serious": "严重", "general": "一般", "notice": "提示"}
+
+
+def mech_outline_text(m: dict) -> str:
+    """板框一行话。三种状态必须能一眼分开：没测到 / 不闭合 / 有尺寸。"""
+    o = (m or {}).get("outline") or {}
+    if not o.get("found"):
+        return "**未找到板框**（板框层没有图元）：外形尺寸未知，无法报价与拼板"
+    if not o.get("closed"):
+        return (f"**板框未闭合**（{o.get('primitives', 0)} 段图元接不成环）："
+                f"外形不封闭，铣边与拼板都会出问题")
+    txt = (f"**{float(o.get('width_mm')):.2f} × {float(o.get('height_mm')):.2f} mm**，"
+           f"{o.get('loops')} 个闭合环，面积 {float(o.get('area_mm2')):.1f} mm²")
+    if o.get("approx"):
+        txt += f"；{o['approx']}"
+    return txt
+
+
+def mech_kind_label(kind: str) -> str:
+    return {"mounting": "安装孔（非金属化）", "plated": "金属化孔",
+            "component": "器件焊盘孔", "hole": "孔"}.get(kind, kind or "—")
+
+
+def mech_findings(m: dict) -> list[dict]:
+    return (m or {}).get("findings") or []
+
+
+def mech_counts(m: dict) -> dict:
+    return (m or {}).get("_counts") or {}
+
+
 def to_markdown(c: dict) -> str:
     L: list[str] = []
     p, b = c["project"], c["bus"]
@@ -220,14 +255,21 @@ def to_markdown(c: dict) -> str:
              f"（{ps.um_to_oz(c['stackup'].outer_copper_um[0]):.2f} oz）"
              f" / 内层 {', '.join(f'{x:.0f}um' for x in c['stackup'].inner_copper_um) or '—'} | T |")
     L.append(f"| 热过孔阵列热阻 | {_f(c['thermal']['r_arr'],1,' K/W')} | C |")
-    # 结构与固定接口还没抽（E4）时写「待补充」，不能写「0 安装孔 / 0 连接器」——
-    # 那等于告诉读者「这块板没有连接器」，而真相是「我们没去数」。
-    mech_done = ("holes" in c["mech"]) or ("connectors" in c["mech"])
-    if mech_done:
-        L.append(f"| 固定接口 | {len(c['mech'].get('holes',[]))} 安装孔 / "
-                 f"{len(c['mech'].get('connectors',[]))} 连接器 | T |")
+    # 「固定接口」这一行必须区分三种状态：有数据 / 没抽 / 真的没有。
+    # 早期版本在没实现 E4 时写死「0 安装孔 / 0 连接器」—— 那等于告诉读者
+    # 「这块板没有连接器」，而真相是「我们没去数」，是最坏的一种错。
+    mc = mech_counts(c["mech"])
+    if c["mech"]:
+        L.append(f"| 固定接口 | {mech_outline_text(c['mech'])}；"
+                 f"{mc.get('mounting_holes', 0)} 安装孔 / "
+                 f"{mc.get('connectors', 0)} 连接器 | T |")
+        mf = mech_findings(c["mech"])
+        if mf:
+            n_serious = sum(1 for f in mf if f.get("severity") == "serious")
+            L.append(f"| 结构提示 | {len(mf)} 条"
+                     f"{f'（其中 {n_serious} 条严重）' if n_serious else ''}，见第 8 节 | — |")
     else:
-        L.append("| 固定接口 | 待补充（E4 未实现，不是「没有」） | — |")
+        L.append("| 固定接口 | 待补充（E4 未抽取，不是「没有」） | — |")
     issues = c["dfm"].get("issues", [])
     L.append(f"| 风险条目 | {len(issues)} 条 | T |")
     L.append("")
@@ -348,28 +390,63 @@ def to_markdown(c: dict) -> str:
     L.append("## 8. 结构与固定接口")
     m = c["mech"]
     L.append("")
-    if not (("holes" in m) or ("connectors" in m)):
-        L.append("**本节待补充（E4 未实现）** —— 板框、安装孔、连接器尚未抽取。")
+    if not m:
+        L.append("**本节待补充（E4 未抽取）** —— 板框、安装孔、连接器未进入本次扫描。")
         L.append("下面写的是「没去数」，不是「没有」；拿这一版做结构评审会漏项。")
         L.append("")
-    L.append(f"- 板框：**{m.get('board_w','?')} × {m.get('board_h','?')} mm**")
-    L.append("")
-    L.append("| 安装孔 | 坐标 | 孔径 | 金属化 | 网络 | 到板边 |")
-    L.append("|---|---|---|---|---|---|")
-    for h in m.get("holes", []):
-        edge = min(float(h.get("x", 0)), float(h.get("y", 0)))
-        L.append(f"| {h.get('ref','M?')} | ({h.get('x')}, {h.get('y')}) | "
-                 f"{h.get('drill')} mm | {'是' if h.get('plated') else '否'} | "
-                 f"{h.get('net') or '—'} | 约 {edge} mm |")
-    L.append("")
-    L.append("| 连接器 | 类型 | 针数 | 间距 | 伸出版边 |")
-    L.append("|---|---|---|---|---|")
-    for k in m.get("connectors", []):
-        L.append(f"| {k.get('ref')} | {k.get('type')} | {k.get('pins')} | "
-                 f"{k.get('pitch')} mm | {'是' if k.get('overhang') else '否'} |")
-    L.append("")
-    L.append("> **不覆盖项**：外壳 3D 配合、装配公差、螺钉头避让。这些需外壳模型，本工具不假装能做。")
-    L.append("")
+    else:
+        L.append(f"- 板框：{mech_outline_text(m)}")
+        holes = m.get("holes") or []
+        if holes:
+            L.append("")
+            L.append("| 孔 | 坐标 (mm) | 钻孔 | 焊盘 | 类型 | 金属化 | 网络 | 焊盘外缘到板边 |")
+            L.append("|---|---|---|---|---|---|---|---|")
+            for h in holes:
+                edge = h.get("edge_clearance_mm")
+                # 孔在板外时「到板边距离」是误导：那是它退到板外的距离，
+                # 写成 7.00 mm 会让人以为余量很足。只写「板外」。
+                edge_txt = ("**孔心在板外**" if h.get("outside_board")
+                            else _f(edge, 2, " mm"))
+                L.append(
+                    f"| {h.get('designator') or '—'} | "
+                    f"({_f(h.get('x_mm'), 2)}, {_f(h.get('y_mm'), 2)}) | "
+                    f"{_f(h.get('drill_mm'), 2, ' mm')} | {_f(h.get('pad_mm'), 2, ' mm')} | "
+                    f"{mech_kind_label(h.get('kind'))} | "
+                    f"{'是' if h.get('plated') else '否'} | {h.get('net') or '—'} | "
+                    f"{edge_txt} |")
+        else:
+            L.append("- 安装孔：**0 个非金属化安装孔**（已查板框层与所有带孔焊盘）")
+
+        conns = m.get("connectors") or []
+        if conns:
+            L.append("")
+            L.append("| 连接器 | 封装 | 焊盘数 | 已接网络 | 网络 | 中心到板边 |")
+            L.append("|---|---|---|---|---|---|")
+            for k in conns:
+                L.append(
+                    f"| {k.get('designator')} | {k.get('footprint') or '—'} | "
+                    f"{k.get('pins')} | {k.get('connected_pins')} | "
+                    f"{'、'.join(k.get('nets') or []) or '—'} | "
+                    f"{_f(k.get('center_to_edge_mm'), 2, ' mm')} |")
+        else:
+            L.append("- 连接器：**0 个**（按封装 + 库属性 + 文本多证据判定，未识别到连接器）")
+
+        mf = mech_findings(m)
+        L.append("")
+        if mf:
+            L.append("**结构提示**（参照常用工艺下限，非 DFM 判定）：")
+            L.append("")
+            for f in mf:
+                L.append(f"- {MECH_SEV_LABEL.get(f.get('severity'), f.get('severity'))}"
+                         f"：{f.get('text')}")
+        else:
+            L.append("**结构提示**：未发现问题（板框闭合、孔在板内且离边有余量、连接器已接线）。")
+        L.append("")
+        L.append("> **不覆盖项**：外壳 3D 配合、装配公差、螺钉头避让、线缆插拔空间。"
+                 "这些需外壳与线缆模型，本工具不假装能做。")
+        L.append("> 孔到板边 0.5 mm 等工艺限值是**常用参照**，最终判定权在官方 "
+                 "`PCB_Dfm.checkDfm()`（第 9 节）。")
+        L.append("")
 
     L.append("## 9. 制板 / 贴装风险（采信官方 DFM）")
     L.append("")
@@ -579,16 +656,34 @@ def to_html(c: dict, md: str) -> str:
                        f"<td>{ly.get('permittivity','—')}</td></tr>")
 
     hole_rows = "".join(
-        f"<tr><td class='mono'>{h.get('ref','M?')}</td>"
-        f"<td>({h.get('x')}, {h.get('y')})</td><td>{h.get('drill')} mm</td>"
+        f"<tr><td class='mono'>{h.get('designator') or '—'}</td>"
+        f"<td>({_f(h.get('x_mm'),2)}, {_f(h.get('y_mm'),2)})</td>"
+        f"<td>{_f(h.get('drill_mm'),2,' mm')}</td>"
+        f"<td>{_f(h.get('pad_mm'),2,' mm')}</td>"
+        f"<td>{mech_kind_label(h.get('kind'))}</td>"
         f"<td>{'是' if h.get('plated') else '否'}</td><td>{h.get('net') or '—'}</td>"
-        f"<td>约 {min(float(h.get('x',0)),float(h.get('y',0)))} mm</td></tr>"
+        f"<td>{'<b>孔心在板外</b>' if h.get('outside_board') else _f(h.get('edge_clearance_mm'),2,' mm')}</td></tr>"
         for h in c["mech"].get("holes", []))
     conn_rows = "".join(
-        f"<tr><td class='mono'>{k.get('ref')}</td><td>{k.get('type')}</td>"
-        f"<td>{k.get('pins')}</td><td>{k.get('pitch')} mm</td>"
-        f"<td>{'是' if k.get('overhang') else '否'}</td></tr>"
+        f"<tr><td class='mono'>{k.get('designator')}</td><td>{k.get('footprint') or '—'}</td>"
+        f"<td>{k.get('pins')}</td><td>{k.get('connected_pins')}</td>"
+        f"<td>{'、'.join(k.get('nets') or []) or '—'}</td>"
+        f"<td>{_f(k.get('center_to_edge_mm'),2,' mm')}</td></tr>"
         for k in c["mech"].get("connectors", []))
+    mech_finding_rows = "".join(
+        f"<tr><td>{MECH_SEV_LABEL.get(f.get('severity'), f.get('severity'))}</td>"
+        f"<td>{f.get('text')}</td></tr>"
+        for f in mech_findings(c["mech"]))
+    if mech_finding_rows:
+        mech_finding_html = ("<div style='height:14px'></div>"
+                             "<table><tr><th>结构提示</th><th>说明</th></tr>"
+                             f"{mech_finding_rows}</table>")
+    elif c["mech"]:
+        mech_finding_html = ("<div class='note'>结构提示：未发现问题"
+                             "（板框闭合、孔在板内且离边有余量、连接器已接线）。</div>")
+    else:
+        mech_finding_html = ("<div class='warn'><b>本节未抽取</b>：板框、安装孔、连接器"
+                             "没有进入本次扫描，不是「板上没有」。</div>")
 
     d = c["dfm"]
     if d.get("available"):
@@ -704,15 +799,15 @@ def to_html(c: dict, md: str) -> str:
 
 <h2>结构与固定接口</h2>
 <div class="card">
-<div class="note" style="margin:0 0 8px">板框
-<b>{c['mech'].get('board_w','?')} × {c['mech'].get('board_h','?')} mm</b></div>
-<table><tr><th>安装孔</th><th>坐标</th><th>孔径</th><th>金属化</th><th>网络</th>
-<th>到板边</th></tr>{hole_rows}</table>
+<div class="note" style="margin:0 0 8px">板框：{mech_outline_text(c['mech'])}</div>
+<table><tr><th>孔</th><th>坐标 mm</th><th>钻孔</th><th>焊盘</th><th>类型</th><th>金属化</th>
+<th>网络</th><th>焊盘外缘到板边</th></tr>{hole_rows}</table>
 <div style="height:14px"></div>
-<table><tr><th>连接器</th><th>类型</th><th>针数</th><th>间距</th><th>伸出版边</th></tr>
-{conn_rows}</table>
-<div class="warn"><b>不覆盖项</b>：外壳 3D 配合、装配公差、螺钉头避让。
-这些需外壳模型，本工具不假装能做。</div></div>
+<table><tr><th>连接器</th><th>封装</th><th>焊盘数</th><th>已接网络</th><th>网络</th>
+<th>中心到板边</th></tr>{conn_rows}</table>
+{mech_finding_html}
+<div class="warn"><b>不覆盖项</b>：外壳 3D 配合、装配公差、螺钉头避让、线缆插拔空间。
+这些需外壳与线缆模型，本工具不假装能做。</div></div>
 
 <h2>制板 / 贴装风险（采信官方 DFM）</h2>
 <div class="card">{dfm_html}</div>

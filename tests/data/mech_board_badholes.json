@@ -1,0 +1,487 @@
+{
+ "ok": true,
+ "warnings": [
+  "工程内有 1 个游离的 PCB 文档（未被任何 Board 引用，疑似删板残留），已跳过；本次抽取正常挂载的板。"
+ ],
+ "project": {
+  "uuid": "825c368191158aeaa2a713c90a0749853365d98f9acadf2383427a584ba601e9",
+  "name": "FLE4_MECH_1797065889588",
+  "itemType": "Project"
+ },
+ "pcbs": [
+  {
+   "boardName": "Board1",
+   "pcbUuid": "da4e1925b7531f67",
+   "pcbName": "PCB1"
+  },
+  {
+   "boardName": null,
+   "pcbUuid": "855aba2be6c088c4",
+   "pcbName": "PCB2"
+  }
+ ],
+ "board": {
+  "boardName": "Board1",
+  "pcbUuid": "da4e1925b7531f67",
+  "pcbName": "PCB1"
+ },
+ "stackup": {
+  "unit": "mil",
+  "totalThickness": 62.99311199999999,
+  "layers": [
+   {
+    "layerId": 3,
+    "layerName": "Top Silkscreen Layer",
+    "layerType": "TOP_SILK",
+    "kind": "other",
+    "material": null,
+    "thickness": 0,
+    "permittivity": null,
+    "lossTangent": null,
+    "isKeepIsland": true,
+    "zIndex": 1
+   },
+   {
+    "layerId": 7,
+    "layerName": "Top Paste Mask Layer",
+    "layerType": "TOP_PASTE_MASK",
+    "kind": "other",
+    "material": null,
+    "thickness": 0,
+    "permittivity": null,
+    "lossTangent": null,
+    "isKeepIsland": true,
+    "zIndex": 2
+   },
+   {
+    "layerId": 5,
+    "layerName": "Top Solder Mask Layer",
+    "layerType": "TOP_SOLDER_MASK",
+    "kind": "other",
+    "material": "",
+    "thickness": 0.3937007,
+    "permittivity": 3.3,
+    "lossTangent": 0.02,
+    "isKeepIsland": true,
+    "zIndex": 3
+   },
+   {
+    "layerId": 1,
+    "layerName": "Top Layer",
+    "layerType": "TOP",
+    "kind": "copper",
+    "material": null,
+    "thickness": 1.3789524499999999,
+    "permittivity": null,
+    "lossTangent": null,
+    "isKeepIsland": true,
+    "zIndex": 1000
+   },
+   {
+    "layerId": 361,
+    "layerName": "Dielectric1",
+    "layerType": "SUBSTRATE",
+    "kind": "dielectric",
+    "material": "FR4",
+    "thickness": 59.448805699999994,
+    "permittivity": 4.5,
+    "lossTangent": 0,
+    "isKeepIsland": true,
+    "zIndex": 1001
+   },
+   {
+    "layerId": 2,
+    "layerName": "Bottom Layer",
+    "layerType": "BOTTOM",
+    "kind": "copper",
+    "material": null,
+    "thickness": 1.37795245,
+    "permittivity": null,
+    "lossTangent": null,
+    "isKeepIsland": true,
+    "zIndex": 9000
+   },
+   {
+    "layerId": 6,
+    "layerName": "Bottom Solder Mask Layer",
+    "layerType": "BOT_SOLDER_MASK",
+    "kind": "other",
+    "material": "",
+    "thickness": 0.3937007,
+    "permittivity": 3.3,
+    "lossTangent": 0.02,
+    "isKeepIsland": true,
+    "zIndex": 10000
+   },
+   {
+    "layerId": 8,
+    "layerName": "Bottom Paste Mask Layer",
+    "layerType": "BOT_PASTE_MASK",
+    "kind": "other",
+    "material": null,
+    "thickness": 0,
+    "permittivity": null,
+    "lossTangent": null,
+    "isKeepIsland": true,
+    "zIndex": 10001
+   },
+   {
+    "layerId": 4,
+    "layerName": "Bottom Silkscreen Layer",
+    "layerType": "BOT_SILK",
+    "kind": "other",
+    "material": null,
+    "thickness": 0,
+    "permittivity": null,
+    "lossTangent": null,
+    "isKeepIsland": true,
+    "zIndex": 10002
+   }
+  ]
+ },
+ "net_counts": {
+  "lines": 0,
+  "vias": 0,
+  "pads": 15,
+  "nets_in_list": 4
+ },
+ "nets": [
+  {
+   "name": "",
+   "pins": 10,
+   "lines": 0,
+   "vias": 0,
+   "pours": 0,
+   "min_width": null,
+   "drills": []
+  },
+  {
+   "name": "GND",
+   "pins": 2,
+   "lines": 0,
+   "vias": 0,
+   "pours": 0,
+   "min_width": null,
+   "drills": []
+  },
+  {
+   "name": "VBUS_IN",
+   "pins": 1,
+   "lines": 0,
+   "vias": 0,
+   "pours": 0,
+   "min_width": null,
+   "drills": []
+  },
+  {
+   "name": "MOT_U",
+   "pins": 1,
+   "lines": 0,
+   "vias": 0,
+   "pours": 0,
+   "min_width": null,
+   "drills": []
+  },
+  {
+   "name": "MOT_V",
+   "pins": 1,
+   "lines": 0,
+   "vias": 0,
+   "pours": 0,
+   "min_width": null,
+   "drills": []
+  }
+ ],
+ "components": [
+  {
+   "designator": "CN1",
+   "name": "={Manufacturer Part}",
+   "footprint": "CONN-SMD_2P-P2.50-WT",
+   "supplierId": "C9900004348",
+   "manufacturerId": "XH2.54-2P",
+   "layer": 1,
+   "x": 2472.4409,
+   "y": 2236.2205,
+   "rotation": 0,
+   "props": {
+    "lcscPartName": "XH2.54-2P",
+    "description": null,
+    "type": null,
+    "value": null,
+    "idRating": null,
+    "vds": null,
+    "rdsOn": null
+   },
+   "pads": [
+    {
+     "n": "1",
+     "net": "VBUS_IN",
+     "x": 2423.2,
+     "y": 2374,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "2",
+     "net": "GND",
+     "x": 2521.7,
+     "y": 2374,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "3",
+     "net": "",
+     "x": 2649.6,
+     "y": 2098.4,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "4",
+     "net": "",
+     "x": 2295.3,
+     "y": 2098.4,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    }
+   ]
+  },
+  {
+   "designator": "CN2",
+   "name": "={Manufacturer Part}",
+   "footprint": "CONN-SMD_2P-P2.50-WT",
+   "supplierId": "C9900004348",
+   "manufacturerId": "XH2.54-2P",
+   "layer": 1,
+   "x": 3181.1023999999998,
+   "y": 2236.2205,
+   "rotation": 0,
+   "props": {
+    "lcscPartName": "XH2.54-2P",
+    "description": null,
+    "type": null,
+    "value": null,
+    "idRating": null,
+    "vds": null,
+    "rdsOn": null
+   },
+   "pads": [
+    {
+     "n": "1",
+     "net": "MOT_U",
+     "x": 3131.9,
+     "y": 2374,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "2",
+     "net": "MOT_V",
+     "x": 3230.3,
+     "y": 2374,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "3",
+     "net": "",
+     "x": 3358.3,
+     "y": 2098.4,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "4",
+     "net": "",
+     "x": 3003.9,
+     "y": 2098.4,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    }
+   ]
+  }
+ ],
+ "mech_raw": {
+  "outline": {
+   "layer": 11,
+   "polylines": [
+    {
+     "id": "a7b44868eaff0f31",
+     "width": 7.874,
+     "source": [
+      2000,
+      -2000,
+      "L",
+      4362.2047,
+      -2000,
+      4362.2047,
+      -3574.8031,
+      2000,
+      -3574.8031,
+      2000,
+      -2000
+     ]
+    }
+   ],
+   "lines": [],
+   "arcs": []
+  },
+  "holes": [
+   {
+    "id": "005474b6622c7cb0",
+    "from_component": false,
+    "padNumber": "H1",
+    "layer": 12,
+    "x": 2157.5,
+    "y": 2157.5,
+    "pad": [
+     "ELLIPSE",
+     236.2,
+     236.2
+    ],
+    "hole": [
+     "ROUND",
+     125.9843
+    ],
+    "plated": false,
+    "padType": 0,
+    "net": ""
+   },
+   {
+    "id": "fd37d4396e8b7990",
+    "from_component": false,
+    "padNumber": "H2",
+    "layer": 12,
+    "x": 4204.7,
+    "y": 2157.5,
+    "pad": [
+     "ELLIPSE",
+     236.2,
+     236.2
+    ],
+    "hole": [
+     "ROUND",
+     125.9843
+    ],
+    "plated": false,
+    "padType": 0,
+    "net": ""
+   },
+   {
+    "id": "eaa3576d21594ab2",
+    "from_component": false,
+    "padNumber": "H3",
+    "layer": 12,
+    "x": 2157.5,
+    "y": 3417.3,
+    "pad": [
+     "ELLIPSE",
+     236.2,
+     236.2
+    ],
+    "hole": [
+     "ROUND",
+     125.9843
+    ],
+    "plated": false,
+    "padType": 0,
+    "net": ""
+   },
+   {
+    "id": "b2e93da55525a2f2",
+    "from_component": false,
+    "padNumber": "H4",
+    "layer": 12,
+    "x": 4204.7,
+    "y": 3417.3,
+    "pad": [
+     "ELLIPSE",
+     236.2,
+     236.2
+    ],
+    "hole": [
+     "ROUND",
+     125.9843
+    ],
+    "plated": false,
+    "padType": 0,
+    "net": ""
+   },
+   {
+    "id": "7ccfc255a2b0751a",
+    "from_component": false,
+    "padNumber": "TP1",
+    "layer": 12,
+    "x": 2787.4,
+    "y": 2393.7,
+    "pad": [
+     "ELLIPSE",
+     63,
+     63
+    ],
+    "hole": [
+     "ROUND",
+     31.4961
+    ],
+    "plated": true,
+    "padType": 0,
+    "net": "GND"
+   },
+   {
+    "id": "1c09e58767c26cef",
+    "from_component": false,
+    "padNumber": "H5",
+    "layer": 12,
+    "x": 2120.1,
+    "y": 2787.4,
+    "pad": [
+     "ELLIPSE",
+     236.2,
+     236.2
+    ],
+    "hole": [
+     "ROUND",
+     125.9843
+    ],
+    "plated": false,
+    "padType": 0,
+    "net": ""
+   },
+   {
+    "id": "2cbb3cbc26450eab",
+    "from_component": false,
+    "padNumber": "H6",
+    "layer": 12,
+    "x": 1606.3,
+    "y": 2787.4,
+    "pad": [
+     "ELLIPSE",
+     236.2,
+     236.2
+    ],
+    "hole": [
+     "ROUND",
+     125.9843
+    ],
+    "plated": false,
+    "padType": 0,
+    "net": ""
+   }
+  ]
+ },
+ "verify": {
+  "method": "getAllPrimitivesByNet",
+  "nets": 4,
+  "ok": true,
+  "mismatch": []
+ }
+}

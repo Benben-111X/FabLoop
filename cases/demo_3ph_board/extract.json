@@ -1,18 +1,17 @@
 {
   "_extracted_by": "tools/extract.py",
-  "_stage": "E1 叠层 + E2 网络与几何",
+  "_stage": "E1 叠层 + E2 网络与几何 + E3 器件与相 + E4 结构与固定接口",
   "units": {
     "primitive": "mil",
     "stackup": "mil",
     "warnings": [
-      "工程内有 2 块 PCB，本次只抽第一块：Board1",
       "介质层 Dielectric1 的 lossTangent 报 0，实际 FR-4 约 0.02 —— 多半是工艺单未配。本报告的载流与热阻计算不依赖它，但要做阻抗或损耗分析前必须先补。",
-      "L4 在 VBUS_IN 上找到 1 个 MOSFET（Q7），但不构成半桥（高端 Q7、低端 无、回流侧无采样电阻），不算一相"
+      "L4 两端都不像开关节点（VBUS 是母线；VBUS_IN 是母线），不算一相"
     ],
     "_note": "R0 实测：PCB 图元与叠层内部单位均为 mil，见 docs/NOTES_units.md；本文件里所有 *_mm 字段已换算完毕，可直接用于计算"
   },
   "project": {
-    "name": "FLE3_1797064575948",
+    "name": "FLE4_MECH_1797066780382",
     "revision": null,
     "eda_version": null
   },
@@ -551,11 +550,11 @@
       }
     ],
     "notes": [
-      "母线网络（跨接 3+ 个 MOSFET，不作为开关节点）：VBUS",
+      "母线网络（不作为开关节点）：VBUS（4 个管子）、VBUS_IN（1 个管子）",
       "R4 阻值读不出，不按采样电阻采信（封装 RES-ARRAY-SMD_L6.5-W1.5-P0.80）"
     ],
     "problems": [
-      "L4 在 VBUS_IN 上找到 1 个 MOSFET（Q7），但不构成半桥（高端 Q7、低端 无、回流侧无采样电阻），不算一相"
+      "L4 两端都不像开关节点（VBUS 是母线；VBUS_IN 是母线），不算一相"
     ],
     "_note": "相识别是推定不是断言：每条相都带 switching_net/evidence，可逐条查"
   },
@@ -564,7 +563,129 @@
     "with_traces": 3,
     "pins": 41,
     "vias": 3,
-    "unnamed_primitives": 18
+    "unnamed_primitives": 22
+  },
+  "mech": {
+    "outline": {
+      "found": true,
+      "primitives": 1,
+      "arc_segments": 0,
+      "loops": 1,
+      "closed": true,
+      "unclosed_segments": 0,
+      "approx": null,
+      "layer": 11,
+      "bbox_mm": {
+        "x_min": 0.0,
+        "y_min": -0.0,
+        "x_max": 60.0,
+        "y_max": 50.0
+      },
+      "width_mm": 60.0,
+      "height_mm": 50.0,
+      "area_mm2": 3000.0,
+      "vertex_count": 4,
+      "origin_mm": {
+        "x": 0.0,
+        "y": -0.0
+      }
+    },
+    "holes": [
+      {
+        "designator": "H1",
+        "x_mm": 5.0013,
+        "y_mm": 5.0013,
+        "drill_mm": 3.2,
+        "pad_mm": 5.9995,
+        "plated": false,
+        "net": null,
+        "kind": "mounting",
+        "layer": 12,
+        "source": "pad",
+        "outside_board": false,
+        "edge_clearance_mm": 2.0015
+      },
+      {
+        "designator": "H2",
+        "x_mm": 55.0012,
+        "y_mm": 5.0013,
+        "drill_mm": 3.2,
+        "pad_mm": 5.9995,
+        "plated": false,
+        "net": null,
+        "kind": "mounting",
+        "layer": 12,
+        "source": "pad",
+        "outside_board": false,
+        "edge_clearance_mm": 1.9991
+      },
+      {
+        "designator": "H3",
+        "x_mm": 5.0013,
+        "y_mm": 45.0012,
+        "drill_mm": 3.2,
+        "pad_mm": 5.9995,
+        "plated": false,
+        "net": null,
+        "kind": "mounting",
+        "layer": 12,
+        "source": "pad",
+        "outside_board": false,
+        "edge_clearance_mm": 1.9991
+      },
+      {
+        "designator": "H4",
+        "x_mm": 55.0012,
+        "y_mm": 45.0012,
+        "drill_mm": 3.2,
+        "pad_mm": 5.9995,
+        "plated": false,
+        "net": null,
+        "kind": "mounting",
+        "layer": 12,
+        "source": "pad",
+        "outside_board": false,
+        "edge_clearance_mm": 1.9991
+      }
+    ],
+    "connectors": [
+      {
+        "designator": "CN1",
+        "footprint": "CONN-SMD_2P-P2.50-WT",
+        "pins": 4,
+        "connected_pins": 2,
+        "nets": [
+          "GND",
+          "VBUS_IN"
+        ],
+        "x_mm": 12.6238,
+        "y_mm": 45.339,
+        "rotation": 0,
+        "center_to_edge_mm": 4.661
+      },
+      {
+        "designator": "CN2",
+        "footprint": "CONN-SMD_2P-P2.50-WT",
+        "pins": 4,
+        "connected_pins": 2,
+        "nets": [
+          "MOT_U",
+          "MOT_V"
+        ],
+        "x_mm": 20.2438,
+        "y_mm": 45.339,
+        "rotation": 0,
+        "center_to_edge_mm": 4.661
+      }
+    ],
+    "_counts": {
+      "holes": 4,
+      "mounting_holes": 4,
+      "connectors": 2,
+      "component_holes_skipped": 0
+    },
+    "findings": [],
+    "_note": "板框/孔的几何事实来自图元本身；findings 是参照常用工艺下限的提示，不是 DFM 判定 —— 判定权在官方 checkDfm（E5）。"
   },
   "_verify": {
     "method": "getAllPrimitivesByNet",
@@ -574,7 +695,7 @@
   },
   "board": {
     "boardName": "Board1",
-    "pcbUuid": "780d75a3f57f79b7",
+    "pcbUuid": "38cbdf80e0e02575",
     "pcbName": "PCB1"
   },
   "_missing": [
@@ -593,10 +714,6 @@
     {
       "path": "stackup.layers[5].material",
       "reason": "平台未返回材料名"
-    },
-    {
-      "path": "mech",
-      "reason": "未实现：E4 结构与固定接口（板框 / 安装孔 / 连接器）"
     },
     {
       "path": "dfm",

@@ -1,1253 +1,1341 @@
 {
-  "ok": true,
-  "steps": [
-    {
-      "k": "pcbCount",
-      "v": 2
-    },
-    {
-      "k": "readyState",
-      "v": "notLoaded"
-    },
-    {
-      "k": "layerCount",
-      "v": 9
-    },
-    {
-      "k": "componentCount",
-      "v": 17
-    }
-  ],
-  "warnings": [
-    "工程内有 2 块 PCB，本次只抽第一块：Board1"
-  ],
-  "project": {
-    "uuid": "9e598116f698a046165ab8ad86b33828df4223300b6ca3153de0a425e2fa1502",
-    "name": "TMP_3PH_TRUTH",
-    "itemType": "Project"
-  },
-  "pcbs": [
-    {
-      "boardName": "Board1",
-      "pcbUuid": "780d75a3f57f79b7",
-      "pcbName": "PCB1"
-    },
-    {
-      "boardName": "Board2",
-      "pcbUuid": "1c9fe0d9026d368b",
-      "pcbName": "PCB2"
-    }
-  ],
-  "stackup": {
-    "unit": "mil",
-    "totalThickness": 62.99311199999999,
-    "layers": [
-      {
-        "layerId": 3,
-        "layerName": "Top Silkscreen Layer",
-        "layerType": "TOP_SILK",
-        "kind": "other",
-        "material": null,
-        "thickness": 0,
-        "permittivity": null,
-        "lossTangent": null,
-        "isKeepIsland": true,
-        "zIndex": 1
-      },
-      {
-        "layerId": 7,
-        "layerName": "Top Paste Mask Layer",
-        "layerType": "TOP_PASTE_MASK",
-        "kind": "other",
-        "material": null,
-        "thickness": 0,
-        "permittivity": null,
-        "lossTangent": null,
-        "isKeepIsland": true,
-        "zIndex": 2
-      },
-      {
-        "layerId": 5,
-        "layerName": "Top Solder Mask Layer",
-        "layerType": "TOP_SOLDER_MASK",
-        "kind": "other",
-        "material": "",
-        "thickness": 0.3937007,
-        "permittivity": 3.3,
-        "lossTangent": 0.02,
-        "isKeepIsland": true,
-        "zIndex": 3
-      },
-      {
-        "layerId": 1,
-        "layerName": "Top Layer",
-        "layerType": "TOP",
-        "kind": "copper",
-        "material": null,
-        "thickness": 1.3789524499999999,
-        "permittivity": null,
-        "lossTangent": null,
-        "isKeepIsland": true,
-        "zIndex": 1000
-      },
-      {
-        "layerId": 361,
-        "layerName": "Dielectric1",
-        "layerType": "SUBSTRATE",
-        "kind": "dielectric",
-        "material": "FR4",
-        "thickness": 59.448805699999994,
-        "permittivity": 4.5,
-        "lossTangent": 0,
-        "isKeepIsland": true,
-        "zIndex": 1001
-      },
-      {
-        "layerId": 2,
-        "layerName": "Bottom Layer",
-        "layerType": "BOTTOM",
-        "kind": "copper",
-        "material": null,
-        "thickness": 1.37795245,
-        "permittivity": null,
-        "lossTangent": null,
-        "isKeepIsland": true,
-        "zIndex": 9000
-      },
-      {
-        "layerId": 6,
-        "layerName": "Bottom Solder Mask Layer",
-        "layerType": "BOT_SOLDER_MASK",
-        "kind": "other",
-        "material": "",
-        "thickness": 0.3937007,
-        "permittivity": 3.3,
-        "lossTangent": 0.02,
-        "isKeepIsland": true,
-        "zIndex": 10000
-      },
-      {
-        "layerId": 8,
-        "layerName": "Bottom Paste Mask Layer",
-        "layerType": "BOT_PASTE_MASK",
-        "kind": "other",
-        "material": null,
-        "thickness": 0,
-        "permittivity": null,
-        "lossTangent": null,
-        "isKeepIsland": true,
-        "zIndex": 10001
-      },
-      {
-        "layerId": 4,
-        "layerName": "Bottom Silkscreen Layer",
-        "layerType": "BOT_SILK",
-        "kind": "other",
-        "material": null,
-        "thickness": 0,
-        "permittivity": null,
-        "lossTangent": null,
-        "isKeepIsland": true,
-        "zIndex": 10002
-      }
-    ]
-  },
-  "net_counts": {
-    "lines": 3,
-    "vias": 3,
-    "pads": 59,
-    "nets_in_list": 18
-  },
-  "nets": [
-    {
-      "name": "PH_U",
-      "pins": 3,
-      "lines": 1,
-      "vias": 1,
-      "pours": 0,
-      "min_width": 80,
-      "drills": [
-        16
-      ]
-    },
-    {
-      "name": "PHASE_B",
-      "pins": 3,
-      "lines": 1,
-      "vias": 1,
-      "pours": 0,
-      "min_width": 60,
-      "drills": [
-        12
-      ]
-    },
-    {
-      "name": "N12",
-      "pins": 3,
-      "lines": 1,
-      "vias": 1,
-      "pours": 0,
-      "min_width": 40,
-      "drills": [
-        10
-      ]
-    },
-    {
-      "name": "VBUS",
-      "pins": 5,
-      "lines": 0,
-      "vias": 0,
-      "pours": 0,
-      "min_width": null,
-      "drills": []
-    },
-    {
-      "name": "GATE_UH",
-      "pins": 2,
-      "lines": 0,
-      "vias": 0,
-      "pours": 0,
-      "min_width": null,
-      "drills": []
-    },
-    {
-      "name": "GATE_UL",
-      "pins": 1,
-      "lines": 0,
-      "vias": 0,
-      "pours": 0,
-      "min_width": null,
-      "drills": []
-    },
-    {
-      "name": "SHUNT_U",
-      "pins": 2,
-      "lines": 0,
-      "vias": 0,
-      "pours": 0,
-      "min_width": null,
-      "drills": []
-    },
-    {
-      "name": "MOT_U",
-      "pins": 2,
-      "lines": 0,
-      "vias": 0,
-      "pours": 0,
-      "min_width": null,
-      "drills": []
-    },
-    {
-      "name": "GND",
-      "pins": 6,
-      "lines": 0,
-      "vias": 0,
-      "pours": 0,
-      "min_width": null,
-      "drills": []
-    },
-    {
-      "name": "GATE_VH",
-      "pins": 1,
-      "lines": 0,
-      "vias": 0,
-      "pours": 0,
-      "min_width": null,
-      "drills": []
-    },
-    {
-      "name": "GATE_VL",
-      "pins": 1,
-      "lines": 0,
-      "vias": 0,
-      "pours": 0,
-      "min_width": null,
-      "drills": []
-    },
-    {
-      "name": "SHUNT_V",
-      "pins": 2,
-      "lines": 0,
-      "vias": 0,
-      "pours": 0,
-      "min_width": null,
-      "drills": []
-    },
-    {
-      "name": "MOT_V",
-      "pins": 2,
-      "lines": 0,
-      "vias": 0,
-      "pours": 0,
-      "min_width": null,
-      "drills": []
-    },
-    {
-      "name": "GATE_WH",
-      "pins": 1,
-      "lines": 0,
-      "vias": 0,
-      "pours": 0,
-      "min_width": null,
-      "drills": []
-    },
-    {
-      "name": "GATE_WL",
-      "pins": 1,
-      "lines": 0,
-      "vias": 0,
-      "pours": 0,
-      "min_width": null,
-      "drills": []
-    },
-    {
-      "name": "N13",
-      "pins": 2,
-      "lines": 0,
-      "vias": 0,
-      "pours": 0,
-      "min_width": null,
-      "drills": []
-    },
-    {
-      "name": "MOT_W",
-      "pins": 1,
-      "lines": 0,
-      "vias": 0,
-      "pours": 0,
-      "min_width": null,
-      "drills": []
-    },
-    {
-      "name": "VBUS_IN",
-      "pins": 3,
-      "lines": 0,
-      "vias": 0,
-      "pours": 0,
-      "min_width": null,
-      "drills": []
-    },
-    {
-      "name": "",
-      "pins": 18,
-      "lines": 0,
-      "vias": 0,
-      "pours": 0,
-      "min_width": null,
-      "drills": []
-    }
-  ],
-  "components": [
-    {
-      "designator": "Q1",
-      "name": "={Manufacturer Part}",
-      "footprint": "TO-252-2_L6.6-W6.1-P4.57-LS9.9-TL-CW",
-      "supplierId": "C125866",
-      "manufacturerId": "AOD4184L",
-      "layer": 1,
-      "x": 6000,
-      "y": 20000,
-      "rotation": 0,
-      "props": {
-        "lcscPartName": "1个N沟道 耐压:40V 电流:120A 停产",
-        "description": "数量:1个N沟道;漏源电压(Vdss):40V;连续漏极电流(Id):50A;导通电阻(RDS(on)):8mΩ@10V;耗散功率(Pd):50W;阈值电压(Vgs(th)):3V;",
-        "type": "N沟道",
-        "value": null,
-        "idRating": "50A",
-        "vds": "40V",
-        "rdsOn": "8mΩ@10V"
-      },
-      "pads": [
-        {
-          "n": "2",
-          "net": "VBUS",
-          "x": 6129.6,
-          "y": 20000,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        },
-        {
-          "n": "1",
-          "net": "GATE_UH",
-          "x": 5870.4,
-          "y": 20089.5,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        },
-        {
-          "n": "3",
-          "net": "PH_U",
-          "x": 5870.4,
-          "y": 19910.5,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        }
-      ]
-    },
-    {
-      "designator": "Q2",
-      "name": "={Manufacturer Part}",
-      "footprint": "TO-252-2_L6.6-W6.1-P4.57-LS9.9-TL-CW",
-      "supplierId": "C125866",
-      "manufacturerId": "AOD4184L",
-      "layer": 1,
-      "x": 6000,
-      "y": 26000,
-      "rotation": 0,
-      "props": {
-        "lcscPartName": "1个N沟道 耐压:40V 电流:120A 停产",
-        "description": "数量:1个N沟道;漏源电压(Vdss):40V;连续漏极电流(Id):50A;导通电阻(RDS(on)):8mΩ@10V;耗散功率(Pd):50W;阈值电压(Vgs(th)):3V;",
-        "type": "N沟道",
-        "value": null,
-        "idRating": "50A",
-        "vds": "40V",
-        "rdsOn": "8mΩ@10V"
-      },
-      "pads": [
-        {
-          "n": "2",
-          "net": "PH_U",
-          "x": 6129.6,
-          "y": 26000,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        },
-        {
-          "n": "1",
-          "net": "GATE_UL",
-          "x": 5870.4,
-          "y": 26089.5,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        },
-        {
-          "n": "3",
-          "net": "SHUNT_U",
-          "x": 5870.4,
-          "y": 25910.5,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        }
-      ]
-    },
-    {
-      "designator": "L1",
-      "name": "={Manufacturer Part}",
-      "footprint": "IND-SMD_L7.3-W7.3_GSDRH74P",
-      "supplierId": "C9900003590",
-      "manufacturerId": "4.7uH 3A",
-      "layer": 1,
-      "x": 9000,
-      "y": 23000,
-      "rotation": 0,
-      "props": {
-        "lcscPartName": "4.7uH 3A",
-        "description": null,
-        "type": null,
-        "value": null,
-        "idRating": null,
-        "vds": null,
-        "rdsOn": null
-      },
-      "pads": [
-        {
-          "n": "2",
-          "net": "MOT_U",
-          "x": 9122,
-          "y": 23000,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        },
-        {
-          "n": "1",
-          "net": "PH_U",
-          "x": 8878,
-          "y": 23000,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        }
-      ]
-    },
-    {
-      "designator": "R1",
-      "name": "={Manufacturer Part}",
-      "footprint": "RES-SMD_L15.2-W7.5",
-      "supplierId": "C9900021826",
-      "manufacturerId": "0.005R(0.5mR)鏮铜丝",
-      "layer": 1,
-      "x": 9000,
-      "y": 29000,
-      "rotation": 0,
-      "props": {
-        "lcscPartName": "0.005R(0.5mR)鏮铜丝",
-        "description": null,
-        "type": null,
-        "value": null,
-        "idRating": null,
-        "vds": null,
-        "rdsOn": null
-      },
-      "pads": [
-        {
-          "n": "1",
-          "net": "SHUNT_U",
-          "x": 8795,
-          "y": 29000,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        },
-        {
-          "n": "2",
-          "net": "GND",
-          "x": 9205,
-          "y": 29000,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        }
-      ]
-    },
-    {
-      "designator": "Q3",
-      "name": "={Manufacturer Part}",
-      "footprint": "TO-252-2_L6.6-W6.1-P4.57-LS9.9-TL-CW",
-      "supplierId": "C125866",
-      "manufacturerId": "AOD4184L",
-      "layer": 1,
-      "x": 16000,
-      "y": 20000,
-      "rotation": 0,
-      "props": {
-        "lcscPartName": "1个N沟道 耐压:40V 电流:120A 停产",
-        "description": "数量:1个N沟道;漏源电压(Vdss):40V;连续漏极电流(Id):50A;导通电阻(RDS(on)):8mΩ@10V;耗散功率(Pd):50W;阈值电压(Vgs(th)):3V;",
-        "type": "N沟道",
-        "value": null,
-        "idRating": "50A",
-        "vds": "40V",
-        "rdsOn": "8mΩ@10V"
-      },
-      "pads": [
-        {
-          "n": "2",
-          "net": "VBUS",
-          "x": 16129.6,
-          "y": 20000,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        },
-        {
-          "n": "1",
-          "net": "GATE_VH",
-          "x": 15870.4,
-          "y": 20089.5,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        },
-        {
-          "n": "3",
-          "net": "PHASE_B",
-          "x": 15870.4,
-          "y": 19910.5,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        }
-      ]
-    },
-    {
-      "designator": "Q4",
-      "name": "={Manufacturer Part}",
-      "footprint": "TO-252-2_L6.6-W6.1-P4.57-LS9.9-TL-CW",
-      "supplierId": "C125866",
-      "manufacturerId": "AOD4184L",
-      "layer": 1,
-      "x": 16000,
-      "y": 26000,
-      "rotation": 0,
-      "props": {
-        "lcscPartName": "1个N沟道 耐压:40V 电流:120A 停产",
-        "description": "数量:1个N沟道;漏源电压(Vdss):40V;连续漏极电流(Id):50A;导通电阻(RDS(on)):8mΩ@10V;耗散功率(Pd):50W;阈值电压(Vgs(th)):3V;",
-        "type": "N沟道",
-        "value": null,
-        "idRating": "50A",
-        "vds": "40V",
-        "rdsOn": "8mΩ@10V"
-      },
-      "pads": [
-        {
-          "n": "2",
-          "net": "PHASE_B",
-          "x": 16129.6,
-          "y": 26000,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        },
-        {
-          "n": "1",
-          "net": "GATE_VL",
-          "x": 15870.4,
-          "y": 26089.5,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        },
-        {
-          "n": "3",
-          "net": "SHUNT_V",
-          "x": 15870.4,
-          "y": 25910.5,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        }
-      ]
-    },
-    {
-      "designator": "L2",
-      "name": "={Manufacturer Part}",
-      "footprint": "IND-SMD_L7.3-W7.3_GSDRH74P",
-      "supplierId": "C9900003590",
-      "manufacturerId": "4.7uH 3A",
-      "layer": 1,
-      "x": 19000,
-      "y": 23000,
-      "rotation": 0,
-      "props": {
-        "lcscPartName": "4.7uH 3A",
-        "description": null,
-        "type": null,
-        "value": null,
-        "idRating": null,
-        "vds": null,
-        "rdsOn": null
-      },
-      "pads": [
-        {
-          "n": "2",
-          "net": "MOT_V",
-          "x": 19122,
-          "y": 23000,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        },
-        {
-          "n": "1",
-          "net": "PHASE_B",
-          "x": 18878,
-          "y": 23000,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        }
-      ]
-    },
-    {
-      "designator": "R2",
-      "name": "={Manufacturer Part}",
-      "footprint": "RES-SMD_L15.2-W7.5",
-      "supplierId": "C9900021826",
-      "manufacturerId": "0.005R(0.5mR)鏮铜丝",
-      "layer": 1,
-      "x": 19000,
-      "y": 29000,
-      "rotation": 0,
-      "props": {
-        "lcscPartName": "0.005R(0.5mR)鏮铜丝",
-        "description": null,
-        "type": null,
-        "value": null,
-        "idRating": null,
-        "vds": null,
-        "rdsOn": null
-      },
-      "pads": [
-        {
-          "n": "1",
-          "net": "SHUNT_V",
-          "x": 18795,
-          "y": 29000,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        },
-        {
-          "n": "2",
-          "net": "GND",
-          "x": 19205,
-          "y": 29000,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        }
-      ]
-    },
-    {
-      "designator": "Q5",
-      "name": "={Manufacturer Part}",
-      "footprint": "TO-252-2_L6.6-W6.1-P4.57-LS9.9-TL-CW",
-      "supplierId": "C125866",
-      "manufacturerId": "AOD4184L",
-      "layer": 1,
-      "x": 26000,
-      "y": 20000,
-      "rotation": 0,
-      "props": {
-        "lcscPartName": "1个N沟道 耐压:40V 电流:120A 停产",
-        "description": "数量:1个N沟道;漏源电压(Vdss):40V;连续漏极电流(Id):50A;导通电阻(RDS(on)):8mΩ@10V;耗散功率(Pd):50W;阈值电压(Vgs(th)):3V;",
-        "type": "N沟道",
-        "value": null,
-        "idRating": "50A",
-        "vds": "40V",
-        "rdsOn": "8mΩ@10V"
-      },
-      "pads": [
-        {
-          "n": "2",
-          "net": "VBUS",
-          "x": 26129.6,
-          "y": 20000,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        },
-        {
-          "n": "1",
-          "net": "GATE_WH",
-          "x": 25870.4,
-          "y": 20089.5,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        },
-        {
-          "n": "3",
-          "net": "N12",
-          "x": 25870.4,
-          "y": 19910.5,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        }
-      ]
-    },
-    {
-      "designator": "Q6",
-      "name": "={Manufacturer Part}",
-      "footprint": "TO-252-2_L6.6-W6.1-P4.57-LS9.9-TL-CW",
-      "supplierId": "C125866",
-      "manufacturerId": "AOD4184L",
-      "layer": 1,
-      "x": 26000,
-      "y": 26000,
-      "rotation": 0,
-      "props": {
-        "lcscPartName": "1个N沟道 耐压:40V 电流:120A 停产",
-        "description": "数量:1个N沟道;漏源电压(Vdss):40V;连续漏极电流(Id):50A;导通电阻(RDS(on)):8mΩ@10V;耗散功率(Pd):50W;阈值电压(Vgs(th)):3V;",
-        "type": "N沟道",
-        "value": null,
-        "idRating": "50A",
-        "vds": "40V",
-        "rdsOn": "8mΩ@10V"
-      },
-      "pads": [
-        {
-          "n": "2",
-          "net": "N12",
-          "x": 26129.6,
-          "y": 26000,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        },
-        {
-          "n": "1",
-          "net": "GATE_WL",
-          "x": 25870.4,
-          "y": 26089.5,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        },
-        {
-          "n": "3",
-          "net": "N13",
-          "x": 25870.4,
-          "y": 25910.5,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        }
-      ]
-    },
-    {
-      "designator": "L3",
-      "name": "={Manufacturer Part}",
-      "footprint": "IND-SMD_L7.3-W7.3_GSDRH74P",
-      "supplierId": "C9900003590",
-      "manufacturerId": "4.7uH 3A",
-      "layer": 1,
-      "x": 29000,
-      "y": 23000,
-      "rotation": 0,
-      "props": {
-        "lcscPartName": "4.7uH 3A",
-        "description": null,
-        "type": null,
-        "value": null,
-        "idRating": null,
-        "vds": null,
-        "rdsOn": null
-      },
-      "pads": [
-        {
-          "n": "2",
-          "net": "MOT_W",
-          "x": 29122,
-          "y": 23000,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        },
-        {
-          "n": "1",
-          "net": "N12",
-          "x": 28878,
-          "y": 23000,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        }
-      ]
-    },
-    {
-      "designator": "R3",
-      "name": "={Manufacturer Part}",
-      "footprint": "RES-SMD_L15.2-W7.5",
-      "supplierId": "C9900021826",
-      "manufacturerId": "0.005R(0.5mR)鏮铜丝",
-      "layer": 1,
-      "x": 29000,
-      "y": 29000,
-      "rotation": 0,
-      "props": {
-        "lcscPartName": "0.005R(0.5mR)鏮铜丝",
-        "description": null,
-        "type": null,
-        "value": null,
-        "idRating": null,
-        "vds": null,
-        "rdsOn": null
-      },
-      "pads": [
-        {
-          "n": "1",
-          "net": "N13",
-          "x": 28795,
-          "y": 29000,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        },
-        {
-          "n": "2",
-          "net": "GND",
-          "x": 29205,
-          "y": 29000,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        }
-      ]
-    },
-    {
-      "designator": "L4",
-      "name": "={Manufacturer Part}",
-      "footprint": "IND-SMD_L7.3-W7.3_GSDRH74P",
-      "supplierId": "C9900003590",
-      "manufacturerId": "4.7uH 3A",
-      "layer": 1,
-      "x": 11000,
-      "y": 36000,
-      "rotation": 0,
-      "props": {
-        "lcscPartName": "4.7uH 3A",
-        "description": null,
-        "type": null,
-        "value": null,
-        "idRating": null,
-        "vds": null,
-        "rdsOn": null
-      },
-      "pads": [
-        {
-          "n": "2",
-          "net": "VBUS",
-          "x": 11122,
-          "y": 36000,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        },
-        {
-          "n": "1",
-          "net": "VBUS_IN",
-          "x": 10878,
-          "y": 36000,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        }
-      ]
-    },
-    {
-      "designator": "Q7",
-      "name": "={Manufacturer Part}",
-      "footprint": "TO-252-2_L6.6-W6.1-P4.57-LS9.9-TL-CW",
-      "supplierId": "C125866",
-      "manufacturerId": "AOD4184L",
-      "layer": 1,
-      "x": 16000,
-      "y": 36000,
-      "rotation": 0,
-      "props": {
-        "lcscPartName": "1个N沟道 耐压:40V 电流:120A 停产",
-        "description": "数量:1个N沟道;漏源电压(Vdss):40V;连续漏极电流(Id):50A;导通电阻(RDS(on)):8mΩ@10V;耗散功率(Pd):50W;阈值电压(Vgs(th)):3V;",
-        "type": "N沟道",
-        "value": null,
-        "idRating": "50A",
-        "vds": "40V",
-        "rdsOn": "8mΩ@10V"
-      },
-      "pads": [
-        {
-          "n": "2",
-          "net": "VBUS_IN",
-          "x": 16129.6,
-          "y": 36000,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        },
-        {
-          "n": "1",
-          "net": "GND",
-          "x": 15870.4,
-          "y": 36089.5,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        },
-        {
-          "n": "3",
-          "net": "VBUS",
-          "x": 15870.4,
-          "y": 35910.5,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        }
-      ]
-    },
-    {
-      "designator": "CN1",
-      "name": "={Manufacturer Part}",
-      "footprint": "CONN-SMD_2P-P2.50-WT",
-      "supplierId": "C9900004348",
-      "manufacturerId": "XH2.54-2P",
-      "layer": 1,
-      "x": 6000,
-      "y": 42000,
-      "rotation": 0,
-      "props": {
-        "lcscPartName": "XH2.54-2P",
-        "description": null,
-        "type": null,
-        "value": null,
-        "idRating": null,
-        "vds": null,
-        "rdsOn": null
-      },
-      "pads": [
-        {
-          "n": "1",
-          "net": "VBUS_IN",
-          "x": 5950.8,
-          "y": 42137.8,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        },
-        {
-          "n": "2",
-          "net": "GND",
-          "x": 6049.2,
-          "y": 42137.8,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        },
-        {
-          "n": "3",
-          "net": "",
-          "x": 6177.2,
-          "y": 41862.2,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        },
-        {
-          "n": "4",
-          "net": "",
-          "x": 5822.8,
-          "y": 41862.2,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        }
-      ]
-    },
-    {
-      "designator": "CN2",
-      "name": "={Manufacturer Part}",
-      "footprint": "CONN-SMD_2P-P2.50-WT",
-      "supplierId": "C9900004348",
-      "manufacturerId": "XH2.54-2P",
-      "layer": 1,
-      "x": 12000,
-      "y": 42000,
-      "rotation": 0,
-      "props": {
-        "lcscPartName": "XH2.54-2P",
-        "description": null,
-        "type": null,
-        "value": null,
-        "idRating": null,
-        "vds": null,
-        "rdsOn": null
-      },
-      "pads": [
-        {
-          "n": "1",
-          "net": "MOT_U",
-          "x": 11950.8,
-          "y": 42137.8,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        },
-        {
-          "n": "2",
-          "net": "MOT_V",
-          "x": 12049.2,
-          "y": 42137.8,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        },
-        {
-          "n": "3",
-          "net": "",
-          "x": 12177.2,
-          "y": 41862.2,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        },
-        {
-          "n": "4",
-          "net": "",
-          "x": 11822.8,
-          "y": 41862.2,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        }
-      ]
-    },
-    {
-      "designator": "R4",
-      "name": "={Manufacturer Part}",
-      "footprint": "RES-ARRAY-SMD_L6.5-W1.5-P0.80",
-      "supplierId": "C9900008806",
-      "manufacturerId": "16P8/0603*8幸压电阻",
-      "layer": 1,
-      "x": 9000,
-      "y": 34000,
-      "rotation": 0,
-      "props": {
-        "lcscPartName": "16P8/0603*8幸压电阻",
-        "description": null,
-        "type": null,
-        "value": null,
-        "idRating": null,
-        "vds": null,
-        "rdsOn": null
-      },
-      "pads": [
-        {
-          "n": "1",
-          "net": "GATE_UH",
-          "x": 8889.8,
-          "y": 33972.9,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        },
-        {
-          "n": "16",
-          "net": "",
-          "x": 8889.8,
-          "y": 34027.1,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        },
-        {
-          "n": "2",
-          "net": "GND",
-          "x": 8921.3,
-          "y": 33972.9,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        },
-        {
-          "n": "15",
-          "net": "",
-          "x": 8921.3,
-          "y": 34027.1,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        },
-        {
-          "n": "3",
-          "net": "",
-          "x": 8952.8,
-          "y": 33972.9,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        },
-        {
-          "n": "14",
-          "net": "",
-          "x": 8952.8,
-          "y": 34027.1,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        },
-        {
-          "n": "4",
-          "net": "",
-          "x": 8984.3,
-          "y": 33972.9,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        },
-        {
-          "n": "13",
-          "net": "",
-          "x": 8984.3,
-          "y": 34027.1,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        },
-        {
-          "n": "5",
-          "net": "",
-          "x": 9015.8,
-          "y": 33972.9,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        },
-        {
-          "n": "12",
-          "net": "",
-          "x": 9015.8,
-          "y": 34027.1,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        },
-        {
-          "n": "6",
-          "net": "",
-          "x": 9047.2,
-          "y": 33972.9,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        },
-        {
-          "n": "11",
-          "net": "",
-          "x": 9047.2,
-          "y": 34027.1,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        },
-        {
-          "n": "7",
-          "net": "",
-          "x": 9078.7,
-          "y": 33972.9,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        },
-        {
-          "n": "10",
-          "net": "",
-          "x": 9078.7,
-          "y": 34027.1,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        },
-        {
-          "n": "8",
-          "net": "",
-          "x": 9110.2,
-          "y": 33972.9,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        },
-        {
-          "n": "9",
-          "net": "",
-          "x": 9110.2,
-          "y": 34027.1,
-          "hole": null,
-          "metallization": true,
-          "padType": 0
-        }
-      ]
-    }
-  ],
-  "verify": {
-    "method": "getAllPrimitivesByNet",
-    "nets": 18,
-    "ok": true,
-    "mismatch": []
+ "ok": true,
+ "warnings": [],
+ "project": {
+  "uuid": "ad631e8185b34c9bb7796dfef2880856d7e7ca5105ff93fdcc879c350212ff81",
+  "name": "FLE4_MECH_1797066780382",
+  "itemType": "Project"
+ },
+ "pcbs": [
+  {
+   "boardName": "Board1",
+   "pcbUuid": "38cbdf80e0e02575",
+   "pcbName": "PCB1"
   }
+ ],
+ "board": {
+  "boardName": "Board1",
+  "pcbUuid": "38cbdf80e0e02575",
+  "pcbName": "PCB1"
+ },
+ "stackup": {
+  "unit": "mil",
+  "totalThickness": 62.99311199999999,
+  "layers": [
+   {
+    "layerId": 3,
+    "layerName": "Top Silkscreen Layer",
+    "layerType": "TOP_SILK",
+    "kind": "other",
+    "material": null,
+    "thickness": 0,
+    "permittivity": null,
+    "lossTangent": null,
+    "isKeepIsland": true,
+    "zIndex": 1
+   },
+   {
+    "layerId": 7,
+    "layerName": "Top Paste Mask Layer",
+    "layerType": "TOP_PASTE_MASK",
+    "kind": "other",
+    "material": null,
+    "thickness": 0,
+    "permittivity": null,
+    "lossTangent": null,
+    "isKeepIsland": true,
+    "zIndex": 2
+   },
+   {
+    "layerId": 5,
+    "layerName": "Top Solder Mask Layer",
+    "layerType": "TOP_SOLDER_MASK",
+    "kind": "other",
+    "material": "",
+    "thickness": 0.3937007,
+    "permittivity": 3.3,
+    "lossTangent": 0.02,
+    "isKeepIsland": true,
+    "zIndex": 3
+   },
+   {
+    "layerId": 1,
+    "layerName": "Top Layer",
+    "layerType": "TOP",
+    "kind": "copper",
+    "material": null,
+    "thickness": 1.3789524499999999,
+    "permittivity": null,
+    "lossTangent": null,
+    "isKeepIsland": true,
+    "zIndex": 1000
+   },
+   {
+    "layerId": 361,
+    "layerName": "Dielectric1",
+    "layerType": "SUBSTRATE",
+    "kind": "dielectric",
+    "material": "FR4",
+    "thickness": 59.448805699999994,
+    "permittivity": 4.5,
+    "lossTangent": 0,
+    "isKeepIsland": true,
+    "zIndex": 1001
+   },
+   {
+    "layerId": 2,
+    "layerName": "Bottom Layer",
+    "layerType": "BOTTOM",
+    "kind": "copper",
+    "material": null,
+    "thickness": 1.37795245,
+    "permittivity": null,
+    "lossTangent": null,
+    "isKeepIsland": true,
+    "zIndex": 9000
+   },
+   {
+    "layerId": 6,
+    "layerName": "Bottom Solder Mask Layer",
+    "layerType": "BOT_SOLDER_MASK",
+    "kind": "other",
+    "material": "",
+    "thickness": 0.3937007,
+    "permittivity": 3.3,
+    "lossTangent": 0.02,
+    "isKeepIsland": true,
+    "zIndex": 10000
+   },
+   {
+    "layerId": 8,
+    "layerName": "Bottom Paste Mask Layer",
+    "layerType": "BOT_PASTE_MASK",
+    "kind": "other",
+    "material": null,
+    "thickness": 0,
+    "permittivity": null,
+    "lossTangent": null,
+    "isKeepIsland": true,
+    "zIndex": 10001
+   },
+   {
+    "layerId": 4,
+    "layerName": "Bottom Silkscreen Layer",
+    "layerType": "BOT_SILK",
+    "kind": "other",
+    "material": null,
+    "thickness": 0,
+    "permittivity": null,
+    "lossTangent": null,
+    "isKeepIsland": true,
+    "zIndex": 10002
+   }
+  ]
+ },
+ "net_counts": {
+  "lines": 3,
+  "vias": 3,
+  "pads": 63,
+  "nets_in_list": 18
+ },
+ "nets": [
+  {
+   "name": "PH_U",
+   "pins": 3,
+   "lines": 1,
+   "vias": 1,
+   "pours": 0,
+   "min_width": 80,
+   "drills": [
+    16
+   ]
+  },
+  {
+   "name": "PHASE_B",
+   "pins": 3,
+   "lines": 1,
+   "vias": 1,
+   "pours": 0,
+   "min_width": 60,
+   "drills": [
+    12
+   ]
+  },
+  {
+   "name": "N12",
+   "pins": 3,
+   "lines": 1,
+   "vias": 1,
+   "pours": 0,
+   "min_width": 40,
+   "drills": [
+    10
+   ]
+  },
+  {
+   "name": "VBUS",
+   "pins": 5,
+   "lines": 0,
+   "vias": 0,
+   "pours": 0,
+   "min_width": null,
+   "drills": []
+  },
+  {
+   "name": "GATE_UH",
+   "pins": 2,
+   "lines": 0,
+   "vias": 0,
+   "pours": 0,
+   "min_width": null,
+   "drills": []
+  },
+  {
+   "name": "GATE_UL",
+   "pins": 1,
+   "lines": 0,
+   "vias": 0,
+   "pours": 0,
+   "min_width": null,
+   "drills": []
+  },
+  {
+   "name": "SHUNT_U",
+   "pins": 2,
+   "lines": 0,
+   "vias": 0,
+   "pours": 0,
+   "min_width": null,
+   "drills": []
+  },
+  {
+   "name": "MOT_U",
+   "pins": 2,
+   "lines": 0,
+   "vias": 0,
+   "pours": 0,
+   "min_width": null,
+   "drills": []
+  },
+  {
+   "name": "GND",
+   "pins": 6,
+   "lines": 0,
+   "vias": 0,
+   "pours": 0,
+   "min_width": null,
+   "drills": []
+  },
+  {
+   "name": "GATE_VH",
+   "pins": 1,
+   "lines": 0,
+   "vias": 0,
+   "pours": 0,
+   "min_width": null,
+   "drills": []
+  },
+  {
+   "name": "GATE_VL",
+   "pins": 1,
+   "lines": 0,
+   "vias": 0,
+   "pours": 0,
+   "min_width": null,
+   "drills": []
+  },
+  {
+   "name": "SHUNT_V",
+   "pins": 2,
+   "lines": 0,
+   "vias": 0,
+   "pours": 0,
+   "min_width": null,
+   "drills": []
+  },
+  {
+   "name": "MOT_V",
+   "pins": 2,
+   "lines": 0,
+   "vias": 0,
+   "pours": 0,
+   "min_width": null,
+   "drills": []
+  },
+  {
+   "name": "GATE_WH",
+   "pins": 1,
+   "lines": 0,
+   "vias": 0,
+   "pours": 0,
+   "min_width": null,
+   "drills": []
+  },
+  {
+   "name": "GATE_WL",
+   "pins": 1,
+   "lines": 0,
+   "vias": 0,
+   "pours": 0,
+   "min_width": null,
+   "drills": []
+  },
+  {
+   "name": "N13",
+   "pins": 2,
+   "lines": 0,
+   "vias": 0,
+   "pours": 0,
+   "min_width": null,
+   "drills": []
+  },
+  {
+   "name": "MOT_W",
+   "pins": 1,
+   "lines": 0,
+   "vias": 0,
+   "pours": 0,
+   "min_width": null,
+   "drills": []
+  },
+  {
+   "name": "VBUS_IN",
+   "pins": 3,
+   "lines": 0,
+   "vias": 0,
+   "pours": 0,
+   "min_width": null,
+   "drills": []
+  },
+  {
+   "name": "",
+   "pins": 22,
+   "lines": 0,
+   "vias": 0,
+   "pours": 0,
+   "min_width": null,
+   "drills": []
+  }
+ ],
+ "components": [
+  {
+   "designator": "Q1",
+   "name": "={Manufacturer Part}",
+   "footprint": "TO-252-2_L6.6-W6.1-P4.57-LS9.9-TL-CW",
+   "supplierId": "C125866",
+   "manufacturerId": "AOD4184L",
+   "layer": 1,
+   "x": 497,
+   "y": 685,
+   "rotation": 0,
+   "props": {
+    "lcscPartName": "1个N沟道 耐压:40V 电流:120A 停产",
+    "description": "数量:1个N沟道;漏源电压(Vdss):40V;连续漏极电流(Id):50A;导通电阻(RDS(on)):8mΩ@10V;耗散功率(Pd):50W;阈值电压(Vgs(th)):3V;",
+    "type": "N沟道",
+    "value": null,
+    "idRating": "50A",
+    "vds": "40V",
+    "rdsOn": "8mΩ@10V"
+   },
+   "pads": [
+    {
+     "n": "2",
+     "net": "VBUS",
+     "x": 626.6,
+     "y": 685,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "1",
+     "net": "GATE_UH",
+     "x": 367.4,
+     "y": 774.5,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "3",
+     "net": "PH_U",
+     "x": 367.4,
+     "y": 595.5,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    }
+   ]
+  },
+  {
+   "designator": "Q2",
+   "name": "={Manufacturer Part}",
+   "footprint": "TO-252-2_L6.6-W6.1-P4.57-LS9.9-TL-CW",
+   "supplierId": "C125866",
+   "manufacturerId": "AOD4184L",
+   "layer": 1,
+   "x": 497,
+   "y": 985,
+   "rotation": 0,
+   "props": {
+    "lcscPartName": "1个N沟道 耐压:40V 电流:120A 停产",
+    "description": "数量:1个N沟道;漏源电压(Vdss):40V;连续漏极电流(Id):50A;导通电阻(RDS(on)):8mΩ@10V;耗散功率(Pd):50W;阈值电压(Vgs(th)):3V;",
+    "type": "N沟道",
+    "value": null,
+    "idRating": "50A",
+    "vds": "40V",
+    "rdsOn": "8mΩ@10V"
+   },
+   "pads": [
+    {
+     "n": "2",
+     "net": "PH_U",
+     "x": 626.6,
+     "y": 985,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "1",
+     "net": "GATE_UL",
+     "x": 367.4,
+     "y": 1074.5,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "3",
+     "net": "SHUNT_U",
+     "x": 367.4,
+     "y": 895.5,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    }
+   ]
+  },
+  {
+   "designator": "L1",
+   "name": "={Manufacturer Part}",
+   "footprint": "IND-SMD_L7.3-W7.3_GSDRH74P",
+   "supplierId": "C9900003590",
+   "manufacturerId": "4.7uH 3A",
+   "layer": 1,
+   "x": 647,
+   "y": 835,
+   "rotation": 0,
+   "props": {
+    "lcscPartName": "4.7uH 3A",
+    "description": null,
+    "type": null,
+    "value": null,
+    "idRating": null,
+    "vds": null,
+    "rdsOn": null
+   },
+   "pads": [
+    {
+     "n": "2",
+     "net": "MOT_U",
+     "x": 769,
+     "y": 835,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "1",
+     "net": "PH_U",
+     "x": 525,
+     "y": 835,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    }
+   ]
+  },
+  {
+   "designator": "R1",
+   "name": "={Manufacturer Part}",
+   "footprint": "RES-SMD_L15.2-W7.5",
+   "supplierId": "C9900021826",
+   "manufacturerId": "0.005R(0.5mR)鏮铜丝",
+   "layer": 1,
+   "x": 647,
+   "y": 1135,
+   "rotation": 0,
+   "props": {
+    "lcscPartName": "0.005R(0.5mR)鏮铜丝",
+    "description": null,
+    "type": null,
+    "value": null,
+    "idRating": null,
+    "vds": null,
+    "rdsOn": null
+   },
+   "pads": [
+    {
+     "n": "1",
+     "net": "SHUNT_U",
+     "x": 442,
+     "y": 1135,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "2",
+     "net": "GND",
+     "x": 852,
+     "y": 1135,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    }
+   ]
+  },
+  {
+   "designator": "Q3",
+   "name": "={Manufacturer Part}",
+   "footprint": "TO-252-2_L6.6-W6.1-P4.57-LS9.9-TL-CW",
+   "supplierId": "C125866",
+   "manufacturerId": "AOD4184L",
+   "layer": 1,
+   "x": 997,
+   "y": 685,
+   "rotation": 0,
+   "props": {
+    "lcscPartName": "1个N沟道 耐压:40V 电流:120A 停产",
+    "description": "数量:1个N沟道;漏源电压(Vdss):40V;连续漏极电流(Id):50A;导通电阻(RDS(on)):8mΩ@10V;耗散功率(Pd):50W;阈值电压(Vgs(th)):3V;",
+    "type": "N沟道",
+    "value": null,
+    "idRating": "50A",
+    "vds": "40V",
+    "rdsOn": "8mΩ@10V"
+   },
+   "pads": [
+    {
+     "n": "2",
+     "net": "VBUS",
+     "x": 1126.6,
+     "y": 685,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "1",
+     "net": "GATE_VH",
+     "x": 867.4,
+     "y": 774.5,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "3",
+     "net": "PHASE_B",
+     "x": 867.4,
+     "y": 595.5,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    }
+   ]
+  },
+  {
+   "designator": "Q4",
+   "name": "={Manufacturer Part}",
+   "footprint": "TO-252-2_L6.6-W6.1-P4.57-LS9.9-TL-CW",
+   "supplierId": "C125866",
+   "manufacturerId": "AOD4184L",
+   "layer": 1,
+   "x": 997,
+   "y": 985,
+   "rotation": 0,
+   "props": {
+    "lcscPartName": "1个N沟道 耐压:40V 电流:120A 停产",
+    "description": "数量:1个N沟道;漏源电压(Vdss):40V;连续漏极电流(Id):50A;导通电阻(RDS(on)):8mΩ@10V;耗散功率(Pd):50W;阈值电压(Vgs(th)):3V;",
+    "type": "N沟道",
+    "value": null,
+    "idRating": "50A",
+    "vds": "40V",
+    "rdsOn": "8mΩ@10V"
+   },
+   "pads": [
+    {
+     "n": "2",
+     "net": "PHASE_B",
+     "x": 1126.6,
+     "y": 985,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "1",
+     "net": "GATE_VL",
+     "x": 867.4,
+     "y": 1074.5,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "3",
+     "net": "SHUNT_V",
+     "x": 867.4,
+     "y": 895.5,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    }
+   ]
+  },
+  {
+   "designator": "L2",
+   "name": "={Manufacturer Part}",
+   "footprint": "IND-SMD_L7.3-W7.3_GSDRH74P",
+   "supplierId": "C9900003590",
+   "manufacturerId": "4.7uH 3A",
+   "layer": 1,
+   "x": 1147,
+   "y": 835,
+   "rotation": 0,
+   "props": {
+    "lcscPartName": "4.7uH 3A",
+    "description": null,
+    "type": null,
+    "value": null,
+    "idRating": null,
+    "vds": null,
+    "rdsOn": null
+   },
+   "pads": [
+    {
+     "n": "2",
+     "net": "MOT_V",
+     "x": 1269,
+     "y": 835,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "1",
+     "net": "PHASE_B",
+     "x": 1025,
+     "y": 835,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    }
+   ]
+  },
+  {
+   "designator": "R2",
+   "name": "={Manufacturer Part}",
+   "footprint": "RES-SMD_L15.2-W7.5",
+   "supplierId": "C9900021826",
+   "manufacturerId": "0.005R(0.5mR)鏮铜丝",
+   "layer": 1,
+   "x": 1147,
+   "y": 1135,
+   "rotation": 0,
+   "props": {
+    "lcscPartName": "0.005R(0.5mR)鏮铜丝",
+    "description": null,
+    "type": null,
+    "value": null,
+    "idRating": null,
+    "vds": null,
+    "rdsOn": null
+   },
+   "pads": [
+    {
+     "n": "1",
+     "net": "SHUNT_V",
+     "x": 942,
+     "y": 1135,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "2",
+     "net": "GND",
+     "x": 1352,
+     "y": 1135,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    }
+   ]
+  },
+  {
+   "designator": "Q5",
+   "name": "={Manufacturer Part}",
+   "footprint": "TO-252-2_L6.6-W6.1-P4.57-LS9.9-TL-CW",
+   "supplierId": "C125866",
+   "manufacturerId": "AOD4184L",
+   "layer": 1,
+   "x": 1497,
+   "y": 685,
+   "rotation": 0,
+   "props": {
+    "lcscPartName": "1个N沟道 耐压:40V 电流:120A 停产",
+    "description": "数量:1个N沟道;漏源电压(Vdss):40V;连续漏极电流(Id):50A;导通电阻(RDS(on)):8mΩ@10V;耗散功率(Pd):50W;阈值电压(Vgs(th)):3V;",
+    "type": "N沟道",
+    "value": null,
+    "idRating": "50A",
+    "vds": "40V",
+    "rdsOn": "8mΩ@10V"
+   },
+   "pads": [
+    {
+     "n": "2",
+     "net": "VBUS",
+     "x": 1626.6,
+     "y": 685,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "1",
+     "net": "GATE_WH",
+     "x": 1367.4,
+     "y": 774.5,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "3",
+     "net": "N12",
+     "x": 1367.4,
+     "y": 595.5,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    }
+   ]
+  },
+  {
+   "designator": "Q6",
+   "name": "={Manufacturer Part}",
+   "footprint": "TO-252-2_L6.6-W6.1-P4.57-LS9.9-TL-CW",
+   "supplierId": "C125866",
+   "manufacturerId": "AOD4184L",
+   "layer": 1,
+   "x": 1497,
+   "y": 985,
+   "rotation": 0,
+   "props": {
+    "lcscPartName": "1个N沟道 耐压:40V 电流:120A 停产",
+    "description": "数量:1个N沟道;漏源电压(Vdss):40V;连续漏极电流(Id):50A;导通电阻(RDS(on)):8mΩ@10V;耗散功率(Pd):50W;阈值电压(Vgs(th)):3V;",
+    "type": "N沟道",
+    "value": null,
+    "idRating": "50A",
+    "vds": "40V",
+    "rdsOn": "8mΩ@10V"
+   },
+   "pads": [
+    {
+     "n": "2",
+     "net": "N12",
+     "x": 1626.6,
+     "y": 985,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "1",
+     "net": "GATE_WL",
+     "x": 1367.4,
+     "y": 1074.5,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "3",
+     "net": "N13",
+     "x": 1367.4,
+     "y": 895.5,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    }
+   ]
+  },
+  {
+   "designator": "L3",
+   "name": "={Manufacturer Part}",
+   "footprint": "IND-SMD_L7.3-W7.3_GSDRH74P",
+   "supplierId": "C9900003590",
+   "manufacturerId": "4.7uH 3A",
+   "layer": 1,
+   "x": 1647,
+   "y": 835,
+   "rotation": 0,
+   "props": {
+    "lcscPartName": "4.7uH 3A",
+    "description": null,
+    "type": null,
+    "value": null,
+    "idRating": null,
+    "vds": null,
+    "rdsOn": null
+   },
+   "pads": [
+    {
+     "n": "2",
+     "net": "MOT_W",
+     "x": 1769,
+     "y": 835,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "1",
+     "net": "N12",
+     "x": 1525,
+     "y": 835,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    }
+   ]
+  },
+  {
+   "designator": "R3",
+   "name": "={Manufacturer Part}",
+   "footprint": "RES-SMD_L15.2-W7.5",
+   "supplierId": "C9900021826",
+   "manufacturerId": "0.005R(0.5mR)鏮铜丝",
+   "layer": 1,
+   "x": 1647,
+   "y": 1135,
+   "rotation": 0,
+   "props": {
+    "lcscPartName": "0.005R(0.5mR)鏮铜丝",
+    "description": null,
+    "type": null,
+    "value": null,
+    "idRating": null,
+    "vds": null,
+    "rdsOn": null
+   },
+   "pads": [
+    {
+     "n": "1",
+     "net": "N13",
+     "x": 1442,
+     "y": 1135,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "2",
+     "net": "GND",
+     "x": 1852,
+     "y": 1135,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    }
+   ]
+  },
+  {
+   "designator": "L4",
+   "name": "={Manufacturer Part}",
+   "footprint": "IND-SMD_L7.3-W7.3_GSDRH74P",
+   "supplierId": "C9900003590",
+   "manufacturerId": "4.7uH 3A",
+   "layer": 1,
+   "x": 747,
+   "y": 1485,
+   "rotation": 0,
+   "props": {
+    "lcscPartName": "4.7uH 3A",
+    "description": null,
+    "type": null,
+    "value": null,
+    "idRating": null,
+    "vds": null,
+    "rdsOn": null
+   },
+   "pads": [
+    {
+     "n": "2",
+     "net": "VBUS",
+     "x": 869,
+     "y": 1485,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "1",
+     "net": "VBUS_IN",
+     "x": 625,
+     "y": 1485,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    }
+   ]
+  },
+  {
+   "designator": "Q7",
+   "name": "={Manufacturer Part}",
+   "footprint": "TO-252-2_L6.6-W6.1-P4.57-LS9.9-TL-CW",
+   "supplierId": "C125866",
+   "manufacturerId": "AOD4184L",
+   "layer": 1,
+   "x": 997,
+   "y": 1485,
+   "rotation": 0,
+   "props": {
+    "lcscPartName": "1个N沟道 耐压:40V 电流:120A 停产",
+    "description": "数量:1个N沟道;漏源电压(Vdss):40V;连续漏极电流(Id):50A;导通电阻(RDS(on)):8mΩ@10V;耗散功率(Pd):50W;阈值电压(Vgs(th)):3V;",
+    "type": "N沟道",
+    "value": null,
+    "idRating": "50A",
+    "vds": "40V",
+    "rdsOn": "8mΩ@10V"
+   },
+   "pads": [
+    {
+     "n": "2",
+     "net": "VBUS_IN",
+     "x": 1126.6,
+     "y": 1485,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "1",
+     "net": "GND",
+     "x": 867.4,
+     "y": 1574.5,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "3",
+     "net": "VBUS",
+     "x": 867.4,
+     "y": 1395.5,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    }
+   ]
+  },
+  {
+   "designator": "CN1",
+   "name": "={Manufacturer Part}",
+   "footprint": "CONN-SMD_2P-P2.50-WT",
+   "supplierId": "C9900004348",
+   "manufacturerId": "XH2.54-2P",
+   "layer": 1,
+   "x": 497,
+   "y": 1785,
+   "rotation": 0,
+   "props": {
+    "lcscPartName": "XH2.54-2P",
+    "description": null,
+    "type": null,
+    "value": null,
+    "idRating": null,
+    "vds": null,
+    "rdsOn": null
+   },
+   "pads": [
+    {
+     "n": "1",
+     "net": "VBUS_IN",
+     "x": 447.8,
+     "y": 1922.8,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "2",
+     "net": "GND",
+     "x": 546.2,
+     "y": 1922.8,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "3",
+     "net": "",
+     "x": 674.2,
+     "y": 1647.2,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "4",
+     "net": "",
+     "x": 319.8,
+     "y": 1647.2,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    }
+   ]
+  },
+  {
+   "designator": "CN2",
+   "name": "={Manufacturer Part}",
+   "footprint": "CONN-SMD_2P-P2.50-WT",
+   "supplierId": "C9900004348",
+   "manufacturerId": "XH2.54-2P",
+   "layer": 1,
+   "x": 797,
+   "y": 1785,
+   "rotation": 0,
+   "props": {
+    "lcscPartName": "XH2.54-2P",
+    "description": null,
+    "type": null,
+    "value": null,
+    "idRating": null,
+    "vds": null,
+    "rdsOn": null
+   },
+   "pads": [
+    {
+     "n": "1",
+     "net": "MOT_U",
+     "x": 747.8,
+     "y": 1922.8,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "2",
+     "net": "MOT_V",
+     "x": 846.2,
+     "y": 1922.8,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "3",
+     "net": "",
+     "x": 974.2,
+     "y": 1647.2,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "4",
+     "net": "",
+     "x": 619.8,
+     "y": 1647.2,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    }
+   ]
+  },
+  {
+   "designator": "R4",
+   "name": "={Manufacturer Part}",
+   "footprint": "RES-ARRAY-SMD_L6.5-W1.5-P0.80",
+   "supplierId": "C9900008806",
+   "manufacturerId": "16P8/0603*8幸压电阻",
+   "layer": 1,
+   "x": 647,
+   "y": 1385,
+   "rotation": 0,
+   "props": {
+    "lcscPartName": "16P8/0603*8幸压电阻",
+    "description": null,
+    "type": null,
+    "value": null,
+    "idRating": null,
+    "vds": null,
+    "rdsOn": null
+   },
+   "pads": [
+    {
+     "n": "1",
+     "net": "GATE_UH",
+     "x": 536.8,
+     "y": 1357.9,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "16",
+     "net": "",
+     "x": 536.8,
+     "y": 1412.1,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "2",
+     "net": "GND",
+     "x": 568.3,
+     "y": 1357.9,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "15",
+     "net": "",
+     "x": 568.3,
+     "y": 1412.1,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "3",
+     "net": "",
+     "x": 599.8,
+     "y": 1357.9,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "14",
+     "net": "",
+     "x": 599.8,
+     "y": 1412.1,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "4",
+     "net": "",
+     "x": 631.3,
+     "y": 1357.9,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "13",
+     "net": "",
+     "x": 631.3,
+     "y": 1412.1,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "5",
+     "net": "",
+     "x": 662.8,
+     "y": 1357.9,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "12",
+     "net": "",
+     "x": 662.8,
+     "y": 1412.1,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "6",
+     "net": "",
+     "x": 694.2,
+     "y": 1357.9,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "11",
+     "net": "",
+     "x": 694.2,
+     "y": 1412.1,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "7",
+     "net": "",
+     "x": 725.7,
+     "y": 1357.9,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "10",
+     "net": "",
+     "x": 725.7,
+     "y": 1412.1,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "8",
+     "net": "",
+     "x": 757.2,
+     "y": 1357.9,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    },
+    {
+     "n": "9",
+     "net": "",
+     "x": 757.2,
+     "y": 1412.1,
+     "hole": null,
+     "metallization": true,
+     "padType": 0
+    }
+   ]
+  }
+ ],
+ "mech_raw": {
+  "outline": {
+   "layer": 11,
+   "polylines": [
+    {
+     "id": "0b1ae71ecf93e69b",
+     "width": 7.874,
+     "source": [
+      0,
+      0,
+      "L",
+      2362.2047,
+      0,
+      2362.2047,
+      -1968.5039,
+      0,
+      -1968.5039,
+      0,
+      0
+     ]
+    }
+   ],
+   "lines": [],
+   "arcs": []
+  },
+  "holes": [
+   {
+    "id": "0f7cdf9c9d1dcffe",
+    "from_component": false,
+    "padNumber": "H1",
+    "layer": 12,
+    "x": 196.9,
+    "y": 196.9,
+    "pad": [
+     "ELLIPSE",
+     236.2,
+     236.2
+    ],
+    "hole": [
+     "ROUND",
+     125.9843
+    ],
+    "plated": false,
+    "padType": 0,
+    "net": ""
+   },
+   {
+    "id": "8737d243ad205fd2",
+    "from_component": false,
+    "padNumber": "H2",
+    "layer": 12,
+    "x": 2165.4,
+    "y": 196.9,
+    "pad": [
+     "ELLIPSE",
+     236.2,
+     236.2
+    ],
+    "hole": [
+     "ROUND",
+     125.9843
+    ],
+    "plated": false,
+    "padType": 0,
+    "net": ""
+   },
+   {
+    "id": "6e467bff8f4434dd",
+    "from_component": false,
+    "padNumber": "H3",
+    "layer": 12,
+    "x": 196.9,
+    "y": 1771.7,
+    "pad": [
+     "ELLIPSE",
+     236.2,
+     236.2
+    ],
+    "hole": [
+     "ROUND",
+     125.9843
+    ],
+    "plated": false,
+    "padType": 0,
+    "net": ""
+   },
+   {
+    "id": "e17322ca39540a66",
+    "from_component": false,
+    "padNumber": "H4",
+    "layer": 12,
+    "x": 2165.4,
+    "y": 1771.7,
+    "pad": [
+     "ELLIPSE",
+     236.2,
+     236.2
+    ],
+    "hole": [
+     "ROUND",
+     125.9843
+    ],
+    "plated": false,
+    "padType": 0,
+    "net": ""
+   }
+  ]
+ },
+ "verify": {
+  "method": "getAllPrimitivesByNet",
+  "nets": 18,
+  "ok": true,
+  "mismatch": []
+ }
 }

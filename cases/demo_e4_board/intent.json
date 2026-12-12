@@ -1,0 +1,25 @@
+{
+ "case": "demo_e4_board",
+ "what": "E4 真值板：验证板框/安装孔/连接器的抽取精度",
+ "design": {
+  "board_mm": [
+   60,
+   40
+  ],
+  "origin_mil": [
+   2000,
+   2000
+  ],
+  "holes": "4 × M3（钻孔 3.2 mm / 焊盘 6.0 mm / 非金属化），孔心距板边 4 mm",
+  "connectors": [
+   "CN1: VBUS_IN, GND",
+   "CN2: MOT_U, MOT_V"
+  ],
+  "decoy": "TP1：金属化 + GND + 0.8 mm 孔（不该被算成安装孔）"
+ },
+ "provenance": {
+  "built_by": "tools/build_e4_board.js",
+  "extracted_by": "tools/extract.py",
+  "note": "在全新 uuid 的临时工程里建板抽取，抽完即删工程；原始载荷见 tests/data/mech_board_truth.json"
+ }
+}
