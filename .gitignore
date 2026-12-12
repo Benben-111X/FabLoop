@@ -1,0 +1,26 @@
+# generated
+out/*
+!out/.gitkeep
+!out/baseline/
+
+# 测试工程：除非许可明确，绝不入库
+cases/**/*.eprj3/
+*.eprj3/
+
+# 厂商文档与价格页截图：只引数值，不入库
+*.pdf
+*.png
+!docs/**/*.png
+vendor/
+
+# python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+
+# editors
+.vscode/
+.idea/
+Thumbs.db
+*.log
