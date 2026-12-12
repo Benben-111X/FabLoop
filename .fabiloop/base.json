@@ -1,0 +1,53 @@
+{
+  "schema": "fabiloop.baseline/1",
+  "case": "demo_3ph_motor",
+  "generatedAt": "2026-12-12T15:12:34+08:00",
+  "board": {
+    "size_mm": [
+      60.0,
+      45.0
+    ],
+    "layers": 4,
+    "outer_copper_um": 69.6,
+    "inner_copper_um": 34.8,
+    "quantity": 5,
+    "rev": "rev1.0-3ph"
+  },
+  "items": [
+    {
+      "fingerprint": "7e2c882d74ac2ba2",
+      "id": "V1",
+      "rule": "SolderMaskBridgeWidth",
+      "ruleLabel": "阻焊桥宽度",
+      "severity": "serious"
+    },
+    {
+      "fingerprint": "7eca33bd0fee0874",
+      "id": "V2",
+      "rule": "PadToPadSpacing",
+      "ruleLabel": "焊盘间距",
+      "severity": "general"
+    },
+    {
+      "fingerprint": "2a9a0e6c227e01d1",
+      "id": "V3",
+      "rule": "SilkscreenOverPad",
+      "ruleLabel": "丝印压焊盘",
+      "severity": "general"
+    },
+    {
+      "fingerprint": "eec3db4accc38978",
+      "id": "V4",
+      "rule": "BoardEdgeClearance",
+      "ruleLabel": "板边铜距",
+      "severity": "general"
+    },
+    {
+      "fingerprint": "1ad506955370c97a",
+      "id": "V5",
+      "rule": "AnnularRingWidth",
+      "ruleLabel": "过孔环宽",
+      "severity": "general"
+    }
+  ]
+}

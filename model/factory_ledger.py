@@ -104,6 +104,12 @@ class Violation:
     if_ignored: str = ""                   # 不改会怎样
     official: dict = field(default_factory=dict)   # 官方原始字段，原样保存
 
+    # 已被人工签署豁免。注意语义：豁免 ≠ 已修复，也 ≠ 风险消失 ——
+    # 它是「有人明确决定承担这个风险」。所以它强制走 accept 分支：
+    # 不再计入修复计划，但返单期望成本仍留在板厂账上。
+    waived: bool = False
+    waiver: dict = field(default_factory=dict)     # 签署信息（signer/reason/expires）
+
     # ---- 派生量 ----
 
     def repair_cost(self, cost: "CostModel") -> float:
@@ -196,9 +202,15 @@ class Decision:
     customer_cny: float
     factory_cny: float
     reason: str = ""
+    # 该条是被人工签署豁免的 accept，还是算法自己选的 accept。
+    # 两者代价相同，但责任归属完全不同，报告里必须能分开。
+    waived: bool = False
+    waiver_signer: str = ""
 
     @property
     def action_label(self) -> str:
+        if self.waived:
+            return "已豁免"
         return {"covered": "档位覆盖", "repair": "局部修复",
                 "accept": "接受风险", "manual": "需人工介入"}[self.action]
 
@@ -275,6 +287,19 @@ def plan_for_tier(violations: Sequence[Violation], tier: ProcessTier,
 
         repair = v.repair_cost(cost)
         acc_c, acc_f = v.accept_cost(cost)
+
+        # 已签署豁免：强制走 accept，绕过「严重项不接受」的硬约束 ——
+        # 因为这条硬约束约束的是「算法不得擅自接受」，而豁免正是人做的决定。
+        # 期望成本照旧计入：豁免让风险换了责任人，没让它消失。
+        if v.waived:
+            who = v.waiver.get("signer", "") or "未署名"
+            plan.decisions.append(Decision(
+                v.id, "accept", acc_c, acc_f,
+                f"已由 {who} 签署豁免，不进入修复计划；"
+                f"返单期望成本仍计入板厂账（概率 "
+                f"{cost.reorder_prob.get(v.severity, 0.35):.0%}）",
+                waived=True, waiver_signer=who))
+            continue
 
         # 硬约束：严重违例不接受
         if v.must_fix:

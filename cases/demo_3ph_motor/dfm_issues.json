@@ -4,11 +4,15 @@
   "_source": "官方 PCB_Dfm.checkDfm()（DEMO 数据，非真实工程；生产环境由 tools/extract.py 从 .eprj3 抽取）",
   "case": "demo_3ph_motor",
   "board": {
-    "size_mm": [60.0, 45.0],
+    "size_mm": [
+      60.0,
+      45.0
+    ],
     "layers": 4,
     "outer_copper_um": 69.6,
     "inner_copper_um": 34.8,
-    "quantity": 5
+    "quantity": 5,
+    "rev": "rev1.0-3ph"
   },
   "issues": [
     {
@@ -16,19 +20,24 @@
       "ruleName": "SolderMaskBridgeWidth",
       "errorType": "error",
       "subtype": "bridge_too_narrow",
-      "layerIds": ["TopSolderMask"],
+      "layerIds": [
+        "TopSolderMask"
+      ],
       "obj1": "pad_1024",
       "obj1Type": "pad",
       "obj2": "pad_1025",
       "obj2Type": "pad",
-      "position": [18.42, 26.71],
+      "position": [
+        18.42,
+        26.71
+      ],
       "fabloop": {
         "id": "V1",
         "rule_label": "阻焊桥宽度",
         "severity": "serious",
         "capability_key": "mask_bridge_mm",
         "measured_mm": 0.08,
-        "required_mm": 0.10,
+        "required_mm": 0.1,
         "repair_hours": 3.0,
         "human": "两个相邻焊盘之间的绿油桥只有 0.08mm，比标准档要求的 0.10mm 窄",
         "if_ignored": "板厂做不出这道桥，两盘之间连锡，上电即短路"
@@ -39,19 +48,24 @@
       "ruleName": "PadToPadSpacing",
       "errorType": "warning",
       "subtype": "spacing_below_process",
-      "layerIds": ["TopLayer"],
+      "layerIds": [
+        "TopLayer"
+      ],
       "obj1": "pad_2048",
       "obj1Type": "pad",
       "obj2": "pad_2049",
       "obj2Type": "pad",
-      "position": [31.06, 12.88],
+      "position": [
+        31.06,
+        12.88
+      ],
       "fabloop": {
         "id": "V2",
         "rule_label": "焊盘间距",
         "severity": "general",
         "capability_key": "pad_spacing_mm",
         "measured_mm": 0.09,
-        "required_mm": 0.10,
+        "required_mm": 0.1,
         "repair_hours": 2.5,
         "human": "U3 的两只引脚焊盘边缘只隔 0.09mm",
         "if_ignored": "钢网开窗会连桥，贴片后锡珠搭接，返修率明显上升"
@@ -62,12 +76,17 @@
       "ruleName": "SilkscreenOverPad",
       "errorType": "warning",
       "subtype": "silk_on_pad",
-      "layerIds": ["TopSilkscreen"],
+      "layerIds": [
+        "TopSilkscreen"
+      ],
       "obj1": "text_77",
       "obj1Type": "text",
       "obj2": "pad_3011",
       "obj2Type": "pad",
-      "position": [44.15, 33.02],
+      "position": [
+        44.15,
+        33.02
+      ],
       "fabloop": {
         "id": "V3",
         "rule_label": "丝印压焊盘",
@@ -85,19 +104,24 @@
       "ruleName": "BoardEdgeClearance",
       "errorType": "warning",
       "subtype": "copper_to_edge",
-      "layerIds": ["TopLayer"],
+      "layerIds": [
+        "TopLayer"
+      ],
       "obj1": "track_5501",
       "obj1Type": "line",
       "obj2": "board_outline",
       "obj2Type": "outline",
-      "position": [59.72, 21.40],
+      "position": [
+        59.72,
+        21.4
+      ],
       "fabloop": {
         "id": "V4",
         "rule_label": "板边铜距",
         "severity": "general",
         "capability_key": "board_edge_mm",
         "measured_mm": 0.25,
-        "required_mm": 0.30,
+        "required_mm": 0.3,
         "repair_hours": 0.6,
         "human": "一根 24V 走线离板边只有 0.25mm",
         "if_ignored": "铣边公差可能切到铜，露铜氧化后断线，或高压爬电距离不足"
@@ -108,18 +132,24 @@
       "ruleName": "AnnularRingWidth",
       "errorType": "warning",
       "subtype": "ring_below_process",
-      "layerIds": ["TopLayer", "BottomLayer"],
+      "layerIds": [
+        "TopLayer",
+        "BottomLayer"
+      ],
       "obj1": "via_8801",
       "obj1Type": "via",
       "obj2": "net_VPH_A",
       "obj2Type": "net",
-      "position": [26.88, 38.15],
+      "position": [
+        26.88,
+        38.15
+      ],
       "fabloop": {
         "id": "V5",
         "rule_label": "过孔环宽",
         "severity": "general",
         "capability_key": "annular_ring_mm",
-        "measured_mm": 0.10,
+        "measured_mm": 0.1,
         "required_mm": 0.13,
         "repair_hours": 0.8,
         "human": "A 相功率过孔的铜环单边只剩 0.10mm",

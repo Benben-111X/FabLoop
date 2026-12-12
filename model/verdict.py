@@ -45,11 +45,15 @@ SEVERITY_LABEL = {"serious": "严重", "general": "一般", "notice": "提示"}
 STATE_OK = "可投产"
 STATE_COND = "有条件可投产"
 STATE_BLOCKED = "不可投产"
+# 严重项全部由人工签署豁免放行。刻意不叫「可投产」——
+# 板子没变，变的是「有人签字愿意承担」，这两件事不能共用同一个绿标。
+STATE_WAIVED = "已签署豁免放行"
 
-Bucket = Literal["resolved", "must_fix", "should_fix", "can_ignore", "needs_human"]
+Bucket = Literal["resolved", "waived", "must_fix", "should_fix", "can_ignore", "needs_human"]
 
 BUCKET_LABEL: dict[str, str] = {
     "resolved": "已解决",
+    "waived": "已豁免",
     "must_fix": "必须改",
     "should_fix": "建议改",
     "can_ignore": "可不改",
@@ -168,6 +172,16 @@ class Item:
     cost_factory: float = 0.0
     reason: str = ""
     position: tuple[float, float] | None = None
+    fingerprint: str = ""
+    waiver: dict = field(default_factory=dict)     # 已签署豁免的签署信息
+
+    @property
+    def waiver_signer(self) -> str:
+        return str(self.waiver.get("signer", "") or "")
+
+    @property
+    def is_waived(self) -> bool:
+        return self.bucket == "waived"
 
     @property
     def severity_label(self) -> str:
@@ -219,7 +233,13 @@ class Verdict:
         tail = "，".join(parts)
         if self.count("resolved"):
             tail = f"已解决 {self.count('resolved')} 处；" + tail
+        if self.count("waived"):
+            who = "、".join(sorted({i.waiver_signer or "未署名" for i in self.bucket("waived")}))
+            tail = f"已豁免 {self.count('waived')} 处（{who} 签署）；" + tail
         return f"{self.state}：{tail}"
+
+    def signers(self) -> list[str]:
+        return sorted({i.waiver_signer or "未署名" for i in self.bucket("waived")})
 
 
 # --------------------------------------------------------------------------
@@ -238,14 +258,21 @@ def score_of(severities: Iterable[str]) -> tuple[int, str]:
     return score, grade
 
 
-def classify(violations: Sequence, plan=None, glossary: Glossary | None = None) -> Verdict:
+def classify(violations: Sequence, plan=None, glossary: Glossary | None = None,
+             waived: dict[str, dict] | None = None,
+             fingerprints: dict[str, str] | None = None) -> Verdict:
     """
-    把违例归到四个桶。
+    把违例归到各个桶。
 
     无成本方案时按严重度粗分（快速体检）；
     有成本方案时按实际处置分（covered 视为已解决，accept 进可不改）。
+
+    ``waived`` 是 {violation_id: 签署信息}。刻意用注入而不是在本模块里 import
+    豁免模块 —— 指纹计算属于豁免层，结论层不该知道指纹怎么算。
     """
     gl = glossary or Glossary.load()
+    waived = waived or {}
+    fingerprints = fingerprints or {}
     decisions = {}
     if plan is not None:
         decisions = {d.violation_id: d for d in plan.decisions}
@@ -256,9 +283,17 @@ def classify(violations: Sequence, plan=None, glossary: Glossary | None = None) 
     for v in violations:
         entry = gl.lookup(v.rule)
         d = decisions.get(v.id)
+        w = waived.get(v.id)
 
         if d is not None and d.action == "covered":
+            # 档位已经自然覆盖它了，豁免变成多余 —— 仍记为已解决，
+            # 由 pipeline 单独提示「这份豁免可以删了」。
             bucket: Bucket = "resolved"
+        elif w is not None:
+            bucket = "waived"
+            # 豁免**不改善分数**：板子一毫米没动，不能因为有人签了字就变干净。
+            # 分数衡量板子，状态衡量放行，两件事分开记。
+            open_severities.append(v.severity)
         elif d is not None and d.action == "manual":
             bucket = "needs_human"
             open_severities.append(v.severity)
@@ -280,7 +315,12 @@ def classify(violations: Sequence, plan=None, glossary: Glossary | None = None) 
                 open_severities.append("notice")
 
         items.append(Item(
-            id=v.id, rule=v.rule, rule_label=(entry.name_zh or v.rule_label or v.rule),
+            id=v.id, rule=v.rule,
+            # 未收录的规则优先用违例自带的标签 —— 至少让人看见「走线距板边」，
+            # 而不是被统一替换成「（未收录规则）」，把唯一的线索也抹掉。
+            # 未收录这件事由 entry.known=False 单独标注，不靠标签承担。
+            rule_label=((entry.name_zh or v.rule_label or v.rule) if entry.known
+                        else (v.rule_label or v.rule or entry.name_zh)),
             severity=v.severity, bucket=bucket, entry=entry,
             measured_mm=v.measured_mm, required_mm=v.required_mm,
             action=(d.action if d else ""),
@@ -290,6 +330,8 @@ def classify(violations: Sequence, plan=None, glossary: Glossary | None = None) 
             position=(tuple(v.official["position"])
                       if isinstance(v.official.get("position"), (list, tuple))
                       and len(v.official["position"]) == 2 else None),
+            fingerprint=fingerprints.get(v.id, ""),
+            waiver=dict(w or {}),
         ))
 
     score, grade = score_of(open_severities)
@@ -298,10 +340,15 @@ def classify(violations: Sequence, plan=None, glossary: Glossary | None = None) 
         i.severity == "serious" and i.bucket in ("must_fix", "needs_human")
         for i in items
     )
+    has_waived_serious = any(
+        i.severity == "serious" and i.bucket == "waived" for i in items
+    )
     has_any_serious = any(i.severity == "serious" for i in items)
 
     if has_open_serious:
         state, key = STATE_BLOCKED, "blocked"
+    elif has_waived_serious:
+        state, key = STATE_WAIVED, "waived"
     elif has_any_serious:
         # 严重项都已被覆盖或修复，但修复是否真的落实需人工确认
         state, key = STATE_COND, "conditional"
@@ -327,9 +374,14 @@ def brief_sentence(v: Verdict, plan=None, cost=None) -> str:
 
     must, should, ignore = v.count("must_fix"), v.count("should_fix"), v.count("can_ignore")
     human = v.count("needs_human")
+    waived = v.count("waived")
 
     if v.state_key == "blocked":
         head = f"这块板现在不能直接下单：有 {must} 处必须改。"
+    elif v.state_key == "waived":
+        who = "、".join(v.signers())
+        head = (f"这块板可以下单，但有 {waived} 处是人工签署豁免放行的（{who}）——"
+                f"不是修好了，是有人签字承担了风险。")
     elif v.state_key == "conditional":
         res = v.count("resolved")
         head = f"这块板可以下单，但有 {res} 处要靠改版图或升工艺档才能真正解决。"

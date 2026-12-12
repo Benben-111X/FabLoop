@@ -1,0 +1,54 @@
+name: DFM
+
+# 这个工作流本身就是产品演示的一部分：
+# 体检结果进 GitHub Code Scanning，问题直接标在 PR 的 Files changed 里。
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  fabiloop:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 安装依赖
+        run: python -m pip install --quiet -r requirements.txt pytest
+
+      - name: 单元测试
+        run: python -m pytest tests/ -q
+
+      - name: DFM 体检（SARIF）
+        # 先不加 --fail-on-new，避免首次接入就红；报告仍然上传。
+        run: |
+          python tools/cli.py check cases/demo_3ph_motor \
+            --gate serious \
+            --baseline .fabiloop/base.json \
+            --format sarif --out fabiloop.sarif --quiet \
+            || echo "::warning::DFM 门槛未通过，详见 SARIF 结果"
+
+      - name: 人读版摘要
+        if: always()
+        run: |
+          python tools/cli.py check cases/demo_3ph_motor \
+            --gate serious --brief --baseline .fabiloop/base.json \
+            >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: 上传 SARIF
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        continue-on-error: true     # 私有库未开 Code Scanning 时会失败，不影响构建
+        with:
+          sarif_file: fabiloop.sarif
+          category: fabiloop
+
+      - name: 棘轮门禁（只拦新增严重项）
+        run: |
+          python tools/cli.py check cases/demo_3ph_motor \
+            --gate serious --baseline .fabiloop/base.json --fail-on-new --quiet

@@ -155,6 +155,91 @@ demo 板（5 处违规，`cases/demo_3ph_motor`）实跑结果：
 **宁可显示"我不认识这条"，也不能让用户以为板上干净。** 这一点有测试守着
 （`test_unknown_rule_is_flagged_not_dropped`）。
 
+### 1.6 老手要的不是界面，是能塞进流水线的东西
+
+硬件老手不会为了体检打开一个 GUI。他要的是不打断工作流的接口：
+
+```bash
+fabiloop check ./boards/rev3                       # 人看
+fabiloop check ./boards/rev3 --format json         # 脚本吃
+fabiloop check ./boards/rev3 --format sarif \
+  --out gl.sarif                                   # GitHub Code Scanning / GitLab
+fabiloop check ./boards/rev3 --gate serious --quiet # CI 门禁，只看退出码
+```
+
+退出码只有三个语义，不铺开：
+
+| 码 | 含义 |
+|---|---|
+| `0` | 通过（含「全部已豁免」） |
+| `1` | 未通过 `--gate` 门槛 |
+| `2` | 用法或输入错误（含豁免文件不可读） |
+
+SARIF 走标准字段，不自造格式：规则进 `tool.driver.rules`，PCB 没有源码行号所以
+坐标进 `properties`，已豁免项用**原生 `suppressions`**，指纹进 `partialFingerprints`
+（让平台能跨次扫描去重）。
+
+#### 豁免：这类功能做不好就是一个静默的后门
+
+「忽略这一条」是几乎所有 DFM 工具都会加的功能，也几乎都会做错。三种死法：
+
+| 死法 | 后果 |
+|---|---|
+| 绑「第几条」 | 板上加一个过孔，序号整体移位，**一处真实风险被一份写给别处的理由盖住，没人会发现** |
+| 只要一个勾 | 半年后问「这条为什么不改」，答案是「不知道，当时勾了」 |
+| 永不到期 | 特殊工艺、试产验证、客户指定 —— 这些理由都有保质期 |
+
+所以 FabLoop 的豁免只有三条硬规则：**绑几何指纹、必须署名、到期即失效**。
+
+```bash
+# 必须给理由、签署人；严重项还必须给到期日
+fabiloop waiver add ./boards/rev3 --id V1 \
+  --reason "试产批次客户书面指定接受该处桥宽，量测确认无连桥，量产前必改" \
+  --signer "王瑾瑞" --expires 2027-03-31
+```
+
+指纹 = `规则名 + 层 + 量化坐标`，**不含序号、不含实测值**。
+不含序号是因为序号是位置不是身份；不含实测值是因为 0.080 → 0.075 仍不合格时，
+这是同一处问题，不该变成「一条失效 + 一条新增」。
+
+**最关键的一条：豁免不改善分数。**
+
+```
+分数 衡量「板子有多干净」 -> 豁免不改变它，因为板子一毫米没动
+状态 衡量「能不能放行」   -> 豁免改变它，因为有人签了字
+```
+
+```
+结论  已签署豁免放行   65/100 C
+      必须改 0 · 建议改 4 · 已豁免 1（王瑾瑞）
+      注：豁免不改善分数 —— 板子没变，变的是有人签字承担风险。
+```
+
+刻意不写成「可投产」：**绿色徽章属于「板子干净」，不属于「有人签字」。**
+同理，被豁免的项在成本模型里走「接受风险」而不是「修复」：省下工时，
+但返单期望成本仍然留在板厂账上 —— 豁免让风险换了责任人，没让它消失。
+
+四类「匹配上了但不生效」全部单列上报，一条都不许静默：
+已过期 / 严重度升高（签的是一般项、现在成了严重项）/ 板号不符 / 板号未知
+（**「不知道是哪块板」不等于「就是这块板」**）。
+反过来，被档位自然覆盖的豁免会被标成「可以删了」，豁免簿不会只增不减。
+
+完整设计说明见 [`docs/WAIVER.md`](docs/WAIVER.md)。
+
+#### 存量项目怎么接：棘轮，不是清零
+
+老项目一上来就有几十条历史问题，要求先清完再接入等于不接入：
+
+```bash
+fabiloop check ./boards/rev3 --write-baseline .fabiloop/base.json   # 冻结存量
+fabiloop check ./boards/rev3 --baseline .fabiloop/base.json \
+  --fail-on-new                                                     # 只拦新增
+```
+
+基线按**指纹**比对，不按序号，也不看「这条被怎么处置」——
+档位选择在两次运行之间可能变化，按处置比对会让同一处违例一会儿算新增、
+一会儿算已修，基线彻底失去意义。
+
 ---
 
 ## 二、能力边界（主动划死，不做的事明确写出来）
@@ -195,12 +280,15 @@ FabLoop/
 ├── docs/
 │   ├── PLAN.md              八周计划 + 目标验收表 AC-01..AC-10
 │   ├── REPORT_SPEC.md       体检报告字段规范（十组字段）
+│   ├── WAIVER.md            豁免设计：为什么绑指纹、要署名、要到期
 │   ├── API_NOTES.md         实测到的 API 能力与坑（T01 起持续更新）
 │   └── tasks/               给 CodeBuddy 的任务卡
 ├── model/
 │   ├── power_spec.py        [已实现] 电气规格推定：载流/过孔/间距/峰值 双方法互校
 │   ├── factory_ledger.py    [已实现] 双账本成本决策：覆盖矩阵 + 帕累托 + 联合推荐
 │   ├── verdict.py           [已实现] 结论层：评分/分级/人话映射/一句话结论
+│   ├── waiver.py            [已实现] 豁免簿：几何指纹 + 署名 + 到期失效
+│   ├── pipeline.py          [已实现] 分析流水线：唯一入口 + 门槛判定（gate）
 │   ├── collect.js           在编辑器内执行的 JS：采信 DFM + 抽几何   ← 待做
 │   └── repair.js            在编辑器内执行的 JS：局部修复与写回      ← 待做
 ├── tools/
@@ -208,14 +296,18 @@ FabLoop/
 │   ├── report.py            量化对照报告（md / html / json）
 │   ├── ledger_demo.py       双账本决策 demo（含 AC-07 自检）
 │   ├── onepager.py          一页结论单（渐进披露第一层）
+│   ├── cli.py               [已实现] 命令行：check / waiver / 基线 / 门槛
+│   ├── emit.py              [已实现] 三格式输出：text / json / sarif
 │   ├── scan.py              扫描：调 DFM + 归一化 + 定位             ← 待做
 │   └── extract.py           从 .eprj3 抽参数                        ← 待做
-├── tests/                   87 项校验，全部对业界对照表核过
+├── .github/workflows/       dfm.yml：SARIF 上传 + 棘轮门禁
+├── fabiloop.cmd             Windows 启动器
+├── tests/                   141 项校验，全部对业界对照表核过
 ├── data/
 │   ├── process_tiers.json   工艺档位能力与成本参数（每项标来源与估算性质）
 │   └── rule_glossary.json   规则人话字典 15 条（人话/后果/豁免/出处/改法）
 └── cases/
-    └── demo_3ph_motor/      extract.json / intent.json / dfm_issues.json
+    └── demo_3ph_motor/      extract.json / intent.json / dfm_issues.json / waiver.json
 ```
 
 **图例**：`[已实现]` 表示已跑通并有测试覆盖；`← 待做` 表示尚未落地，不做能力宣称。
