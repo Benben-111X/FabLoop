@@ -1,0 +1,13 @@
+{
+  "_comment": "用户声明的设计意图（I 级）。这一层工具不许猜，必须人给。",
+  "bus_net": "+24V",
+  "bus_rated_v": 24,
+  "bus_device_rating_v": 300,
+  "delta_t_allowed_c": 10,
+  "ambient_c": 25,
+  "t_limit_c": 150,
+  "phases_required_continuous_a": [4.0, 4.0, 4.0],
+  "peak_required_a": 12,
+  "peak_pulse_ms": 10,
+  "target_process": "嘉立创 标准工艺 · 双层/多层 1oz"
+}

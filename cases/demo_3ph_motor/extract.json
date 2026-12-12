@@ -1,0 +1,85 @@
+{
+  "_comment": "DEMO 合成数据，用于验证报告渲染链路。真实数据由 tools/extract.py 从 .eprj3 抽取（见 docs/tasks/T05）。量级按 24V BLDC 三相驱动板取值，与真实工程同数量级。",
+  "project": {
+    "name": "DEMO_3PH_BLDC_24V",
+    "revision": "V1.0-demo",
+    "eda_version": "JLCEDA Pro 4.1.100"
+  },
+  "bus_net": "+24V",
+  "clearance": {
+    "min_mm": 0.25,
+    "class": "B1",
+    "_note": "+24V 与异网络之间的最小铜间距，由几何量测得到"
+  },
+  "stackup": {
+    "unit": "mm",
+    "totalThickness": 1.6,
+    "layers": [
+      {"zIndex": 1, "layerName": "Top",    "kind": "copper",     "thickness": 0.0696, "material": "Cu"},
+      {"zIndex": 2, "layerName": "PP1",    "kind": "dielectric", "thickness": 0.2,    "material": "FR-4", "permittivity": 4.3, "lossTangent": 0.02},
+      {"zIndex": 3, "layerName": "Inner1", "kind": "copper",     "thickness": 0.0348, "material": "Cu"},
+      {"zIndex": 4, "layerName": "Core",   "kind": "dielectric", "thickness": 0.99,   "material": "FR-4", "permittivity": 4.5, "lossTangent": 0.02},
+      {"zIndex": 5, "layerName": "Inner2", "kind": "copper",     "thickness": 0.0348, "material": "Cu"},
+      {"zIndex": 6, "layerName": "PP2",    "kind": "dielectric", "thickness": 0.2,    "material": "FR-4", "permittivity": 4.3, "lossTangent": 0.02},
+      {"zIndex": 7, "layerName": "Bottom", "kind": "copper",     "thickness": 0.0696, "material": "Cu"}
+    ]
+  },
+  "nets": [
+    {"name": "+24V",  "pins": 18, "min_width_mm": 2.5, "vias": 12, "via_drill_mm": 0.3, "device_limit_a": 20},
+    {"name": "+5V",   "pins": 24, "min_width_mm": 0.8, "vias": 4,  "via_drill_mm": 0.3},
+    {"name": "3V3",   "pins": 41, "min_width_mm": 0.4, "vias": 3,  "via_drill_mm": 0.3},
+    {"name": "GND",   "pins": 96, "min_width_mm": 0.5, "vias": 38, "via_drill_mm": 0.3, "is_plane": true},
+    {"name": "VM",    "pins": 6,  "min_width_mm": 2.5, "vias": 9,  "via_drill_mm": 0.3},
+    {"name": "PH_U",  "pins": 5,  "min_width_mm": 2.5, "vias": 8,  "via_drill_mm": 0.3},
+    {"name": "PH_V",  "pins": 5,  "min_width_mm": 2.5, "vias": 8,  "via_drill_mm": 0.3},
+    {"name": "PH_W",  "pins": 5,  "min_width_mm": 2.5, "vias": 8,  "via_drill_mm": 0.3}
+  ],
+  "phases": [
+    {"name": "U 相", "switch": "Q1/Q2", "inductor": "L1", "shunt": "R1 (5mΩ)",
+     "min_width_mm": 2.5, "vias": 8, "via_drill_mm": 0.3,
+     "mosfet_limit_a": 15, "inductor_sat_a": 12, "mosfet_peak_a": 45},
+    {"name": "V 相", "switch": "Q3/Q4", "inductor": "L2", "shunt": "R2 (5mΩ)",
+     "min_width_mm": 2.5, "vias": 8, "via_drill_mm": 0.3,
+     "mosfet_limit_a": 15, "inductor_sat_a": 12, "mosfet_peak_a": 45},
+    {"name": "W 相", "switch": "Q5/Q6", "inductor": "L3", "shunt": "R3 (5mΩ)",
+     "min_width_mm": 2.5, "vias": 8, "via_drill_mm": 0.3,
+     "mosfet_limit_a": 15, "inductor_sat_a": 12, "mosfet_peak_a": 45}
+  ],
+  "thermal": {
+    "thermal_vias": 12,
+    "via_drill_mm": 0.3,
+    "pad_area_mm2": 96
+  },
+  "mech": {
+    "board_w": 60,
+    "board_h": 40,
+    "holes": [
+      {"ref": "M1", "x": 3.5, "y": 3.5, "drill": 3.2, "plated": false, "net": ""},
+      {"ref": "M2", "x": 56.5, "y": 3.5, "drill": 3.2, "plated": false, "net": ""},
+      {"ref": "M3", "x": 3.5, "y": 36.5, "drill": 3.2, "plated": false, "net": ""},
+      {"ref": "M4", "x": 56.5, "y": 36.5, "drill": 3.2, "plated": true, "net": "GND"}
+    ],
+    "connectors": [
+      {"ref": "J1", "type": "电源输入 2P", "pins": 2, "pitch": 5.08, "overhang": false},
+      {"ref": "J2", "type": "电机输出 3P", "pins": 3, "pitch": 3.81, "overhang": false},
+      {"ref": "J3", "type": "霍尔信号 5P", "pins": 5, "pitch": 2.54, "overhang": false}
+    ]
+  },
+  "dfm": {
+    "available": true,
+    "issues": [
+      {"ruleName": "阻焊桥宽度", "position": "(24.31, 18.07)", "layerIds": "[1,7]", "obj1": "PAD_1024", "obj2": "PAD_1025", "globalIndex": 12},
+      {"ruleName": "焊盘间距", "position": "(41.05, 9.88)", "layerIds": "[1]", "obj1": "PAD_2201", "obj2": "PAD_2202", "globalIndex": 47},
+      {"ruleName": "丝印压焊盘", "position": "(12.70, 30.02)", "layerIds": "[3]", "obj1": "TXT_88", "obj2": "PAD_512", "globalIndex": 103},
+      {"ruleName": "板边距不足", "position": "(58.92, 22.15)", "layerIds": "[1]", "obj1": "LINE_3391", "obj2": "OUTLINE", "globalIndex": 158}
+    ]
+  },
+  "cost": {
+    "options": [
+      {"name": "A 全改版图", "cost": 0, "hours": 8, "note": "4 处全改，挪线与丝印调整，工时按 2h/处"},
+      {"name": "B 全升档", "cost": 60, "hours": 0, "note": "整板升到 0.075mm 档，一次性加价"},
+      {"name": "C 混合（推荐）", "cost": 28, "hours": 4, "note": "3 处改版图 + 1 处升档覆盖，集合覆盖最优"}
+    ],
+    "recommend": "C 混合 —— 比 A 省 4 小时工时，比 B 省 ¥32。因为 3 处可局部修复，仅 1 处必须靠档位覆盖。"
+  }
+}
