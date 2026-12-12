@@ -340,11 +340,13 @@ FabLoop/
 │   ├── e6_export_gerber.js  导出当前板 Gerber 并以 base64 带回（独立脚本无写盘权限）
 │   ├── export_gerber.py     批量导出每块板的 Gerber zip + manifest（含三重自检）
 │   ├── bench.py             [已实现] 打板实测对照 CLI：plan / check / pair
+│   ├── verify_gerber.py     [已实现] Gerber 文件级反算：孔径/钻孔实读 + 单一变量比对
+│   │                        （来源标注 [文件]，不是实测，不能填进实测列）
 │   ├── ab_cost.py           A/B 两条路线的成本对照（调用 factory_ledger，不手写数字）
 │   └── scan.py              扫描：调 DFM + 归一化 + 定位             ← 待做
 ├── .github/workflows/       dfm.yml：SARIF 上传 + 棘轮门禁
 ├── fabiloop.cmd             Windows 启动器
-├── tests/                   321 项校验，全部对业界对照表核过
+├── tests/                   328 项校验，全部对业界对照表核过
 ├── data/
 │   ├── process_tiers.json   工艺档位能力与成本参数（每项标来源与估算性质）
 │   └── rule_glossary.json   规则人话字典 15 条（人话/后果/豁免/出处/改法）
@@ -392,7 +394,7 @@ git clone <repo> && cd FabLoop
 python -m pip install -r requirements.txt pytest
 
 python tools/check_env.py          # 环境自检：Python / EDA / CLI 端点 / 案例目录
-python -m pytest tests/ -q         # 321 项，约 18 秒
+python -m pytest tests/ -q         # 328 项，约 24 秒
 ```
 
 **只要判定结果，不碰 EDA**——`cases/` 里已存好抽取载荷，纯离线可跑：
@@ -416,6 +418,10 @@ python tools/cli.py check cases/demo_3ph_motor --gate serious \
 python tools/bench.py plan  --case cases/ab_asis    # 量什么、用什么量、量具够不够格（TUR）
 python tools/bench.py check --case cases/ab_asis    # 没填实测值时输出「未测」，不冒充通过
 python tools/bench.py pair  --a cases/ab_asis --b cases/ab_fixed   # A/B 逐字段比对，证明单一变量
+
+# 板子还下单之前就能做的一步：读导出的 Gerber，看设计值是否真的进了文件
+python tools/verify_gerber.py --a out/order/FabLoop_AB_ASIS_gerber.zip \
+  --b out/order/FabLoop_AB_FIXED_gerber.zip --case cases/ab_asis
 ```
 
 产物默认写 `out/bench/<case>/`，不污染 `cases/`。
