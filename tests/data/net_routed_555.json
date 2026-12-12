@@ -1,0 +1,249 @@
+{
+  "ok": true,
+  "steps": [
+    {
+      "k": "pcbCount",
+      "v": 1
+    },
+    {
+      "k": "readyState",
+      "v": "notLoaded"
+    },
+    {
+      "k": "layerCount",
+      "v": 9
+    }
+  ],
+  "warnings": [],
+  "project": {
+    "uuid": "b870d8c4b0bb61af143971e27c8cb116458aa6b85fc1509d7daa165d9b13f9c5",
+    "name": "FLE_555_ROUTED",
+    "itemType": "Project"
+  },
+  "pcbs": [
+    {
+      "boardName": "Schematic1",
+      "pcbUuid": "007934045aefb363",
+      "pcbName": "PCB1"
+    }
+  ],
+  "board": {
+    "boardName": "Schematic1",
+    "pcbUuid": "007934045aefb363",
+    "pcbName": "PCB1"
+  },
+  "stackup": {
+    "unit": "mil",
+    "totalThickness": 62.994,
+    "layers": [
+      {
+        "layerId": 3,
+        "layerName": "Top Silkscreen Layer",
+        "layerType": "TOP_SILK",
+        "kind": "other",
+        "material": null,
+        "thickness": 0,
+        "permittivity": 0,
+        "lossTangent": 0,
+        "isKeepIsland": true,
+        "zIndex": 1
+      },
+      {
+        "layerId": 7,
+        "layerName": "Top Paste Mask Layer",
+        "layerType": "TOP_PASTE_MASK",
+        "kind": "other",
+        "material": null,
+        "thickness": 0,
+        "permittivity": 0,
+        "lossTangent": 0,
+        "isKeepIsland": true,
+        "zIndex": 2
+      },
+      {
+        "layerId": 5,
+        "layerName": "Top Solder Mask Layer",
+        "layerType": "TOP_SOLDER_MASK",
+        "kind": "other",
+        "material": "",
+        "thickness": 0.394,
+        "permittivity": 3.3,
+        "lossTangent": 0.02,
+        "isKeepIsland": true,
+        "zIndex": 3
+      },
+      {
+        "layerId": 1,
+        "layerName": "Top Layer",
+        "layerType": "TOP",
+        "kind": "copper",
+        "material": null,
+        "thickness": 1.379,
+        "permittivity": 0,
+        "lossTangent": 0,
+        "isKeepIsland": true,
+        "zIndex": 1000
+      },
+      {
+        "layerId": 361,
+        "layerName": "Dielectric1",
+        "layerType": "SUBSTRATE",
+        "kind": "dielectric",
+        "material": "FR4",
+        "thickness": 59.449,
+        "permittivity": 4.5,
+        "lossTangent": 0,
+        "isKeepIsland": true,
+        "zIndex": 1001
+      },
+      {
+        "layerId": 2,
+        "layerName": "Bottom Layer",
+        "layerType": "BOTTOM",
+        "kind": "copper",
+        "material": null,
+        "thickness": 1.3779999999999997,
+        "permittivity": 0,
+        "lossTangent": 0,
+        "isKeepIsland": true,
+        "zIndex": 9000
+      },
+      {
+        "layerId": 6,
+        "layerName": "Bottom Solder Mask Layer",
+        "layerType": "BOT_SOLDER_MASK",
+        "kind": "other",
+        "material": "",
+        "thickness": 0.394,
+        "permittivity": 3.3,
+        "lossTangent": 0.02,
+        "isKeepIsland": true,
+        "zIndex": 10000
+      },
+      {
+        "layerId": 8,
+        "layerName": "Bottom Paste Mask Layer",
+        "layerType": "BOT_PASTE_MASK",
+        "kind": "other",
+        "material": null,
+        "thickness": 0,
+        "permittivity": 0,
+        "lossTangent": 0,
+        "isKeepIsland": true,
+        "zIndex": 10001
+      },
+      {
+        "layerId": 4,
+        "layerName": "Bottom Silkscreen Layer",
+        "layerType": "BOT_SILK",
+        "kind": "other",
+        "material": null,
+        "thickness": 0,
+        "permittivity": 0,
+        "lossTangent": 0,
+        "isKeepIsland": true,
+        "zIndex": 10002
+      }
+    ]
+  },
+  "net_counts": {
+    "lines": 67,
+    "vias": 3,
+    "pads": 30,
+    "nets_in_list": 8
+  },
+  "nets": [
+    {
+      "name": "LED_A",
+      "pins": 2,
+      "lines": 2,
+      "vias": 0,
+      "pours": 0,
+      "min_width": 9.999974600013715,
+      "drills": []
+    },
+    {
+      "name": "GND",
+      "pins": 6,
+      "lines": 17,
+      "vias": 0,
+      "pours": 0,
+      "min_width": 9.999974600013715,
+      "drills": []
+    },
+    {
+      "name": "CONT",
+      "pins": 3,
+      "lines": 8,
+      "vias": 0,
+      "pours": 0,
+      "min_width": 9.999974600013715,
+      "drills": []
+    },
+    {
+      "name": "TIMING",
+      "pins": 4,
+      "lines": 8,
+      "vias": 0,
+      "pours": 0,
+      "min_width": 9.999974600013715,
+      "drills": []
+    },
+    {
+      "name": "VCC",
+      "pins": 5,
+      "lines": 15,
+      "vias": 1,
+      "pours": 0,
+      "min_width": 9.999974600013715,
+      "drills": [
+        12
+      ]
+    },
+    {
+      "name": "DISCH",
+      "pins": 3,
+      "lines": 8,
+      "vias": 2,
+      "pours": 0,
+      "min_width": 9.999974600013715,
+      "drills": [
+        12,
+        12
+      ]
+    },
+    {
+      "name": "VBAT",
+      "pins": 2,
+      "lines": 2,
+      "vias": 0,
+      "pours": 0,
+      "min_width": 9.999974600013715,
+      "drills": []
+    },
+    {
+      "name": "OUT",
+      "pins": 3,
+      "lines": 7,
+      "vias": 0,
+      "pours": 0,
+      "min_width": 9.999974600013715,
+      "drills": []
+    },
+    {
+      "name": "",
+      "pins": 2,
+      "lines": 0,
+      "vias": 0,
+      "pours": 0,
+      "min_width": null,
+      "drills": []
+    }
+  ],
+  "verify": {
+    "method": "getAllPrimitivesByNet",
+    "nets": 8,
+    "ok": true,
+    "mismatch": []
+  }
+}

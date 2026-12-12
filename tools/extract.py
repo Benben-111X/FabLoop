@@ -210,8 +210,11 @@ def normalize_nets(raw_nets: list | None, ctx: units.UnitContext
     for rec in (raw_nets or []):
         name = _text(rec.get("name"))
         if not name:
-            # 板框线、丝印文字、定位孔的光标线都挂在这里
-            unnamed += rec.get("lines", 0) + rec.get("vias", 0) + rec.get("pads", 0)
+            # 板框线、丝印文字、没挂网络的焊盘（实测 555 板上就有 2 个）都落在这里。
+            # 注意字段名：JS 侧把焊盘数叫 pins（和网表的引脚数同一个字段），
+            # 早期这里读的是 pads，于是未命名焊盘被静默漏计，恒为 0。
+            unnamed += (int(rec.get("lines") or 0) + int(rec.get("vias") or 0)
+                        + int(rec.get("pins") or rec.get("pads") or 0))
             continue
 
         lines = int(rec.get("lines") or 0)
@@ -311,6 +314,17 @@ def assemble(payload: dict) -> dict:
     warnings += w2
     missing += m2
 
+    # 双路径互校结果：不一致说明分组逻辑有问题，必须显式喊出来，
+    # 不能让它躺在 JSON 里等人自己发现。
+    verify = payload.get("verify") or {}
+    if verify.get("ok") is False:
+        bad = verify.get("mismatch") or []
+        warnings.append(
+            f"两条抽取路径结果不一致（{len(bad)} 处，例："
+            + "；".join(f"{x.get('net')}.{x.get('field')} {x.get('all')} vs {x.get('byNet')}"
+                        for x in bad[:3])
+            + "）—— 本次数字不可信，先修分组逻辑。")
+
     for stage, desc in PENDING_STAGES.items():
         missing.append({"path": stage, "reason": f"未实现：{desc}"})
 
@@ -329,6 +343,7 @@ def assemble(payload: dict) -> dict:
         "stackup": stackup,
         "nets": nets,
         "_net_counts": net_counts,
+        "_verify": verify or None,
         "board": payload.get("board") or None,
         "_missing": missing,
     }

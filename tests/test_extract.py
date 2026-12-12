@@ -313,6 +313,21 @@ def test_unnamed_primitives_not_counted_as_net():
     assert doc["_net_counts"]["unnamed_primitives"] == 7
 
 
+def test_unnamed_pads_are_counted():
+    """
+    没挂网络的焊盘也要计入 unnamed_primitives。
+    真实 555 板上就有 2 个这样的焊盘；早期这里读错了字段名（pads vs pins），
+    结果恒为 0 —— 30 个焊盘里有 2 个凭空消失，而汇总数字看起来完全正常。
+    """
+    raw = json.loads(NET_FIXTURE.read_text(encoding="utf-8"))
+    raw["nets"].append({"name": "", "pins": 2, "lines": 0, "vias": 0, "pours": 0,
+                        "min_width": None, "drills": []})
+    doc = extract.assemble(raw)
+    assert doc["_net_counts"]["unnamed_primitives"] == 2
+    total_pads = sum(n["pins"] for n in doc["nets"]) + 2
+    assert total_pads == doc["_net_counts"]["pins"] + doc["_net_counts"]["unnamed_primitives"]
+
+
 def test_traces_without_width_is_a_real_gap():
     """有走线却读不到线宽 = 抽取失败，必须记账，不能静默当作没有走线。"""
     raw = json.loads(NET_FIXTURE.read_text(encoding="utf-8"))
@@ -346,6 +361,71 @@ def test_invoke_wrapper_is_unwrapped(tmp_path):
     got = extract.read_payload(wrapped)
     assert got["project"]["name"] == "TMP_2NET_KNOWN"
     assert len(got["nets"]) == 2
+
+
+# ---------------------------------------------------------------- 真实布线板
+
+ROUTED_FIXTURE = ROOT / "tests" / "data" / "net_routed_555.json"
+
+
+def test_real_routed_board_555():
+    """
+    真实板：555_Breathing_LiPo 的副本，用平台官方 autoRouting() 布线（8/8 布通，
+    67 条走线、3 个过孔），全程未改动原工程。
+
+    这块板的分量在于：线宽与孔径不是我画的，是平台自动布的；
+    抽取结果 0.254mm / 0.3048mm 与平台设计规则（10mil / 12mil）吻合。
+    """
+    doc = extract.assemble(json.loads(ROUTED_FIXTURE.read_text(encoding="utf-8")))
+
+    assert len(doc["nets"]) == 8
+    assert doc["_net_counts"]["pins"] == 28
+    assert doc["_net_counts"]["vias"] == 3
+    # 30 个焊盘 = 28 个挂了网络 + 2 个没挂网络的（必须都算进来，不能凭空消失）
+    assert doc["_net_counts"]["pins"] + doc["_net_counts"]["unnamed_primitives"] == 30
+
+    for n in doc["nets"]:
+        assert n["_lines"] > 0, f"{n['name']} 应该已布线"
+        assert n["min_width_mm"] == pytest.approx(0.254, abs=1e-4), n["name"]
+    # 只有 VCC / DISCH 有换层过孔
+    with_via = {n["name"] for n in doc["nets"] if n["vias"]}
+    assert with_via == {"VCC", "DISCH"}
+    for n in doc["nets"]:
+        if n["vias"]:
+            assert n["via_drill_mm"] == pytest.approx(0.3048, abs=1e-4)
+
+
+def test_real_routed_board_crosscheck_passes():
+    """
+    双路径互校：getAll 分组 vs 逐网络 getAllPrimitivesByNet，两条路必须一致。
+    真实板上的实测差异是 2.5e-5 mil（平台按 mm 存、按 mil 报的浮点噪声），
+    容差设 1e-6 会把 8 个网络全判成错 —— 那次误报是这套互校最有价值的一次运行。
+    """
+    doc = extract.assemble(json.loads(ROUTED_FIXTURE.read_text(encoding="utf-8")))
+    assert doc["_verify"]["ok"] is True
+    assert doc["_verify"]["nets"] == 8
+    assert not any("两条抽取路径" in w for w in doc["units"]["warnings"])
+
+
+def test_crosscheck_mismatch_is_loud():
+    """互校一旦真的不一致，必须进 warnings —— 数字不可信要比数字好看重要。"""
+    raw = json.loads(ROUTED_FIXTURE.read_text(encoding="utf-8"))
+    raw["verify"] = {"method": "getAllPrimitivesByNet", "nets": 8, "ok": False,
+                     "mismatch": [{"net": "VCC", "field": "min_width", "all": 10, "byNet": 6}]}
+    doc = extract.assemble(raw)
+    joined = " ".join(doc["units"]["warnings"])
+    assert "两条抽取路径结果不一致" in joined
+    assert "VCC.min_width" in joined
+    assert "不可信" in joined
+
+
+def test_crosscheck_skipped_on_big_board():
+    """网络太多时跳过互校，但要说清是跳过而不是通过 —— 二者含义完全不同。"""
+    raw = json.loads(ROUTED_FIXTURE.read_text(encoding="utf-8"))
+    raw["verify"] = {"skipped": True, "reason": "网络数 212 超出互校上限 50"}
+    doc = extract.assemble(raw)
+    assert doc["_verify"]["skipped"] is True
+    assert not any("两条抽取路径" in w for w in doc["units"]["warnings"])
 
 
 # ---------------------------------------------------------------- 命令行

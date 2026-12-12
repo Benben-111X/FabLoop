@@ -167,6 +167,53 @@ try {
     drills: agg[name].drills,                // 全部孔径，Python 取最小与去重
   }));
 
+  // ---- 双路径互校 ----
+  // 上面走的是「每类图元 getAll() 一次 + 本地按网分组」。
+  // 这里换一条完全不同的路：逐网络 getAllPrimitivesByNet()，且它返回的不是类实例
+  // 而是纯数据对象（pcbItemPrimitiveType: 'Track' 带 width 字段），连 getState_ 都不用。
+  // 两条路分组方式不同，结果必须一致 —— 不一致就说明其中一条的分组错了。
+  // 这会多 N 次调用（N=网络数），所以只在小板上做。
+  const VERIFY_MAX_NETS = 50;
+  if (names.length && names.length <= VERIFY_MAX_NETS) {
+    const mismatch = [];
+    let checked = 0;
+    for (const n of names) {
+      const prims = list(await eda.pcb_Net.getAllPrimitivesByNet(n));
+      let minW = null, vias = 0, pads = 0;
+      for (const p of prims) {
+        if (!p) continue;
+        const kind = p.pcbItemPrimitiveType;
+        if (kind === 'Track' && p.width != null) {
+          if (minW == null || p.width < minW) minW = p.width;
+        } else if (kind === 'Via') {
+          vias += 1;
+        } else if (kind === 'Pad') {
+          pads += 1;
+        }
+      }
+      const mine = agg[n] || { pads: 0, vias: 0, min_width: null };
+      checked += 1;
+      if (pads !== mine.pads) {
+        mismatch.push({ net: n, field: 'pins', all: mine.pads, byNet: pads });
+      }
+      if (vias !== mine.vias) {
+        mismatch.push({ net: n, field: 'vias', all: mine.vias, byNet: vias });
+      }
+      const a = mine.min_width, b = minW;
+      // 容差不能是 1e-6：平台内部按 mm 存、按 mil 报，10mil 读出来是
+      // 9.9999746（差 2.5e-5 mil），纯浮点噪声。用相对容差 1e-4，
+      // 真出错时差的是「几条线宽」，不会漏。
+      const tol = Math.max(1e-6, Math.abs(a || 0) * 1e-4, Math.abs(b || 0) * 1e-4);
+      const close = (a == null && b == null) || (a != null && b != null && Math.abs(a - b) <= tol);
+      if (!close) {
+        mismatch.push({ net: n, field: 'min_width', all: a, byNet: b });
+      }
+    }
+    out.verify = { method: 'getAllPrimitivesByNet', nets: checked, ok: mismatch.length === 0, mismatch };
+  } else {
+    out.verify = { skipped: true, reason: '网络数 ' + names.length + ' 超出互校上限 ' + VERIFY_MAX_NETS };
+  }
+
   // 全部读完才算成功：中途抛错时 ok 必须仍是 false，
   // 否则下游会拿一份「前半段有值、后半段全空」的数据当真。
   out.ok = true;
