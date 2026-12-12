@@ -146,10 +146,12 @@ def test_empty_stackup_recorded_not_skipped():
 # ---------------------------------------------------------------- 诚实记账
 
 def test_unimplemented_stages_are_listed():
-    """E2~E5 没做，必须写明，否则报告层会把「没抽」当成「没有」。"""
+    """E4/E5 没做、载荷里也没有器件，必须写明，否则报告层会把「没抽」当成「没有」。"""
     doc = extract.assemble(make_payload())
     paths = {m["path"] for m in doc["_missing"]}
-    assert {"nets", "phases", "mech", "dfm"} <= paths
+    assert {"mech", "dfm"} <= paths
+    assert "components" in paths          # E3 已实现，但这份载荷不含器件段
+    assert doc["phases"] == []            # 没器件就不该凭空出相
     assert "stackup" not in paths
 
 

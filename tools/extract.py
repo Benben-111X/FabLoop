@@ -9,8 +9,8 @@ T05 抽取层 · .eprj3 -> extract.json（**只读**）
 为什么这么切：换算和校验必须能单测，而单测跑不起编辑器。
 所以 JS 那一半刻意不含任何判定 —— 它连 `st.unit` 都不解释，原样带回来。
 
-当前完成 **E1 叠层**。E2~E5 尚未实现，`_missing` 会诚实列出没做的部分，
-不填假值。
+当前完成 **E1 叠层 / E2 网络与几何 / E3 器件与相**。E4~E5 尚未实现，
+`_missing` 会诚实列出没做的部分，不填假值。
 
 用法：
     # 离线：喂一份已保存的原始载荷（测试与复核用，不需要编辑器）
@@ -36,7 +36,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from model import units  # noqa: E402
+from model import classify, units  # noqa: E402
 
 PAYLOAD = ROOT / "tools" / "extract.js"
 
@@ -45,7 +45,6 @@ THICKNESS_TOL = 0.01
 
 # 尚未实现的抽取阶段。列在这里而不是假装有值 —— AC-T05-6 要求缺数据不编。
 PENDING_STAGES = {
-    "phases": "E3 相识别（电感-MOSFET-采样电阻聚类）",
     "mech": "E4 结构与固定接口（板框 / 安装孔 / 连接器）",
     "dfm": "E5 DFM（采信官方 checkDfm）",
 }
@@ -281,6 +280,68 @@ def read_payload(path: str | Path) -> dict:
     return data
 
 
+def normalize_components(raw: object) -> tuple[list[classify.Component], list[str], list[dict]]:
+    """把 JS 拍平的器件数组转成 classify.Component。
+
+    这里只做两件事：字段缺省归一（None/空串统一成 ""）、焊盘网络去空白。
+    **不做任何分类判断** —— 那是 model/classify.py 的职责，且必须能脱离编辑器单测。
+    """
+    warnings: list[str] = []
+    missing: list[dict] = []
+    comps: list[classify.Component] = []
+    if not isinstance(raw, list) or not raw:
+        return comps, warnings, missing
+
+    no_des: list[str] = []
+    for idx, item in enumerate(raw):
+        if not isinstance(item, dict):
+            continue
+        des = (item.get("designator") or "").strip()
+        if not des:
+            # 位号为空无法在报告里指名，但仍要保留在 judgements 里，
+            # 否则「有一颗管子没位号」这件事会彻底消失
+            no_des.append(f"#{idx}")
+            des = f"(无位号{idx})"
+        pads = [
+            classify.Pad(number=str(p.get("n") or ""), net=(p.get("net") or "").strip())
+            for p in (item.get("pads") or []) if isinstance(p, dict)
+        ]
+        comps.append(classify.Component(
+            designator=des,
+            footprint=(item.get("footprint") or "").strip(),
+            name=(item.get("name") or "").strip(),
+            supplier_id=(item.get("supplierId") or "").strip(),
+            props={k: v for k, v in (item.get("props") or {}).items() if v not in (None, "")},
+            pads=pads,
+        ))
+
+    if no_des:
+        warnings.append(f"有 {len(no_des)} 颗器件没有位号（{', '.join(no_des[:5])}），"
+                        f"报告里只能按序号指代")
+    return comps, warnings, missing
+
+
+def _phase_to_doc(p: classify.Phase) -> dict:
+    """classify.Phase -> extract.json 的 phases[] 条目（report.py 认的键名）。"""
+    return {
+        "name": p.name,
+        "name_source": p.name_source,
+        "switch": p.switch,
+        "inductor": p.inductor,
+        "shunt": p.shunt,
+        "min_width_mm": _r(p.min_width_mm),
+        "vias": p.vias,
+        "via_drill_mm": _r(p.via_drill_mm),
+        "mosfet_limit_a": p.mosfet_limit_a,
+        "inductor_sat_a": p.inductor_sat_a,
+        "mosfet_peak_a": None,        # 峰值电流需要器件脉冲能力，平台不给，留空不编
+        "switching_net": p.switching_net,
+        "bus_net": p.bus_net,
+        "confidence": p.confidence,
+        "evidence": p.evidence,
+    }
+
+
 def assemble(payload: dict) -> dict:
     """
     把 JS 探针的原始载荷组装成 extract.json。
@@ -314,6 +375,19 @@ def assemble(payload: dict) -> dict:
     warnings += w2
     missing += m2
 
+    # ---- E3 器件与相 ----
+    components, w3, m3 = normalize_components(payload.get("components"))
+    warnings += w3
+    missing += m3
+
+    net_index = {n["name"]: n for n in nets}
+    phase_result = classify.build_phases(components, net_index)
+    warnings += phase_result.problems
+    phases = [_phase_to_doc(p) for p in phase_result.phases]
+    if not components:
+        missing.append({"path": "components",
+                        "reason": "探针未返回器件（E3 之前抽取的载荷不含该段）"})
+
     # 双路径互校结果：不一致说明分组逻辑有问题，必须显式喊出来，
     # 不能让它躺在 JSON 里等人自己发现。
     verify = payload.get("verify") or {}
@@ -331,7 +405,7 @@ def assemble(payload: dict) -> dict:
     all_warnings = list(dict.fromkeys(ctx.warnings + warnings))  # 去重保序
     return {
         "_extracted_by": "tools/extract.py",
-        "_stage": "E1 叠层 + E2 网络与几何",
+        "_stage": "E1 叠层 + E2 网络与几何 + E3 器件与相",
         "units": {
             "primitive": ctx.primitive_unit,
             "stackup": ctx.stackup_unit,
@@ -342,6 +416,17 @@ def assemble(payload: dict) -> dict:
         "project": project,
         "stackup": stackup,
         "nets": nets,
+        "phases": phases,
+        "_phase_evidence": {
+            "judgements": [
+                {"designator": j.designator, "kind": j.kind, "confidence": j.confidence,
+                 "evidence": j.evidence, "conflicts": j.conflicts}
+                for j in phase_result.judgements
+            ],
+            "notes": phase_result.notes,
+            "problems": phase_result.problems,
+            "_note": "相识别是推定不是断言：每条相都带 switching_net/evidence，可逐条查",
+        },
         "_net_counts": net_counts,
         "_verify": verify or None,
         "board": payload.get("board") or None,

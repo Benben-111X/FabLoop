@@ -301,6 +301,8 @@ FabLoop/
 │   ├── REPORT_SPEC.md       体检报告字段规范（十组字段）
 │   ├── WAIVER.md            豁免设计：为什么绑指纹、要署名、要到期
 │   ├── API_NOTES.md         实测到的 API 能力与坑（T01 起持续更新）
+│   ├── NOTES_units.md       R0 单位体系的三条证据与边界
+│   ├── NOTES_platform.md    ⚠️ 平台陷阱清单（含「复制工程会写回原件」）
 │   └── tasks/               给 CodeBuddy 的任务卡
 ├── model/
 │   ├── power_spec.py        [已实现] 电气规格推定：载流/过孔/间距/峰值 双方法互校
@@ -309,6 +311,7 @@ FabLoop/
 │   ├── waiver.py            [已实现] 豁免簿：几何指纹 + 署名 + 到期失效
 │   ├── pipeline.py          [已实现] 分析流水线：唯一入口 + 门槛判定（gate）
 │   ├── units.py             [已实现] 单位体系：mil↔mm 唯一换算口 + 量级自检
+│   ├── classify.py          [已实现] 器件分类与三相聚类：多证据投票 + 置信度
 │   ├── collect.js           在编辑器内执行的 JS：采信 DFM + 抽几何   ← 待做
 │   └── repair.js            在编辑器内执行的 JS：局部修复与写回      ← 待做
 ├── tools/
@@ -319,17 +322,19 @@ FabLoop/
 │   ├── cli.py               [已实现] 命令行：check / waiver / 基线 / 门槛
 │   ├── emit.py              [已实现] 三格式输出：text / json / sarif
 │   ├── probe_units.js       R0 单位探针（只在临时工程里跑，建板→写读→删板）
-│   ├── extract.js           [已实现] E1 叠层 + E2 网络探针（编辑器进程内，只读）
-│   ├── extract.py           [已实现] E1+E2 抽取：换算 + 自洽校验 + 缺数据记账
+│   ├── extract.js           [已实现] E1 叠层 + E2 网络 + E3 器件探针（只读）
+│   ├── extract.py           [已实现] E1~E3 抽取：换算 + 自洽校验 + 缺数据记账
+│   ├── build_3ph_board.js   三相真值板生成器（临时工程，已知尺寸，验证相识别）
 │   └── scan.py              扫描：调 DFM + 归一化 + 定位             ← 待做
 ├── .github/workflows/       dfm.yml：SARIF 上传 + 棘轮门禁
 ├── fabiloop.cmd             Windows 启动器
-├── tests/                   202 项校验，全部对业界对照表核过
+├── tests/                   252 项校验，全部对业界对照表核过
 ├── data/
 │   ├── process_tiers.json   工艺档位能力与成本参数（每项标来源与估算性质）
 │   └── rule_glossary.json   规则人话字典 15 条（人话/后果/豁免/出处/改法）
 └── cases/
-    └── demo_3ph_motor/      extract.json / intent.json / dfm_issues.json / waiver.json
+    ├── demo_3ph_motor/      extract.json / intent.json / dfm_issues.json / waiver.json
+    └── demo_3ph_board/      自建三相真值板抽出的 extract.json + intent.json
 ```
 
 **图例**：`[已实现]` 表示已跑通并有测试覆盖；`← 待做` 表示尚未落地，不做能力宣称。

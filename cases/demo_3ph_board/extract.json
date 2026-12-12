@@ -1,0 +1,606 @@
+{
+  "_extracted_by": "tools/extract.py",
+  "_stage": "E1 叠层 + E2 网络与几何",
+  "units": {
+    "primitive": "mil",
+    "stackup": "mil",
+    "warnings": [
+      "工程内有 2 块 PCB，本次只抽第一块：Board1",
+      "介质层 Dielectric1 的 lossTangent 报 0，实际 FR-4 约 0.02 —— 多半是工艺单未配。本报告的载流与热阻计算不依赖它，但要做阻抗或损耗分析前必须先补。",
+      "L4 在 VBUS_IN 上找到 1 个 MOSFET（Q7），但不构成半桥（高端 Q7、低端 无、回流侧无采样电阻），不算一相"
+    ],
+    "_note": "R0 实测：PCB 图元与叠层内部单位均为 mil，见 docs/NOTES_units.md；本文件里所有 *_mm 字段已换算完毕，可直接用于计算"
+  },
+  "project": {
+    "name": "FLE3_1797064575948",
+    "revision": null,
+    "eda_version": null
+  },
+  "stackup": {
+    "unit": "mm",
+    "totalThickness": 1.60003,
+    "layers": [
+      {
+        "zIndex": 1,
+        "layerName": "Top Silkscreen Layer",
+        "kind": "other",
+        "thickness": 0.0,
+        "material": null
+      },
+      {
+        "zIndex": 2,
+        "layerName": "Top Paste Mask Layer",
+        "kind": "other",
+        "thickness": 0.0,
+        "material": null
+      },
+      {
+        "zIndex": 3,
+        "layerName": "Top Solder Mask Layer",
+        "kind": "other",
+        "thickness": 0.01,
+        "material": null,
+        "permittivity": 3.3,
+        "lossTangent": 0.02
+      },
+      {
+        "zIndex": 1000,
+        "layerName": "Top Layer",
+        "kind": "copper",
+        "thickness": 0.03503,
+        "material": null
+      },
+      {
+        "zIndex": 1001,
+        "layerName": "Dielectric1",
+        "kind": "dielectric",
+        "thickness": 1.51,
+        "material": "FR4",
+        "permittivity": 4.5,
+        "lossTangent": 0
+      },
+      {
+        "zIndex": 9000,
+        "layerName": "Bottom Layer",
+        "kind": "copper",
+        "thickness": 0.035,
+        "material": null
+      },
+      {
+        "zIndex": 10000,
+        "layerName": "Bottom Solder Mask Layer",
+        "kind": "other",
+        "thickness": 0.01,
+        "material": null,
+        "permittivity": 3.3,
+        "lossTangent": 0.02
+      },
+      {
+        "zIndex": 10001,
+        "layerName": "Bottom Paste Mask Layer",
+        "kind": "other",
+        "thickness": 0.0,
+        "material": null
+      },
+      {
+        "zIndex": 10002,
+        "layerName": "Bottom Silkscreen Layer",
+        "kind": "other",
+        "thickness": 0.0,
+        "material": null
+      }
+    ],
+    "_summary": {
+      "copper_layers": 2,
+      "dielectric_layers": 1,
+      "other_layers": 6,
+      "zero_thickness_layers": 4
+    },
+    "_check": {
+      "sum_mm": 1.60003,
+      "total_mm": 1.60003,
+      "delta_pct": 0.0,
+      "tolerance": 0.01,
+      "self_consistent": true
+    }
+  },
+  "nets": [
+    {
+      "name": "GND",
+      "pins": 6,
+      "min_width_mm": null,
+      "vias": 0,
+      "via_drill_mm": null,
+      "is_plane": false,
+      "_lines": 0,
+      "_pours": 0
+    },
+    {
+      "name": "VBUS",
+      "pins": 5,
+      "min_width_mm": null,
+      "vias": 0,
+      "via_drill_mm": null,
+      "is_plane": false,
+      "_lines": 0,
+      "_pours": 0
+    },
+    {
+      "name": "N12",
+      "pins": 3,
+      "min_width_mm": 1.016,
+      "vias": 1,
+      "via_drill_mm": 0.254,
+      "is_plane": false,
+      "_lines": 1,
+      "_pours": 0
+    },
+    {
+      "name": "PHASE_B",
+      "pins": 3,
+      "min_width_mm": 1.524,
+      "vias": 1,
+      "via_drill_mm": 0.3048,
+      "is_plane": false,
+      "_lines": 1,
+      "_pours": 0
+    },
+    {
+      "name": "PH_U",
+      "pins": 3,
+      "min_width_mm": 2.032,
+      "vias": 1,
+      "via_drill_mm": 0.4064,
+      "is_plane": false,
+      "_lines": 1,
+      "_pours": 0
+    },
+    {
+      "name": "VBUS_IN",
+      "pins": 3,
+      "min_width_mm": null,
+      "vias": 0,
+      "via_drill_mm": null,
+      "is_plane": false,
+      "_lines": 0,
+      "_pours": 0
+    },
+    {
+      "name": "GATE_UH",
+      "pins": 2,
+      "min_width_mm": null,
+      "vias": 0,
+      "via_drill_mm": null,
+      "is_plane": false,
+      "_lines": 0,
+      "_pours": 0
+    },
+    {
+      "name": "MOT_U",
+      "pins": 2,
+      "min_width_mm": null,
+      "vias": 0,
+      "via_drill_mm": null,
+      "is_plane": false,
+      "_lines": 0,
+      "_pours": 0
+    },
+    {
+      "name": "MOT_V",
+      "pins": 2,
+      "min_width_mm": null,
+      "vias": 0,
+      "via_drill_mm": null,
+      "is_plane": false,
+      "_lines": 0,
+      "_pours": 0
+    },
+    {
+      "name": "N13",
+      "pins": 2,
+      "min_width_mm": null,
+      "vias": 0,
+      "via_drill_mm": null,
+      "is_plane": false,
+      "_lines": 0,
+      "_pours": 0
+    },
+    {
+      "name": "SHUNT_U",
+      "pins": 2,
+      "min_width_mm": null,
+      "vias": 0,
+      "via_drill_mm": null,
+      "is_plane": false,
+      "_lines": 0,
+      "_pours": 0
+    },
+    {
+      "name": "SHUNT_V",
+      "pins": 2,
+      "min_width_mm": null,
+      "vias": 0,
+      "via_drill_mm": null,
+      "is_plane": false,
+      "_lines": 0,
+      "_pours": 0
+    },
+    {
+      "name": "GATE_UL",
+      "pins": 1,
+      "min_width_mm": null,
+      "vias": 0,
+      "via_drill_mm": null,
+      "is_plane": false,
+      "_lines": 0,
+      "_pours": 0
+    },
+    {
+      "name": "GATE_VH",
+      "pins": 1,
+      "min_width_mm": null,
+      "vias": 0,
+      "via_drill_mm": null,
+      "is_plane": false,
+      "_lines": 0,
+      "_pours": 0
+    },
+    {
+      "name": "GATE_VL",
+      "pins": 1,
+      "min_width_mm": null,
+      "vias": 0,
+      "via_drill_mm": null,
+      "is_plane": false,
+      "_lines": 0,
+      "_pours": 0
+    },
+    {
+      "name": "GATE_WH",
+      "pins": 1,
+      "min_width_mm": null,
+      "vias": 0,
+      "via_drill_mm": null,
+      "is_plane": false,
+      "_lines": 0,
+      "_pours": 0
+    },
+    {
+      "name": "GATE_WL",
+      "pins": 1,
+      "min_width_mm": null,
+      "vias": 0,
+      "via_drill_mm": null,
+      "is_plane": false,
+      "_lines": 0,
+      "_pours": 0
+    },
+    {
+      "name": "MOT_W",
+      "pins": 1,
+      "min_width_mm": null,
+      "vias": 0,
+      "via_drill_mm": null,
+      "is_plane": false,
+      "_lines": 0,
+      "_pours": 0
+    }
+  ],
+  "phases": [
+    {
+      "name": "U 相",
+      "name_source": "网络名 PH_U",
+      "switch": "Q1/Q2",
+      "inductor": "L1",
+      "shunt": "R1 (5 mΩ)",
+      "min_width_mm": 2.032,
+      "vias": 1,
+      "via_drill_mm": 0.4064,
+      "mosfet_limit_a": 50.0,
+      "inductor_sat_a": 3.0,
+      "mosfet_peak_a": null,
+      "switching_net": "PH_U",
+      "bus_net": "VBUS",
+      "confidence": "high",
+      "evidence": [
+        "开关节点 PH_U（跨接 2 个 MOSFET）",
+        "高端 Q1，低端 Q2",
+        "栅极网络 GATE_UH、GATE_UL",
+        "采样电阻 R1=5 mΩ"
+      ]
+    },
+    {
+      "name": "B 相",
+      "name_source": "网络名 PHASE_B",
+      "switch": "Q3/Q4",
+      "inductor": "L2",
+      "shunt": "R2 (5 mΩ)",
+      "min_width_mm": 1.524,
+      "vias": 1,
+      "via_drill_mm": 0.3048,
+      "mosfet_limit_a": 50.0,
+      "inductor_sat_a": 3.0,
+      "mosfet_peak_a": null,
+      "switching_net": "PHASE_B",
+      "bus_net": "VBUS",
+      "confidence": "high",
+      "evidence": [
+        "开关节点 PHASE_B（跨接 2 个 MOSFET）",
+        "高端 Q3，低端 Q4",
+        "栅极网络 GATE_VH、GATE_VL",
+        "采样电阻 R2=5 mΩ"
+      ]
+    },
+    {
+      "name": "CH1",
+      "name_source": "网络名 N12 不含相标识，用序号兜底",
+      "switch": "Q5/Q6",
+      "inductor": "L3",
+      "shunt": "R3 (5 mΩ)",
+      "min_width_mm": 1.016,
+      "vias": 1,
+      "via_drill_mm": 0.254,
+      "mosfet_limit_a": 50.0,
+      "inductor_sat_a": 3.0,
+      "mosfet_peak_a": null,
+      "switching_net": "N12",
+      "bus_net": "VBUS",
+      "confidence": "high",
+      "evidence": [
+        "开关节点 N12（跨接 2 个 MOSFET）",
+        "高端 Q5，低端 Q6",
+        "栅极网络 GATE_WH、GATE_WL",
+        "采样电阻 R3=5 mΩ"
+      ]
+    }
+  ],
+  "_phase_evidence": {
+    "judgements": [
+      {
+        "designator": "Q1",
+        "kind": "mosfet",
+        "confidence": "high",
+        "evidence": [
+          "mosfet+4（库属性 Type=N沟道）",
+          "mosfet+3（库属性 Id=50A Vds=40V）",
+          "mosfet+2（文本含 MOSFET/沟道）",
+          "mosfet+1（位号前缀 Q）"
+        ],
+        "conflicts": []
+      },
+      {
+        "designator": "Q2",
+        "kind": "mosfet",
+        "confidence": "high",
+        "evidence": [
+          "mosfet+4（库属性 Type=N沟道）",
+          "mosfet+3（库属性 Id=50A Vds=40V）",
+          "mosfet+2（文本含 MOSFET/沟道）",
+          "mosfet+1（位号前缀 Q）"
+        ],
+        "conflicts": []
+      },
+      {
+        "designator": "L1",
+        "kind": "inductor",
+        "confidence": "high",
+        "evidence": [
+          "inductor+3（封装 IND-SMD_L7.3-W7.3_GSDRH74P）",
+          "inductor+3（文本含电感量（uH/nH/mH））",
+          "inductor+1（位号前缀 L）"
+        ],
+        "conflicts": []
+      },
+      {
+        "designator": "R1",
+        "kind": "resistor",
+        "confidence": "high",
+        "evidence": [
+          "resistor+3（封装 RES-SMD_L15.2-W7.5）",
+          "resistor+2（文本含阻值 5 mΩ）",
+          "resistor+1（位号前缀 R）"
+        ],
+        "conflicts": []
+      },
+      {
+        "designator": "Q3",
+        "kind": "mosfet",
+        "confidence": "high",
+        "evidence": [
+          "mosfet+4（库属性 Type=N沟道）",
+          "mosfet+3（库属性 Id=50A Vds=40V）",
+          "mosfet+2（文本含 MOSFET/沟道）",
+          "mosfet+1（位号前缀 Q）"
+        ],
+        "conflicts": []
+      },
+      {
+        "designator": "Q4",
+        "kind": "mosfet",
+        "confidence": "high",
+        "evidence": [
+          "mosfet+4（库属性 Type=N沟道）",
+          "mosfet+3（库属性 Id=50A Vds=40V）",
+          "mosfet+2（文本含 MOSFET/沟道）",
+          "mosfet+1（位号前缀 Q）"
+        ],
+        "conflicts": []
+      },
+      {
+        "designator": "L2",
+        "kind": "inductor",
+        "confidence": "high",
+        "evidence": [
+          "inductor+3（封装 IND-SMD_L7.3-W7.3_GSDRH74P）",
+          "inductor+3（文本含电感量（uH/nH/mH））",
+          "inductor+1（位号前缀 L）"
+        ],
+        "conflicts": []
+      },
+      {
+        "designator": "R2",
+        "kind": "resistor",
+        "confidence": "high",
+        "evidence": [
+          "resistor+3（封装 RES-SMD_L15.2-W7.5）",
+          "resistor+2（文本含阻值 5 mΩ）",
+          "resistor+1（位号前缀 R）"
+        ],
+        "conflicts": []
+      },
+      {
+        "designator": "Q5",
+        "kind": "mosfet",
+        "confidence": "high",
+        "evidence": [
+          "mosfet+4（库属性 Type=N沟道）",
+          "mosfet+3（库属性 Id=50A Vds=40V）",
+          "mosfet+2（文本含 MOSFET/沟道）",
+          "mosfet+1（位号前缀 Q）"
+        ],
+        "conflicts": []
+      },
+      {
+        "designator": "Q6",
+        "kind": "mosfet",
+        "confidence": "high",
+        "evidence": [
+          "mosfet+4（库属性 Type=N沟道）",
+          "mosfet+3（库属性 Id=50A Vds=40V）",
+          "mosfet+2（文本含 MOSFET/沟道）",
+          "mosfet+1（位号前缀 Q）"
+        ],
+        "conflicts": []
+      },
+      {
+        "designator": "L3",
+        "kind": "inductor",
+        "confidence": "high",
+        "evidence": [
+          "inductor+3（封装 IND-SMD_L7.3-W7.3_GSDRH74P）",
+          "inductor+3（文本含电感量（uH/nH/mH））",
+          "inductor+1（位号前缀 L）"
+        ],
+        "conflicts": []
+      },
+      {
+        "designator": "R3",
+        "kind": "resistor",
+        "confidence": "high",
+        "evidence": [
+          "resistor+3（封装 RES-SMD_L15.2-W7.5）",
+          "resistor+2（文本含阻值 5 mΩ）",
+          "resistor+1（位号前缀 R）"
+        ],
+        "conflicts": []
+      },
+      {
+        "designator": "L4",
+        "kind": "inductor",
+        "confidence": "high",
+        "evidence": [
+          "inductor+3（封装 IND-SMD_L7.3-W7.3_GSDRH74P）",
+          "inductor+3（文本含电感量（uH/nH/mH））",
+          "inductor+1（位号前缀 L）"
+        ],
+        "conflicts": []
+      },
+      {
+        "designator": "Q7",
+        "kind": "mosfet",
+        "confidence": "high",
+        "evidence": [
+          "mosfet+4（库属性 Type=N沟道）",
+          "mosfet+3（库属性 Id=50A Vds=40V）",
+          "mosfet+2（文本含 MOSFET/沟道）",
+          "mosfet+1（位号前缀 Q）"
+        ],
+        "conflicts": []
+      },
+      {
+        "designator": "CN1",
+        "kind": "connector",
+        "confidence": "high",
+        "evidence": [
+          "connector+4（封装 CONN-SMD_2P-P2.50-WT）",
+          "connector+2（文本含连接器）",
+          "connector+1（位号前缀 CN）"
+        ],
+        "conflicts": []
+      },
+      {
+        "designator": "CN2",
+        "kind": "connector",
+        "confidence": "high",
+        "evidence": [
+          "connector+4（封装 CONN-SMD_2P-P2.50-WT）",
+          "connector+2（文本含连接器）",
+          "connector+1（位号前缀 CN）"
+        ],
+        "conflicts": []
+      },
+      {
+        "designator": "R4",
+        "kind": "resistor",
+        "confidence": "high",
+        "evidence": [
+          "resistor+3（封装 RES-ARRAY-SMD_L6.5-W1.5-P0.80）",
+          "resistor+1（位号前缀 R）"
+        ],
+        "conflicts": []
+      }
+    ],
+    "notes": [
+      "母线网络（跨接 3+ 个 MOSFET，不作为开关节点）：VBUS",
+      "R4 阻值读不出，不按采样电阻采信（封装 RES-ARRAY-SMD_L6.5-W1.5-P0.80）"
+    ],
+    "problems": [
+      "L4 在 VBUS_IN 上找到 1 个 MOSFET（Q7），但不构成半桥（高端 Q7、低端 无、回流侧无采样电阻），不算一相"
+    ],
+    "_note": "相识别是推定不是断言：每条相都带 switching_net/evidence，可逐条查"
+  },
+  "_net_counts": {
+    "nets": 18,
+    "with_traces": 3,
+    "pins": 41,
+    "vias": 3,
+    "unnamed_primitives": 18
+  },
+  "_verify": {
+    "method": "getAllPrimitivesByNet",
+    "nets": 18,
+    "ok": true,
+    "mismatch": []
+  },
+  "board": {
+    "boardName": "Board1",
+    "pcbUuid": "780d75a3f57f79b7",
+    "pcbName": "PCB1"
+  },
+  "_missing": [
+    {
+      "path": "project.revision",
+      "reason": "工程无版本号字段"
+    },
+    {
+      "path": "project.eda_version",
+      "reason": "平台未暴露版本号，需另查（E1 不含）"
+    },
+    {
+      "path": "stackup.layers[3].material",
+      "reason": "平台未返回材料名"
+    },
+    {
+      "path": "stackup.layers[5].material",
+      "reason": "平台未返回材料名"
+    },
+    {
+      "path": "mech",
+      "reason": "未实现：E4 结构与固定接口（板框 / 安装孔 / 连接器）"
+    },
+    {
+      "path": "dfm",
+      "reason": "未实现：E5 DFM（采信官方 checkDfm）"
+    }
+  ]
+}

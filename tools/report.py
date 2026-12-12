@@ -64,7 +64,8 @@ def compute(ext: dict, intent: dict) -> dict:
     req_list = intent.get("phases_required_continuous_a") or []
     for n in ext.get("nets", []):
         hint = ps.parse_net_voltage(n.get("name", ""))
-        w = float(n.get("min_width_mm") or 0)
+        w_raw = n.get("min_width_mm")
+        w = float(w_raw or 0)
         vias = int(n.get("vias") or 0)
         drill = float(n.get("via_drill_mm") or 0.3)
         use_um = outer_um
@@ -73,7 +74,7 @@ def compute(ext: dict, intent: dict) -> dict:
         if n.get("is_plane"):
             plane_note = ("覆铜区域（铜皮），不适用最窄线宽约束；"
                           "载流能力由铜面积与散热决定，需按覆铜形状单独评估")
-        else:
+        elif w_raw is not None:
             limits.append(ps.CurrentLimit("trace", ps.trace_ampacity(w, use_um, D_T),
                                           f"最窄走线 {w:.2f}mm / 铜厚 {use_um:.0f}um", "C"))
         if vias:
@@ -85,7 +86,8 @@ def compute(ext: dict, intent: dict) -> dict:
                                           "器件额定（用户/库提供）", "T"))
         dom = ps.dominant_limit(limits)
         rails.append({
-            "name": n.get("name"), "hint": hint, "width": w, "vias": vias,
+            "name": n.get("name"), "hint": hint, "width": w, "has_trace": w_raw is not None,
+            "vias": vias,
             "drill": drill, "limits": limits, "dominant": dom,
             "pins": n.get("pins"), "plane_note": plane_note,
         })
@@ -218,8 +220,14 @@ def to_markdown(c: dict) -> str:
              f"（{ps.um_to_oz(c['stackup'].outer_copper_um[0]):.2f} oz）"
              f" / 内层 {', '.join(f'{x:.0f}um' for x in c['stackup'].inner_copper_um) or '—'} | T |")
     L.append(f"| 热过孔阵列热阻 | {_f(c['thermal']['r_arr'],1,' K/W')} | C |")
-    L.append(f"| 固定接口 | {len(c['mech'].get('holes',[]))} 安装孔 / "
-             f"{len(c['mech'].get('connectors',[]))} 连接器 | T |")
+    # 结构与固定接口还没抽（E4）时写「待补充」，不能写「0 安装孔 / 0 连接器」——
+    # 那等于告诉读者「这块板没有连接器」，而真相是「我们没去数」。
+    mech_done = ("holes" in c["mech"]) or ("connectors" in c["mech"])
+    if mech_done:
+        L.append(f"| 固定接口 | {len(c['mech'].get('holes',[]))} 安装孔 / "
+                 f"{len(c['mech'].get('connectors',[]))} 连接器 | T |")
+    else:
+        L.append("| 固定接口 | 待补充（E4 未实现，不是「没有」） | — |")
     issues = c["dfm"].get("issues", [])
     L.append(f"| 风险条目 | {len(issues)} 条 | T |")
     L.append("")
@@ -256,7 +264,10 @@ def to_markdown(c: dict) -> str:
         else:
             cap = _f(r["dominant"].current_a if r["dominant"] else None, 2, " A")
             bott = r["dominant"].detail if r["dominant"] else "—"
-        L.append(f"| `{r['name']}` | {dv} ({r['hint'].confidence}) | {r['width']:.2f} mm | "
+        # 没有走线的网络写「—」而不是 0.00 mm：0 会被读成「零宽走线」，
+        # 那是另一回事（真有问题），而这里只是「这个网络上没有铜线」。
+        w_txt = f"{r['width']:.2f} mm" if r.get("has_trace", True) else "—"
+        L.append(f"| `{r['name']}` | {dv} ({r['hint'].confidence}) | {w_txt} | "
                  f"{r['vias']} | {cap} | {bott} |")
     L.append("")
     L.append("## 4. 每相持续电流 —— 木桶效应（取最紧约束）")
@@ -337,6 +348,10 @@ def to_markdown(c: dict) -> str:
     L.append("## 8. 结构与固定接口")
     m = c["mech"]
     L.append("")
+    if not (("holes" in m) or ("connectors" in m)):
+        L.append("**本节待补充（E4 未实现）** —— 板框、安装孔、连接器尚未抽取。")
+        L.append("下面写的是「没去数」，不是「没有」；拿这一版做结构评审会漏项。")
+        L.append("")
     L.append(f"- 板框：**{m.get('board_w','?')} × {m.get('board_h','?')} mm**")
     L.append("")
     L.append("| 安装孔 | 坐标 | 孔径 | 金属化 | 网络 | 到板边 |")
@@ -460,9 +475,10 @@ def _rows_html_rail(c: dict) -> str:
             cap = r["dominant"].current_a if r["dominant"] else None
             cap_cell = f"<td><b>{_f(cap,2,' A')}</b></td>"
             bott = r["dominant"].detail if r["dominant"] else "—"
+        w_txt = f"{r['width']:.2f} mm" if r.get("has_trace", True) else "—"
         out.append(
             f"<tr><td class='mono'>{r['name']}</td><td>{dv}{bc}</td>"
-            f"<td>{r['width']:.2f} mm</td><td>{r['vias']} 个</td>"
+            f"<td>{w_txt}</td><td>{r['vias']} 个</td>"
             f"{cap_cell}<td>{bott}</td></tr>")
     return "".join(out)
 

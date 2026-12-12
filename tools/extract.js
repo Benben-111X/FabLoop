@@ -167,6 +167,54 @@ try {
     drills: agg[name].drills,                // 全部孔径，Python 取最小与去重
   }));
 
+  // ---- 器件（E3）----
+  // 为什么连焊盘网络一起读：相识别的本质是「哪些器件被同一个开关网络连在一起」，
+  // 所以器件的焊盘→网络映射是 E3 的原料，网表只是它的另一种视图。
+  //
+  // 只读硬约束：这里用 getAll() + getAllPinsByPrimitiveId()，不碰 create/modify/delete。
+  const comps = list(await eda.pcb_PrimitiveComponent.getAll());
+  out.components = [];
+  for (const c of comps) {
+    if (!c) continue;
+    const primId = c.getState_PrimitiveId();
+    const fp = c.getState_Footprint() || {};
+    const op = c.getState_OtherProperty() || {};
+    // 真实板上这两个字段的值是 "={Manufacturer Part}" 这类变量占位符，
+    // 不能当型号用 —— 型号在 otherProperty 与 supplierId 里。
+    const pads2 = list(await eda.pcb_PrimitiveComponent.getAllPinsByPrimitiveId(primId));
+    out.components.push({
+      designator: c.getState_Designator() || null,
+      name: c.getState_Name() || null,
+      footprint: fp.name || null,
+      supplierId: c.getState_SupplierId() || null,
+      manufacturerId: c.getState_ManufacturerId() || null,
+      layer: c.getState_Layer(),
+      x: c.getState_X(),
+      y: c.getState_Y(),
+      rotation: c.getState_Rotation(),
+      // 只挑有分类价值的键，整包 otherProperty 有 25+ 键、多数是 3D 模型与营销文案
+      props: {
+        lcscPartName: op['LCSC Part Name'] || null,
+        description: op['Description'] || null,
+        type: op['Type'] || null,
+        value: op['Value'] || op['Resistance'] || op['Inductance'] || op['Capacitance'] || null,
+        idRating: op['Current - Continuous Drain(Id)'] || null,
+        vds: op['Drain to Source Voltage'] || null,
+        rdsOn: op['RDS(on)'] || null,
+      },
+      pads: pads2.map((p) => ({
+        n: String(p.padNumber),
+        net: p.net || '',
+        x: p.x,
+        y: p.y,
+        hole: p.hole || null,
+        metallization: p.metallization === true,
+        padType: p.padType,
+      })),
+    });
+  }
+  note('componentCount', out.components.length);
+
   // ---- 双路径互校 ----
   // 上面走的是「每类图元 getAll() 一次 + 本地按网分组」。
   // 这里换一条完全不同的路：逐网络 getAllPrimitivesByNet()，且它返回的不是类实例
