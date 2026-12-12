@@ -59,23 +59,40 @@ try {
       '疑似删板残留），已跳过；本次抽取正常挂载的板。');
   }
 
-  const target = pcbs[0];
-  if (boarded.length > 1) {
-    out.warnings.push('工程内有 ' + boarded.length + ' 块板，本次只抽第一块：' +
-      (target.boardName || target.pcbName));
+  // 选板：优先「当前打开的那块」。
+  // 一开始是「永远抽第一块」，但工程里放两块对照板（A/B）时，那等于随机抽 ——
+  // 抽到哪块取决于工程树顺序，报告却看不出差别，这是最难发现的一类错。
+  // now：调用方用 tools/open_board.js 打开目标板，这里就抽哪块；没有打开的再退回第一块。
+  let current = null;
+  try {
+    const cur = await eda.dmt_Board.getCurrentBoardInfo();
+    if (cur && cur.pcb && cur.pcb.uuid) current = cur.pcb.uuid;
+  } catch (e) { /* 无打开文档时正常抛错，忽略 */ }
+  let target = current ? pcbs.find((p) => p.pcbUuid === current) : null;
+  if (target) {
+    note('boardSelectedBy', 'current');
+  } else {
+    target = pcbs[0];
+    note('boardSelectedBy', 'first');
+    if (pcbs.length > 1) {
+      out.warnings.push('工程内有 ' + pcbs.length + ' 块板且当前没有打开的板，' +
+        '本次抽第一块：' + (target.boardName || target.pcbName) +
+        '。要抽别的板，先用 tools/open_board.js 打开它。');
+    }
   }
   out.board = target;
 
-  // ---- 打开 PCB 文档 ----
+  // 打开 PCB 文档。
+  // 注意：`getDocumentReadyState()` 是**带参**接口（documentUuid 或 tabId），
+  // 早先无参调用恒返回 'notLoaded'，于是「等就绪」这段实际一直在空转 ——
+  // R0 据此得出「无头下 not resolve」的结论，是误判。现在用 tabId + waitForDocumentReady。
   const tabId = await eda.dmt_EditorControl.openDocument(target.pcbUuid);
   note('tabId', tabId);
-
-  // 不用 waitForDocumentReady：无头下它可能永不 resolve（R0 踩过）。
   let ready = null;
-  for (let i = 0; i < 60; i++) {
-    ready = await eda.dmt_EditorControl.getDocumentReadyState();
-    if (ready === true || ready === 'ready' || ready === 1) break;
-    await new Promise((r) => setTimeout(r, 250));
+  try {
+    ready = await eda.dmt_EditorControl.waitForDocumentReady(tabId, 30000);
+  } catch (e) {
+    ready = 'wait-threw:' + String(e).slice(0, 80);
   }
   note('readyState', ready);
 

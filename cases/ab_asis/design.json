@@ -1,0 +1,36 @@
+{
+ "built_by": "tools/build_ab_pair.js",
+ "board_mm": [
+  60.0,
+  50.0
+ ],
+ "thickness_mm": 1.6,
+ "mounting_holes": {
+  "count": 4,
+  "drill_mm": 3.2,
+  "pad_mm": 6.0,
+  "inset_mm": 5.0
+ },
+ "traces": {
+  "PH_U": 2.032,
+  "PHASE_B": 1.524,
+  "N12": 1.016
+ },
+ "vias": {
+  "PH_U": {
+   "drill_mm": 0.4064,
+   "ring_mm": 0.2032
+  },
+  "PHASE_B": {
+   "drill_mm": 0.3048,
+   "ring_mm": 0.1524
+  },
+  "N12": {
+   "drill_mm": 0.254,
+   "ring_mm": 0.127
+  }
+ },
+ "note": "设计值 = 造板脚本里的常量，不是工具算出来的。改这里之前先改脚本。",
+ "case": "ab_asis",
+ "variant": "A_ASIS：N12 过孔 孔 10 mil / 盘 20 mil（环宽 5 mil = 0.1270 mm，低于标准档 0.130）"
+}

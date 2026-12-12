@@ -1,0 +1,13 @@
+{
+ "_howto": [
+  "把两块板的 Gerber 分别上传到下单页，看 DFM 检查怎么提示，然后把原文抄进来。",
+  "checked_at 留 null 表示「还没做」，bench 会输出「未做」，不会当成「没拦」。",
+  "flagged/items 只抄平台的原话，不要改写 —— 这条要和我们的预检逐字对照。",
+  "price_note 记两版报价是否相同。若不同，说明档位表的量级估算需要改。"
+ ],
+ "checked_at": null,
+ "platform": "嘉立创下单页 DFM 检查",
+ "flagged": null,
+ "items": [],
+ "price_note": null
+}

@@ -1,0 +1,83 @@
+{
+ "_howto": [
+  "实物到货后填 values。value_mm 填毫米，instrument 填 caliper / pin_gauge / micro / cross_section。",
+  "n 是测量次数；同一项量 3 次取平均并填 3，比量 1 次更能说明重复性。",
+  "不要填『看起来应该是多少』：这一层的全部价值就是它是别人量出来的。",
+  "宁可留空 —— 留空输出「未测」，编数输出「通过」，后者会一路传到采购手里。"
+ ],
+ "case": "ab_asis",
+ "measured_at": null,
+ "operator": null,
+ "values": {
+  "board_width": {
+   "value_mm": null,
+   "instrument": "caliper",
+   "n": 0
+  },
+  "board_height": {
+   "value_mm": null,
+   "instrument": "caliper",
+   "n": 0
+  },
+  "board_thickness": {
+   "value_mm": null,
+   "instrument": "caliper",
+   "n": 0
+  },
+  "mount_hole_drill": {
+   "value_mm": null,
+   "instrument": "pin_gauge",
+   "n": 0
+  },
+  "mount_hole_inset": {
+   "value_mm": null,
+   "instrument": "caliper",
+   "n": 0
+  },
+  "trace_width_PH_U": {
+   "value_mm": null,
+   "instrument": "micro",
+   "n": 0
+  },
+  "trace_width_PHASE_B": {
+   "value_mm": null,
+   "instrument": "micro",
+   "n": 0
+  },
+  "trace_width_N12": {
+   "value_mm": null,
+   "instrument": "micro",
+   "n": 0
+  },
+  "via_drill_PH_U": {
+   "value_mm": null,
+   "instrument": "micro",
+   "n": 0
+  },
+  "via_drill_PHASE_B": {
+   "value_mm": null,
+   "instrument": "micro",
+   "n": 0
+  },
+  "via_drill_N12": {
+   "value_mm": null,
+   "instrument": "micro",
+   "n": 0
+  },
+  "ring_PH_U": {
+   "value_mm": null,
+   "instrument": "micro",
+   "n": 0
+  },
+  "ring_PHASE_B": {
+   "value_mm": null,
+   "instrument": "micro",
+   "n": 0
+  },
+  "ring_N12": {
+   "value_mm": null,
+   "instrument": "micro",
+   "n": 0
+  }
+ }
+}

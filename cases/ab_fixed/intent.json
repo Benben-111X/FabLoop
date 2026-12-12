@@ -1,0 +1,32 @@
+{
+ "what": "打板实测对照用的 A/B 两块真值板之一",
+ "design": {
+  "board_mm": [
+   60,
+   50
+  ],
+  "thickness_mm": 1.6,
+  "mounting_holes": "4 × M3（Φ3.2 / Φ6.0 / 非金属化），孔心距板边 5 mm",
+  "components": 16,
+  "traces_mm": {
+   "PH_U": 2.032,
+   "PHASE_B": 1.524,
+   "N12": 1.016
+  },
+  "single_variable": "两块板只差 N12 过孔盘径：20 mil → 22 mil（环宽 0.1270 → 0.1524 mm）"
+ },
+ "provenance": {
+  "built_by": "tools/build_ab_pair.js",
+  "extracted_by": "tools/extract.py",
+  "gerber_by": "tools/export_gerber.py",
+  "note": "同一个全新 uuid 的临时工程里建两块板；制板文件在 out/order/，由平台 getGerberFile 生成"
+ },
+ "bench": {
+  "plan": "python tools/bench.py plan --case cases/<name>",
+  "check": "python tools/bench.py check --case cases/<name>",
+  "measurements": "measurements.json（到货后人工填）",
+  "official": "dfm_official.json（上传 Gerber 后把板厂 DFM 结论抄进来）"
+ },
+ "case": "ab_fixed",
+ "variant": "B_FIXED：N12 过孔 孔 10 mil / 盘 22 mil，环宽 0.1524 mm，回到标准档内"
+}

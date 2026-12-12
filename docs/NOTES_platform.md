@@ -234,3 +234,59 @@ eda.pcb_Dfm.checkDfm({ rules: [] })
 想确认「当前激活的是不是 PCB 文档」，这个函数名很自然会写出来，但实测
 `is not a function`。板文档要用 `dmt_Board.getAllBoardsInfo()` 拿 `pcb.uuid`，
 再 `openDocument(uuid)` + 轮询 `getDocumentReadyState()`。
+
+## 20. 独立脚本没有写盘权限，但「生成文件」和「写出文件」是两件事
+
+**现象**：任何 `sys_FileSystem` 的写/查接口都抛同一句：
+
+```
+错误：未启用扩展和独立脚本的外部交互权限！
+```
+
+受影响的不只是写盘，连 `createDirectoryInFileSystem`、`existsPathInFileSystem`、
+`getEdaPath()`、`getDocumentsPath()` 都一起抛错 —— 是整类权限，不是单个方法。
+
+**但它不影响 `getGerberFile()`**：照样返回一个标准 `File`/`Blob`，
+`size` 有值、`type` 是 `application/zip`、`arrayBuffer()` 读得出字节。
+
+**于是有一条可复核的替代通道**：
+
+```
+eda.pcb_ManufactureData.getGerberFile('名字')   // 平台生成，内存里
+  -> await file.arrayBuffer()
+  -> Uint8Array -> base64
+  -> invoke 的返回值带回
+  -> 本地进程 base64 解码后落盘
+```
+
+落盘后必须自检三件事，缺一个都可能把坏文件送到下单页：字节数对得上、
+首四字节是 `PK\x03\x04`、`zipfile.testzip()` 返回 None（逐成员 CRC）。
+`tools/export_gerber.py` 里就是这么做的。
+
+**注意**：Gerber 里带生成时间戳，同一个工程导两次字节不同、sha256 不同。
+比对两块板是否「只有一处不同」要看**内容**（孔径定义、D 码），不要看哈希。
+
+## 21. `getDocumentReadyState()` 必须传参，不传恒返回 `notLoaded` 且不报错
+
+**现象**：
+
+```js
+await eda.dmt_EditorControl.getDocumentReadyState();
+// -> 'notLoaded'   永远是这个值，等多久都一样，不抛错
+```
+
+签名是 `getDocumentReadyState(documentUuidOrTabId)`。不传参时它并没有「等待」，
+而是回答「没有指定文档」，于是永远是 `notLoaded`。
+
+**后果**：R0 阶段据此得出「无头下文档永不就绪，所以别等」的结论，
+`extract.js` 里那段「UI 就绪轮询」实际上一直在空转 —— 它没保证任何事，
+只是碰巧后续的 `getAll()` 调用能读到数据，所以一直没暴露。
+
+**正确做法**：接 `openDocument()` 的返回值（tabId），再等：
+
+```js
+const tabId = await eda.dmt_EditorControl.openDocument(pcbUuid);
+const ready = await eda.dmt_EditorControl.waitForDocumentReady(tabId, 30000);  // true/false
+```
+
+实测无头下 `waitForDocumentReady` 能正常 resolve（3~15 s），并不会挂死。

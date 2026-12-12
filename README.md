@@ -314,6 +314,7 @@ FabLoop/
 │   ├── classify.py          [已实现] 器件分类与三相聚类：多证据投票 + 置信度
 │   ├── mech.py              [已实现] 结构层：板框拼接/面积、孔分类、板边距（纯函数）
 │   ├── dfm.py               [已实现] E5：官方采信通道 + 本地预检（线宽/孔环，非官方判定）
+│   ├── bench.py             [已实现] E6：设计/预测/实测三方对照 + 量具能力判定（TUR）
 │   ├── collect.js           在编辑器内执行的 JS：采信 DFM + 抽几何   ← 待做
 │   └── repair.js            在编辑器内执行的 JS：局部修复与写回      ← 待做
 ├── tools/
@@ -332,10 +333,16 @@ FabLoop/
 │   ├── e4_bad_holes.js      E4 反面：孔贴边 0.05 mm / 孔心在板框外
 │   ├── e4_lines_outline.js  E4 反面：删板框后的载荷（验证「无板框」不被渲染成 0×0）
 │   ├── e5_probe_dfm.js      E5 探针：官方 DFM 可用性 + 三个接口的真实行为
+│   ├── build_ab_pair.js     打板对照的 A/B 两块板（唯一差异：N12 过孔盘径 20→22 mil）
+│   ├── open_board.js        按板名打开目标板（工程里有多块板时必须显式指定）
+│   ├── e6_export_gerber.js  导出当前板 Gerber 并以 base64 带回（独立脚本无写盘权限）
+│   ├── export_gerber.py     批量导出每块板的 Gerber zip + manifest（含三重自检）
+│   ├── bench.py             [已实现] 打板实测对照 CLI：plan / check / pair
+│   ├── ab_cost.py           A/B 两条路线的成本对照（调用 factory_ledger，不手写数字）
 │   └── scan.py              扫描：调 DFM + 归一化 + 定位             ← 待做
 ├── .github/workflows/       dfm.yml：SARIF 上传 + 棘轮门禁
 ├── fabiloop.cmd             Windows 启动器
-├── tests/                   301 项校验，全部对业界对照表核过
+├── tests/                   318 项校验，全部对业界对照表核过
 ├── data/
 │   ├── process_tiers.json   工艺档位能力与成本参数（每项标来源与估算性质）
 │   └── rule_glossary.json   规则人话字典 15 条（人话/后果/豁免/出处/改法）
@@ -343,6 +350,9 @@ FabLoop/
     ├── demo_3ph_motor/      extract.json / intent.json / dfm_issues.json / waiver.json
     ├── demo_3ph_board/      自建三相真值板（60×50 mm，含四角安装孔、两连接器）
     ├── demo_e4_board/       E4 真值板（60×40 mm，尺寸/孔位逐项对齐设计值）
+    ├── ab_asis/             打板对照 A 版（N12 环宽 0.127 mm，越界）+ 测量模板
+    ├── ab_fixed/            打板对照 B 版（N12 环宽 0.152 mm，已整改）
+    │   └── 两者 extract / design / measurements / dfm_official 四件套
     └── demo_e4_badholes/    同板加料的反面案例（孔贴边、孔出界）
 ```
 
