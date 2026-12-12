@@ -5,41 +5,43 @@
     "primitive": "mil",
     "stackup": "mil",
     "warnings": [
-      "工程内有 1 个游离的 PCB 文档（未被任何 Board 引用，疑似删板残留），已跳过；本次抽取正常挂载的板。",
-      "DFM 可用性为离线回放（实测记录），非本次现场探测",
       "介质层 Dielectric1 的 lossTangent 报 0，实际 FR-4 约 0.02 —— 多半是工艺单未配。本报告的载流与热阻计算不依赖它，但要做阻抗或损耗分析前必须先补。",
       "官方 DFM 未执行：当前是标准（在线）构建，官方 DFM 引擎仅在私有化构建提供；本次只出本地预检（0 条），不代表制板风险已被官方判定。"
     ],
     "_note": "R0 实测：PCB 图元与叠层内部单位均为 mil，见 docs/NOTES_units.md；本文件里所有 *_mm 字段已换算完毕，可直接用于计算"
   },
   "project": {
-    "name": "FLE4_MECH_1797065889588",
+    "name": "FLR_FRAME_1797089025437_1",
     "revision": null,
     "eda_version": null
   },
   "stackup": {
     "unit": "mm",
-    "totalThickness": 1.60003,
+    "totalThickness": 1.60005,
     "layers": [
       {
         "zIndex": 1,
         "layerName": "Top Silkscreen Layer",
         "kind": "other",
         "thickness": 0.0,
-        "material": null
+        "material": null,
+        "permittivity": 0,
+        "lossTangent": 0
       },
       {
         "zIndex": 2,
         "layerName": "Top Paste Mask Layer",
         "kind": "other",
         "thickness": 0.0,
-        "material": null
+        "material": null,
+        "permittivity": 0,
+        "lossTangent": 0
       },
       {
         "zIndex": 3,
         "layerName": "Top Solder Mask Layer",
         "kind": "other",
-        "thickness": 0.01,
+        "thickness": 0.01001,
         "material": null,
         "permittivity": 3.3,
         "lossTangent": 0.02
@@ -49,7 +51,9 @@
         "layerName": "Top Layer",
         "kind": "copper",
         "thickness": 0.03503,
-        "material": null
+        "material": null,
+        "permittivity": 0,
+        "lossTangent": 0
       },
       {
         "zIndex": 1001,
@@ -65,13 +69,15 @@
         "layerName": "Bottom Layer",
         "kind": "copper",
         "thickness": 0.035,
-        "material": null
+        "material": null,
+        "permittivity": 0,
+        "lossTangent": 0
       },
       {
         "zIndex": 10000,
         "layerName": "Bottom Solder Mask Layer",
         "kind": "other",
-        "thickness": 0.01,
+        "thickness": 0.01001,
         "material": null,
         "permittivity": 3.3,
         "lossTangent": 0.02
@@ -81,14 +87,18 @@
         "layerName": "Bottom Paste Mask Layer",
         "kind": "other",
         "thickness": 0.0,
-        "material": null
+        "material": null,
+        "permittivity": 0,
+        "lossTangent": 0
       },
       {
         "zIndex": 10002,
         "layerName": "Bottom Silkscreen Layer",
         "kind": "other",
         "thickness": 0.0,
-        "material": null
+        "material": null,
+        "permittivity": 0,
+        "lossTangent": 0
       }
     ],
     "_summary": {
@@ -98,8 +108,8 @@
       "zero_thickness_layers": 4
     },
     "_check": {
-      "sum_mm": 1.60003,
-      "total_mm": 1.60003,
+      "sum_mm": 1.60005,
+      "total_mm": 1.60005,
       "delta_pct": 0.0,
       "tolerance": 0.01,
       "self_consistent": true
@@ -413,7 +423,7 @@
   },
   "board": {
     "boardName": "Board1",
-    "pcbUuid": "da4e1925b7531f67",
+    "pcbUuid": "bcd6a3d6356567ec",
     "pcbName": "PCB1"
   },
   "_missing": [

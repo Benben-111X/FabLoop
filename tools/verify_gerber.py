@@ -31,6 +31,12 @@ import re
 import sys
 import zipfile
 
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from model.units import to_mm    # noqa: E402  换算只走 units.py
+
 # %ADD20C,0.508*%   /  %ADD11R,6.49986X5.99948*%
 _APERTURE = re.compile(r"%ADD(\d+)([A-Z]+),([0-9.X]+)\*%")
 # G54D20* 或 D20*
@@ -102,6 +108,234 @@ def parse_drill(text: str) -> dict[str, tuple[float, int]]:
         if cur and s.startswith("X") and "Y" in s:
             hits[cur] += 1
     return {k: (dia[k], hits[k]) for k in dia if hits[k]}
+
+
+# --------------------------------------------------------------------------
+# 板框包含检查：焊盘、钻孔、走线，是不是真的都在板框里？
+#
+# 为什么要有这一节：这个工具原来只数孔径「在不在」，不看它们**画在哪**。
+# 于是 A/B 对照板导出的 Gerber 里，板框在 Y∈[-50, 0]、焊盘和安装孔在 Y∈[0, 50]，
+# 文件级校验照样全绿 —— 数值都对，只是板框画在了焊盘的镜像一侧，打出来是废板。
+#
+# 这项检查刻意**不依赖任何关于坐标系的信念**：同一包 Gerber 里各层必然共坐标系，
+# 所以只拿文件和文件比。设计侧的解析器怎么理解坐标系，在这里无关紧要。
+# --------------------------------------------------------------------------
+
+OUTLINE_LAYER = "Gerber_BoardOutlineLayer.GKO"
+COPPER_LAYERS = ("Gerber_TopLayer.GTL", "Gerber_BottomLayer.GBL")
+DRILL_PTH = "Drill_PTH_Through.DRL"
+DRILL_FILES = (DRILL_VIA, DRILL_NPTH, DRILL_PTH)
+
+_FORMAT = re.compile(r"^%FSLAX(\d)(\d)Y(\d)(\d)\*%$", re.MULTILINE)
+_MODE = re.compile(r"^%MO(IN|MM)\*%$", re.MULTILINE)
+_OP = re.compile(r"^(?:G0?[123])?(?:X(-?\d+))?(?:Y(-?\d+))?(?:I(-?\d+))?"
+                 r"(?:J(-?\d+))?D0([123])\*?$")
+_DRILL_MODE = re.compile(r"^(METRIC|INCH)")
+# 端点重合的容差（mm）：取格式分辨率的 2 倍，4.5 格式即 2e-5 mm
+_CLOSE_TOL = 2e-5
+
+
+def _gerber_scale(text: str) -> float:
+    """一个坐标单位等于多少 mm。认不出格式就报错，不猜。"""
+    m_fmt, m_mode = _FORMAT.search(text), _MODE.search(text)
+    if not m_fmt or not m_mode:
+        raise GerberError("Gerber 头里找不到 %FSLAX..% 或 %MO..%，无法确定坐标单位")
+    decimals = int(m_fmt.group(2))
+    unit = "mm" if m_mode.group(1) == "MM" else "inch"
+    return to_mm(1.0, unit) / (10 ** decimals)
+
+
+def _aperture_extent(shape: str, size: str) -> tuple[float, float] | None:
+    """孔径的 (半宽, 半高) mm。认不出的形状返回 None = 不判压边，只判中心。"""
+    try:
+        if shape == "C":
+            half = float(size) / 2
+            return half, half
+        if shape in ("R", "O"):
+            w, h = (float(x) for x in size.split("X")[:2])
+            return w / 2, h / 2
+    except ValueError:
+        return None
+    return None
+
+
+def read_layer(text: str) -> dict:
+    """把一层 Gerber 读成几何：走线端点、焊盘闪光（带半宽高）、板框路径。
+
+    支持模态坐标（只给 X 或只给 D01 的行）—— 嘉立创导出的文件两种写法都有。
+    圆弧（G02/G03，带 I/J）只记次数、按端点处理：它只会让板框比端点连线**多**出去一块，
+    所以包含检查不会因此误报，板框尺寸则标 `arcs` 提醒是近似。
+    """
+    scale = _gerber_scale(text)
+    aps = parse_apertures(text)
+    cur = (0.0, 0.0)
+    cur_ap: tuple[str, str] | None = None
+    draws: list[tuple[float, float]] = []
+    flashes: list[tuple[float, float, float, float]] = []       # x, y, 半宽, 半高
+    chain: list[tuple[float, float]] = []
+    paths: list[list[tuple[float, float]]] = []
+    arcs = 0
+
+    for raw in text.splitlines():
+        s = raw.strip()
+        if s.startswith("%") or not s:
+            continue
+        if "G04" in s:
+            continue
+        # 操作码要先于孔径选择判断：`D03*` 是「在当前位置放盘」，
+        # 而 `D10*` / `G54D10*` 才是「选中 10 号孔径」。顺序反了，
+        # 模态写法的闪光会被当成选孔径而整行跳过 —— 盘数就少了一截。
+        m = _OP.match(s)
+        if not m:
+            sel = _SELECT.match(s)
+            if sel:
+                cur_ap = aps.get(sel.group(1))
+            continue
+        op = m.group(5)
+        x = cur[0] if m.group(1) is None else int(m.group(1)) * scale
+        y = cur[1] if m.group(2) is None else int(m.group(2)) * scale
+        if op == "2":
+            # 空走 = 上一条路径到此为止，新路径从这个点开始
+            if len(chain) > 1:
+                paths.append(chain)
+            chain = [(x, y)]
+        elif op == "1":
+            if (m.group(3) or m.group(4)):
+                arcs += 1
+            if not chain:
+                chain = [cur]
+            chain.append((x, y))
+            draws.append((x, y))
+        else:                                       # D03 闪光
+            ext = _aperture_extent(*cur_ap) if cur_ap else None
+            hw, hh = ext if ext else (0.0, 0.0)
+            flashes.append((x, y, hw, hh))
+        cur = (x, y)
+    if len(chain) > 1:
+        paths.append(chain)
+
+    open_paths = sum(
+        1 for p in paths
+        if abs(p[0][0] - p[-1][0]) > _CLOSE_TOL or abs(p[0][1] - p[-1][1]) > _CLOSE_TOL)
+    return {"draws": draws, "flashes": flashes, "paths": paths,
+            "open_paths": open_paths, "arcs": arcs}
+
+
+def read_drill_points(text: str) -> list[tuple[float, float]]:
+    """钻孔文件里的每一个孔心（mm）。"""
+
+    mode = None
+    pts: list[tuple[float, float]] = []
+    in_body = False                      # 遇到第一个 %（M48 头结束）之后才是坐标
+    for raw in text.splitlines():
+        s = raw.strip()
+        m = _DRILL_MODE.match(s)
+        if m:
+            mode = m.group(1)
+            continue
+        if s == "%":
+            in_body = True
+            continue
+        if not in_body or mode is None:
+            continue
+        m2 = re.match(r"^X(-?[\d.]+)Y(-?[\d.]+)$", s)
+        if not m2:
+            continue
+        unit = "mm" if mode == "METRIC" else "inch"
+        pts.append((to_mm(float(m2.group(1)), unit), to_mm(float(m2.group(2)), unit)))
+    return pts
+
+
+def _extent(pts) -> dict | None:
+    if not pts:
+        return None
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    return {"x_min": round(min(xs), 5), "x_max": round(max(xs), 5),
+            "y_min": round(min(ys), 5), "y_max": round(max(ys), 5),
+            "width": round(max(xs) - min(xs), 5), "height": round(max(ys) - min(ys), 5)}
+
+
+def frame_check(zip_path: pathlib.Path, sample: int = 5) -> dict:
+    """同一包 Gerber 内：焊盘/走线/钻孔是否都落在板框包围盒里。
+
+    返回 `ok`：只有「有闭合板框，且铜与钻孔没有一个落在框外」才为 True。
+    拿不到板框时 `ok` 也是 False —— 没有板框就没有「在板内」这回事。
+    """
+    res: dict = {"zip": pathlib.Path(zip_path).name, "ok": False, "reason": None,
+                 "outline": None, "copper": None, "drills": None}
+    try:
+        with zipfile.ZipFile(zip_path) as z:
+            names = set(z.namelist())
+            if OUTLINE_LAYER not in names:
+                res["reason"] = f"包里没有 {OUTLINE_LAYER}"
+                return res
+            ol = read_layer(z.read(OUTLINE_LAYER).decode("utf-8", errors="replace"))
+            box = _extent([p for path in ol["paths"] for p in path])
+            if box is None:
+                res["reason"] = "板框层里没有任何画线"
+                return res
+            box["paths"], box["open_paths"], box["arcs"] = len(ol["paths"]), ol["open_paths"], ol["arcs"]
+            res["outline"] = box
+
+            outside: list[str] = []
+            n_pts = 0
+            for name in COPPER_LAYERS:
+                if name not in names:
+                    continue
+                lay = read_layer(z.read(name).decode("utf-8", errors="replace"))
+                for (x, y) in lay["draws"]:
+                    n_pts += 1
+                    if not (box["x_min"] <= x <= box["x_max"] and box["y_min"] <= y <= box["y_max"]):
+                        outside.append(f"{name[-3:]} 走线端点 ({x:.3f}, {y:.3f})")
+                for (x, y, hw, hh) in lay["flashes"]:
+                    n_pts += 1
+                    if not (box["x_min"] <= x <= box["x_max"] and box["y_min"] <= y <= box["y_max"]):
+                        outside.append(f"{name[-3:]} 焊盘中心 ({x:.3f}, {y:.3f}) 在板外")
+                    elif (x - hw < box["x_min"] or x + hw > box["x_max"]
+                          or y - hh < box["y_min"] or y + hh > box["y_max"]):
+                        outside.append(f"{name[-3:]} 焊盘 ({x:.3f}, {y:.3f}) 压到板边")
+            res["copper"] = {"points": n_pts, "outside": len(outside),
+                             "samples": outside[:sample]}
+
+            d_out: list[str] = []
+            d_pts: list[tuple[float, float]] = []
+            for name in DRILL_FILES:
+                if name in names:
+                    d_pts += read_drill_points(z.read(name).decode("utf-8", errors="replace"))
+            for (x, y) in d_pts:
+                if not (box["x_min"] <= x <= box["x_max"] and box["y_min"] <= y <= box["y_max"]):
+                    d_out.append(f"孔心 ({x:.3f}, {y:.3f}) 在板外")
+            res["drills"] = {"hits": len(d_pts), "outside": len(d_out), "samples": d_out[:sample]}
+    except zipfile.BadZipFile as exc:
+        res["reason"] = f"不是有效的 zip：{exc}"
+        return res
+
+    problems = (ol["open_paths"] > 0) + res["copper"]["outside"] + res["drills"]["outside"]
+    if ol["open_paths"]:
+        res["reason"] = f"板框有 {ol['open_paths']} 条路径没有闭合"
+    elif problems:
+        res["reason"] = (f"{res['copper']['outside']} 处铜、{res['drills']['outside']} 个孔落在板框外"
+                         "（板框与焊盘很可能画在了镜像两侧）")
+    res["ok"] = problems == 0
+    return res
+
+
+def render_frame(fc: dict, title: str) -> list[str]:
+    o, c, d = fc["outline"], fc["copper"], fc["drills"]
+    if o is None:
+        return [f"## {title}", "", f"- ✗ 无法检查：{fc['reason']}"]
+    out = [f"## {title}", "",
+           f"- 板框 [文件]：X {o['x_min']:.3f}..{o['x_max']:.3f}，Y {o['y_min']:.3f}..{o['y_max']:.3f} mm"
+           f"（{o['width']:.3f} × {o['height']:.3f} mm，{o['paths']} 条路径，{o['open_paths']} 条未闭合"
+           + (f"，含 {o['arcs']} 段圆弧按端点近似" if o["arcs"] else "") + "）",
+           f"- 铜 [文件]：{c['points']} 个点，{c['outside']} 个落在板框外",
+           f"- 钻孔 [文件]：{d['hits']} 个孔，{d['outside']} 个落在板框外"]
+    if fc["ok"]:
+        out.append("- ✓ 焊盘、走线、钻孔全部落在板框内")
+    else:
+        out.append(f"- ✗ {fc['reason']}")
+        out += [f"  - {s}" for s in (c["samples"] + d["samples"])[:6]]
+    return out
 
 
 def read_member(zip_path: pathlib.Path, name: str) -> str:
@@ -256,6 +490,16 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"- ✗ {m}")
         else:
             print("- ✓ 设计里的每个线宽/盘径/钻孔都在文件里找到了同值同源的实例")
+
+    # 板框包含检查先于一切数值对照：板框画错位置时，孔径再准也是废板
+    for label, zp in (("A 版", args.a), ("B 版", args.b)):
+        if zp is None:
+            continue
+        fc = frame_check(zp)
+        print()
+        print("\n".join(render_frame(fc, f"板框包含检查（{label} {zp.name}）")))
+        if not fc["ok"]:
+            bad += 1
 
     if inv_b:
         print()

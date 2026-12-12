@@ -32,8 +32,23 @@
 //    全部无效，孔会被写成「跟盘径一样大」。但这不影响修复：环宽 = (盘径 − 孔径)/2，
 //    加大盘径就够了，而且孔径是机械约束（元件引脚要插得进），本来就不该为了
 //    迁就工艺档去缩小它。因此本执行器**只改盘径，不动孔径**。
-const out = { actions: [], summary: {} };
+const out = { actions: [], summary: {}, warnings: [] };
 const list = (x) => (Array.isArray(x) ? x : (x ? [x] : []));
+
+// 图元集合的取法必须各自兜住。
+// 实测：某些板子上 `pcb_PrimitivePad.getAll()` 会在 API 内部对 null 做 map 而抛
+// `TypeError: Cannot read properties of null (reading 'map')` —— 错在平台侧，
+// 但后果是整次修复一条都没改，而日志里只有一行看不懂的 TypeError。
+// 这里逐个取、逐个记账：拿不到的那一类只是「这次修不了它」，不该拖垮其它类。
+const safeGet = async (getter, name) => {
+  try {
+    const v = await getter();
+    return list(v);
+  } catch (e) {
+    out.warnings.push(`${name}.getAll() 抛错，按空集处理：` + String(e && e.message || e).slice(0, 120));
+    return [];
+  }
+};
 
 const MM = 1 / 0.0254;                       // 1 mm = 39.3700787 mil
 const toMm = (v) => +(v * 0.0254).toFixed(6);
@@ -52,10 +67,10 @@ try {
   if (!actions.length) throw new Error('args.actions 为空，没有要改的东西');
 
   // 拍一张动工前的快照：任何一条改动都能凭它回滚，也让报告能写「改前是多少」
-  const pads = list(await eda.pcb_PrimitivePad.getAll());
-  const polys = list(await eda.pcb_PrimitivePolyline.getAll());
-  const lines = list(await eda.pcb_PrimitiveLine.getAll()).concat([]);
-  const vias = list(await eda.pcb_PrimitiveVia.getAll());
+  const pads = await safeGet(() => eda.pcb_PrimitivePad.getAll(), 'PrimitivePad');
+  const polys = await safeGet(() => eda.pcb_PrimitivePolyline.getAll(), 'PrimitivePolyline');
+  const lines = await safeGet(() => eda.pcb_PrimitiveLine.getAll(), 'PrimitiveLine');
+  const vias = await safeGet(() => eda.pcb_PrimitiveVia.getAll(), 'PrimitiveVia');
   out.snapshot = { pads: pads.length, polylines: polys.length, lines: lines.length, vias: vias.length };
 
   const padShapeMm = (p) => {
@@ -76,7 +91,72 @@ try {
       errors: [],
     };
     try {
-      if (act.kind === 'pad_size') {
+      if (act.kind === 'via_resize') {
+        // 孔与外径一起改，**同一次 done**。
+        //
+        // 为什么合并：孔环 = (外径 − 孔径) / 2。分两条动作改，中间会出现
+        // 「孔变大了、外径还没跟上」的瞬间，孔环先变负；而且第二条按「当前尺寸」
+        // 匹配会因为第一条已经改了尺寸而失配，修到一半就停下。
+        //
+        // 为什么现在敢碰孔径了：这一点推翻了我先前的结论。Pad 的
+        // `setState_Hole(['ROUND', v])` 确实四种写法全无效，但 Via 有专用 setter
+        // `setState_HoleDiameter`，实测把 10 mil 改到 11.8 mil 生效、可回读、可落盘。
+        // 所以规则要改成「**元件焊盘孔不动**（那是引脚机械约束），过孔孔可以往上改」。
+        //
+        // 但值照样被量化到 0.1 mil：请求 0.300 mm（11.811 mil）存成 11.8 mil
+        // = 0.29972 mm，**仍低于板厂 viaInnerdiameterMin 0.300**。所以目标必须向上取整。
+        const targetHole = quantUpMm(act.to_hole_mm);
+        const targetDia = quantUpMm(act.to_dia_mm);
+        rec.to_hole_mm_quantized = +targetHole.toFixed(6);
+        rec.to_dia_mm_quantized = +targetDia.toFixed(6);
+        rec.quant_delta_mm = +(targetHole - act.to_hole_mm).toFixed(6);
+
+        const hits = vias.filter((v) => {
+          if (act.net && v.getState_Net() !== act.net) return false;
+          const hole = toMm(v.getState_HoleDiameter());
+          // 有 from_hole_mm 就按它筛，避免把已经合格的孔一起放大
+          if (act.from_hole_mm != null && !near(hole, act.from_hole_mm)) return false;
+          return true;
+        });
+        rec.matched = hits.length;
+        if (!hits.length) {
+          rec.errors.push(`没有孔径≈${act.from_hole_mm} mm 且网络=${act.net} 的过孔`);
+        }
+
+        for (const v of hits) {
+          const id = v.getState_PrimitiveId();
+          const b = { hole_mm: toMm(v.getState_HoleDiameter()),
+                      dia_mm: toMm(v.getState_Diameter()) };
+          b.ring_mm = +(((b.dia_mm - b.hole_mm) / 2).toFixed(6));
+          const locked = (() => { try { return !!v.getState_PrimitiveLock(); } catch (e) { return false; } })();
+          if (locked) { rec.errors.push(`${id} 已锁定，跳过`); continue; }
+          if (dryRun) {
+            rec.changed.push({ id, before_mm: b, dry_run: true,
+                               after_hole_mm: rec.to_hole_mm_quantized,
+                               after_dia_mm: rec.to_dia_mm_quantized });
+            continue;
+          }
+          const a = v.toAsync();
+          a.setState_HoleDiameter(targetHole * MM);
+          a.setState_Diameter(targetDia * MM);
+          await a.done();
+
+          const ref = await eda.pcb_PrimitiveVia.get(id);
+          const af = { hole_mm: toMm(ref.getState_HoleDiameter()),
+                       dia_mm: toMm(ref.getState_Diameter()) };
+          af.ring_mm = +(((af.dia_mm - af.hole_mm) / 2).toFixed(6));
+          rec.changed.push({
+            id, before_mm: b, after_mm: af,
+            // 分开报：环够不够（修复成不成）／孔够不够板厂下限（做不做得出来）
+            meets_required: act.required_ring_mm == null ? null
+              : af.ring_mm >= act.required_ring_mm - 1e-9,
+            hole_meets_required: act.required_hole_mm == null ? null
+              : af.hole_mm >= act.required_hole_mm - 1e-9,
+            readback_ok: near(af.hole_mm, rec.to_hole_mm_quantized, 0.0005)
+              && near(af.dia_mm, rec.to_dia_mm_quantized, 0.0005),
+          });
+        }
+      } else if (act.kind === 'pad_size') {
         // 目标值向上对齐到实际存储网格，避免「修完还差一点点」
         const target = quantUpMm(act.to_mm);
         rec.to_mm_quantized = +target.toFixed(6);

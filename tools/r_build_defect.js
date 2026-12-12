@@ -44,12 +44,14 @@ try {
 
   const X0 = 0, Y0 = 0, W = mm(60), H = mm(50);
 
-  // 板框：闭合折线。多边形源用 SVG 坐标（Y 向下），所以要取反一次。
+  // 板框：闭合折线。多边形源数值即图元坐标，Y **不**取反。
+  // （原先按 NOTES 第 11 条取反，板框因此被画到 Y∈[-H, 0]，与孔/焊盘镜像；
+  //   已造的板需要就地重画板框，见 r_fix_outline.js。）
   const pts = [X0, Y0, X0 + W, Y0, X0 + W, Y0 + H, X0, Y0 + H, X0, Y0];
   const src = [];
   for (let i = 0; i < pts.length; i += 2) {
     if (i) src.push('L');
-    src.push(pts[i], -pts[i + 1]);
+    src.push(pts[i], pts[i + 1]);
   }
   const outline = await eda.pcb_PrimitivePolyline.create(
     '', 11, eda.pcb_MathPolygon.createPolygon(src), mm(0.2), false);

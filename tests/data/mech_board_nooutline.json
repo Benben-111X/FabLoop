@@ -1,33 +1,72 @@
 {
  "ok": true,
- "warnings": [
-  "工程内有 1 个游离的 PCB 文档（未被任何 Board 引用，疑似删板残留），已跳过；本次抽取正常挂载的板。"
+ "steps": [
+  {
+   "k": "pcbCount",
+   "v": 1
+  },
+  {
+   "k": "pcbBoarded",
+   "v": 1
+  },
+  {
+   "k": "pcbOrphan",
+   "v": 0
+  },
+  {
+   "k": "boardSelectedBy",
+   "v": "current"
+  },
+  {
+   "k": "tabId",
+   "v": "bcd6a3d6356567ec@7953c66852021e496914b7a7e5c10ab09cd7bd4504f8b3ede0dea84e01ce37ea"
+  },
+  {
+   "k": "readyState",
+   "v": true
+  },
+  {
+   "k": "layerCount",
+   "v": 9
+  },
+  {
+   "k": "componentCount",
+   "v": 2
+  },
+  {
+   "k": "outlinePrimitives",
+   "v": 0
+  },
+  {
+   "k": "holePads",
+   "v": 7
+  },
+  {
+   "k": "dfmAvailable",
+   "v": false
+  }
  ],
+ "warnings": [],
  "project": {
-  "uuid": "825c368191158aeaa2a713c90a0749853365d98f9acadf2383427a584ba601e9",
-  "name": "FLE4_MECH_1797065889588",
+  "uuid": "7953c66852021e496914b7a7e5c10ab09cd7bd4504f8b3ede0dea84e01ce37ea",
+  "name": "FLR_FRAME_1797089025437_1",
   "itemType": "Project"
  },
  "pcbs": [
   {
    "boardName": "Board1",
-   "pcbUuid": "da4e1925b7531f67",
+   "pcbUuid": "bcd6a3d6356567ec",
    "pcbName": "PCB1"
-  },
-  {
-   "boardName": null,
-   "pcbUuid": "855aba2be6c088c4",
-   "pcbName": "PCB2"
   }
  ],
  "board": {
   "boardName": "Board1",
-  "pcbUuid": "da4e1925b7531f67",
+  "pcbUuid": "bcd6a3d6356567ec",
   "pcbName": "PCB1"
  },
  "stackup": {
   "unit": "mil",
-  "totalThickness": 62.99311199999999,
+  "totalThickness": 62.994,
   "layers": [
    {
     "layerId": 3,
@@ -36,8 +75,8 @@
     "kind": "other",
     "material": null,
     "thickness": 0,
-    "permittivity": null,
-    "lossTangent": null,
+    "permittivity": 0,
+    "lossTangent": 0,
     "isKeepIsland": true,
     "zIndex": 1
    },
@@ -48,8 +87,8 @@
     "kind": "other",
     "material": null,
     "thickness": 0,
-    "permittivity": null,
-    "lossTangent": null,
+    "permittivity": 0,
+    "lossTangent": 0,
     "isKeepIsland": true,
     "zIndex": 2
    },
@@ -59,7 +98,7 @@
     "layerType": "TOP_SOLDER_MASK",
     "kind": "other",
     "material": "",
-    "thickness": 0.3937007,
+    "thickness": 0.394,
     "permittivity": 3.3,
     "lossTangent": 0.02,
     "isKeepIsland": true,
@@ -71,9 +110,9 @@
     "layerType": "TOP",
     "kind": "copper",
     "material": null,
-    "thickness": 1.3789524499999999,
-    "permittivity": null,
-    "lossTangent": null,
+    "thickness": 1.379,
+    "permittivity": 0,
+    "lossTangent": 0,
     "isKeepIsland": true,
     "zIndex": 1000
    },
@@ -83,7 +122,7 @@
     "layerType": "SUBSTRATE",
     "kind": "dielectric",
     "material": "FR4",
-    "thickness": 59.448805699999994,
+    "thickness": 59.449,
     "permittivity": 4.5,
     "lossTangent": 0,
     "isKeepIsland": true,
@@ -95,9 +134,9 @@
     "layerType": "BOTTOM",
     "kind": "copper",
     "material": null,
-    "thickness": 1.37795245,
-    "permittivity": null,
-    "lossTangent": null,
+    "thickness": 1.3779999999999997,
+    "permittivity": 0,
+    "lossTangent": 0,
     "isKeepIsland": true,
     "zIndex": 9000
    },
@@ -107,7 +146,7 @@
     "layerType": "BOT_SOLDER_MASK",
     "kind": "other",
     "material": "",
-    "thickness": 0.3937007,
+    "thickness": 0.394,
     "permittivity": 3.3,
     "lossTangent": 0.02,
     "isKeepIsland": true,
@@ -120,8 +159,8 @@
     "kind": "other",
     "material": null,
     "thickness": 0,
-    "permittivity": null,
-    "lossTangent": null,
+    "permittivity": 0,
+    "lossTangent": 0,
     "isKeepIsland": true,
     "zIndex": 10001
    },
@@ -132,8 +171,8 @@
     "kind": "other",
     "material": null,
     "thickness": 0,
-    "permittivity": null,
-    "lossTangent": null,
+    "permittivity": 0,
+    "lossTangent": 0,
     "isKeepIsland": true,
     "zIndex": 10002
    }
@@ -153,7 +192,8 @@
    "vias": 0,
    "pours": 0,
    "min_width": null,
-   "drills": []
+   "drills": [],
+   "rings": []
   },
   {
    "name": "GND",
@@ -162,7 +202,8 @@
    "vias": 0,
    "pours": 0,
    "min_width": null,
-   "drills": []
+   "drills": [],
+   "rings": []
   },
   {
    "name": "VBUS_IN",
@@ -171,7 +212,8 @@
    "vias": 0,
    "pours": 0,
    "min_width": null,
-   "drills": []
+   "drills": [],
+   "rings": []
   },
   {
    "name": "MOT_U",
@@ -180,7 +222,8 @@
    "vias": 0,
    "pours": 0,
    "min_width": null,
-   "drills": []
+   "drills": [],
+   "rings": []
   },
   {
    "name": "MOT_V",
@@ -189,7 +232,8 @@
    "vias": 0,
    "pours": 0,
    "min_width": null,
-   "drills": []
+   "drills": [],
+   "rings": []
   }
  ],
  "components": [
@@ -258,7 +302,7 @@
    "supplierId": "C9900004348",
    "manufacturerId": "XH2.54-2P",
    "layer": 1,
-   "x": 3181.1023999999998,
+   "x": 3181.1024,
    "y": 2236.2205,
    "rotation": 0,
    "props": {
@@ -319,7 +363,7 @@
   },
   "holes": [
    {
-    "id": "005474b6622c7cb0",
+    "id": "650f46726199a2b0",
     "from_component": false,
     "padNumber": "H1",
     "layer": 12,
@@ -339,7 +383,7 @@
     "net": ""
    },
    {
-    "id": "fd37d4396e8b7990",
+    "id": "9e34d26d0a412d84",
     "from_component": false,
     "padNumber": "H2",
     "layer": 12,
@@ -359,7 +403,7 @@
     "net": ""
    },
    {
-    "id": "eaa3576d21594ab2",
+    "id": "7388811a1d771aa2",
     "from_component": false,
     "padNumber": "H3",
     "layer": 12,
@@ -379,7 +423,7 @@
     "net": ""
    },
    {
-    "id": "b2e93da55525a2f2",
+    "id": "43f35adb9d22b329",
     "from_component": false,
     "padNumber": "H4",
     "layer": 12,
@@ -399,7 +443,7 @@
     "net": ""
    },
    {
-    "id": "7ccfc255a2b0751a",
+    "id": "88d364371a6628bb",
     "from_component": false,
     "padNumber": "TP1",
     "layer": 12,
@@ -419,7 +463,7 @@
     "net": "GND"
    },
    {
-    "id": "1c09e58767c26cef",
+    "id": "c2a320d1c5973794",
     "from_component": false,
     "padNumber": "H5",
     "layer": 12,
@@ -439,7 +483,7 @@
     "net": ""
    },
    {
-    "id": "2cbb3cbc26450eab",
+    "id": "4c4803cc9ce1f2f3",
     "from_component": false,
     "padNumber": "H6",
     "layer": 12,
@@ -457,6 +501,23 @@
     "plated": false,
     "padType": 0,
     "net": ""
+   }
+  ]
+ },
+ "dfm_raw": {
+  "availability": {
+   "available": false,
+   "reason": "NOT_PRIVATE",
+   "buildType": "unknown"
+  },
+  "rules": null,
+  "check": null,
+  "attempts": [
+   {
+    "target": "checkDfm",
+    "ok": false,
+    "skipped": true,
+    "reason": "可用性探测为 false，未执行检查"
    }
   ]
  },

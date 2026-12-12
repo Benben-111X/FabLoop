@@ -10,8 +10,9 @@
 //   外加一个**金属化**过孔焊盘（接 GND，0.8 mm 孔），用来验
 //             「安装孔 ≠ 所有带孔的焊盘」——金属化 + 有网络的不该算安装孔
 //
-// 坐标陷阱：pcb_MathPolygon 的多边形源用 SVG 坐标系（Y 向下），
-// 而图元坐标是笛卡尔（Y 向上），所以建多边形时 Y 要取反。见 NOTES_platform。
+// 坐标：pcb_MathPolygon 的多边形源，(x, y) 数值就是图元坐标，**不取反**。
+// 原先这里写着「多边形源是 SVG 坐标系要取反」（NOTES 第 11 条，已作废）——
+// 照此造出来的板，Gerber 里板框在 Y 负侧、孔在 Y 正侧，孔全在板外。
 
 const out = { steps: [] };
 const note = (k, v) => out.steps.push({ k, v });
@@ -56,12 +57,12 @@ try {
   }
 
   // ---- 板框：闭合折线，画在板框层（11）----
-  // SVG 坐标 = Y 取反；首尾同点显式闭合，不依赖平台自动闭合
+  // Y 不取反（数值即图元坐标）；首尾同点显式闭合，不依赖平台自动闭合
   const pts = [X0, Y0, X0 + W, Y0, X0 + W, Y0 + H, X0, Y0 + H, X0, Y0];
   const src = [];
   for (let i = 0; i < pts.length; i += 2) {
     if (i) src.push('L');
-    src.push(pts[i], -pts[i + 1]);
+    src.push(pts[i], pts[i + 1]);
   }
   const polygon = eda.pcb_MathPolygon.createPolygon(src);
   const poly = await eda.pcb_PrimitivePolyline.create('', 11, polygon, mm(0.2), false);

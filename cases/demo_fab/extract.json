@@ -1,0 +1,266 @@
+{
+  "_extracted_by": "tools/extract.py",
+  "_stage": "E1 叠层 + E2 网络与几何 + E3 器件与相 + E4 结构与固定接口 + E5 DFM 采信",
+  "units": {
+    "primitive": "mil",
+    "stackup": "mil",
+    "warnings": [
+      "介质层 Dielectric1 的 lossTangent 报 0，实际 FR-4 约 0.02 —— 多半是工艺单未配。本报告的载流与热阻计算不依赖它，但要做阻抗或损耗分析前必须先补。",
+      "官方 DFM 未执行：当前是标准（在线）构建，官方 DFM 引擎仅在私有化构建提供；本次只出本地预检（0 条），不代表制板风险已被官方判定。"
+    ],
+    "_note": "R0 实测：PCB 图元与叠层内部单位均为 mil，见 docs/NOTES_units.md；本文件里所有 *_mm 字段已换算完毕，可直接用于计算"
+  },
+  "project": {
+    "name": "FLR_DEFECT_1797079458323",
+    "revision": null,
+    "eda_version": null
+  },
+  "stackup": {
+    "unit": "mm",
+    "totalThickness": 1.60005,
+    "layers": [
+      {
+        "zIndex": 1,
+        "layerName": "Top Silkscreen Layer",
+        "kind": "other",
+        "thickness": 0.0,
+        "material": null,
+        "permittivity": 0,
+        "lossTangent": 0
+      },
+      {
+        "zIndex": 2,
+        "layerName": "Top Paste Mask Layer",
+        "kind": "other",
+        "thickness": 0.0,
+        "material": null,
+        "permittivity": 0,
+        "lossTangent": 0
+      },
+      {
+        "zIndex": 3,
+        "layerName": "Top Solder Mask Layer",
+        "kind": "other",
+        "thickness": 0.01001,
+        "material": null,
+        "permittivity": 3.3,
+        "lossTangent": 0.02
+      },
+      {
+        "zIndex": 1000,
+        "layerName": "Top Layer",
+        "kind": "copper",
+        "thickness": 0.03503,
+        "material": null,
+        "permittivity": 0,
+        "lossTangent": 0
+      },
+      {
+        "zIndex": 1001,
+        "layerName": "Dielectric1",
+        "kind": "dielectric",
+        "thickness": 1.51,
+        "material": "FR4",
+        "permittivity": 4.5,
+        "lossTangent": 0
+      },
+      {
+        "zIndex": 9000,
+        "layerName": "Bottom Layer",
+        "kind": "copper",
+        "thickness": 0.035,
+        "material": null,
+        "permittivity": 0,
+        "lossTangent": 0
+      },
+      {
+        "zIndex": 10000,
+        "layerName": "Bottom Solder Mask Layer",
+        "kind": "other",
+        "thickness": 0.01001,
+        "material": null,
+        "permittivity": 3.3,
+        "lossTangent": 0.02
+      },
+      {
+        "zIndex": 10001,
+        "layerName": "Bottom Paste Mask Layer",
+        "kind": "other",
+        "thickness": 0.0,
+        "material": null,
+        "permittivity": 0,
+        "lossTangent": 0
+      },
+      {
+        "zIndex": 10002,
+        "layerName": "Bottom Silkscreen Layer",
+        "kind": "other",
+        "thickness": 0.0,
+        "material": null,
+        "permittivity": 0,
+        "lossTangent": 0
+      }
+    ],
+    "_summary": {
+      "copper_layers": 2,
+      "dielectric_layers": 1,
+      "other_layers": 6,
+      "zero_thickness_layers": 4
+    },
+    "_check": {
+      "sum_mm": 1.60005,
+      "total_mm": 1.60005,
+      "delta_pct": 0.0,
+      "tolerance": 0.01,
+      "self_consistent": true
+    }
+  },
+  "nets": [
+    {
+      "name": "N12",
+      "pins": 0,
+      "min_width_mm": 0.1016,
+      "vias": 1,
+      "via_drill_mm": 0.29972,
+      "min_ring_mm": 0.14986,
+      "is_plane": false,
+      "_lines": 1,
+      "_pours": 0,
+      "_rings": [
+        0.14986
+      ]
+    }
+  ],
+  "phases": [],
+  "_phase_evidence": {
+    "judgements": [],
+    "notes": [
+      "全板 0 颗器件里没有识别到电感（储能元件），不按多相拓扑解析；相参数留空而不是填 0"
+    ],
+    "problems": [],
+    "_note": "相识别是推定不是断言：每条相都带 switching_net/evidence，可逐条查"
+  },
+  "_net_counts": {
+    "nets": 1,
+    "with_traces": 1,
+    "pins": 0,
+    "vias": 1,
+    "unnamed_primitives": 0
+  },
+  "mech": {
+    "outline": {
+      "found": true,
+      "primitives": 1,
+      "arc_segments": 0,
+      "loops": 1,
+      "closed": true,
+      "unclosed_segments": 0,
+      "approx": null,
+      "layer": 11,
+      "bbox_mm": {
+        "x_min": 0.0,
+        "y_min": -0.0,
+        "x_max": 60.0,
+        "y_max": 50.0
+      },
+      "width_mm": 60.0,
+      "height_mm": 50.0,
+      "area_mm2": 3000.0,
+      "vertex_count": 4,
+      "origin_mm": {
+        "x": 0.0,
+        "y": -0.0
+      }
+    },
+    "holes": [],
+    "connectors": [],
+    "_counts": {
+      "holes": 0,
+      "mounting_holes": 0,
+      "connectors": 0,
+      "component_holes_skipped": 0
+    },
+    "findings": [
+      {
+        "code": "no_mounting_hole",
+        "severity": "notice",
+        "text": "板上没有非金属化安装孔：若该板靠连接器或外壳卡扣固定，可忽略；若有螺钉固定要求，说明孔没放或放成了金属化焊盘。",
+        "refs": []
+      },
+      {
+        "code": "no_connector",
+        "severity": "notice",
+        "text": "板上没有识别到连接器：若靠焊盘/排针外接，可忽略；若应有对外接口，说明连接器没放或封装没被识别成连接器。",
+        "refs": []
+      }
+    ],
+    "_note": "板框/孔的几何事实来自图元本身；findings 是参照常用工艺下限的提示，不是 DFM 判定 —— 判定权在官方 checkDfm（E5）。"
+  },
+  "dfm": {
+    "available": false,
+    "reason": "NOT_PRIVATE",
+    "reason_zh": "当前是标准（在线）构建，官方 DFM 引擎仅在私有化构建提供",
+    "build_type": "unknown",
+    "engine": "PCB_Dfm.checkDfm",
+    "issues": [],
+    "failed_items": null,
+    "warnings": [],
+    "rules_count": null,
+    "attempts": [
+      {
+        "target": "checkDfm",
+        "ok": false,
+        "skipped": true,
+        "reason": "可用性探测为 false，未执行检查"
+      }
+    ],
+    "availability_raw": {
+      "available": false,
+      "reason": "NOT_PRIVATE",
+      "buildType": "unknown"
+    },
+    "precheck": [],
+    "precheck_baseline": "标准工艺（1oz / 0.10mm 线距）",
+    "precheck_notes": [
+      "线宽与孔环均未触及基准档下限"
+    ],
+    "_invariant": "issues 只装官方 checkDfm 条目，数量与官方返回一致；FabLoop 的本地判断只进 precheck。available=false 时issues 恒为空**且不等于通过** —— 见 reason。"
+  },
+  "_verify": {
+    "method": "getAllPrimitivesByNet",
+    "nets": 1,
+    "ok": true,
+    "mismatch": []
+  },
+  "board": {
+    "boardName": "Board1",
+    "pcbUuid": "3bc99cbcc0d195ef",
+    "pcbName": "PCB1"
+  },
+  "_missing": [
+    {
+      "path": "project.revision",
+      "reason": "工程无版本号字段"
+    },
+    {
+      "path": "project.eda_version",
+      "reason": "平台未暴露版本号，需另查（E1 不含）"
+    },
+    {
+      "path": "stackup.layers[3].material",
+      "reason": "平台未返回材料名"
+    },
+    {
+      "path": "stackup.layers[5].material",
+      "reason": "平台未返回材料名"
+    },
+    {
+      "path": "components",
+      "reason": "探针未返回器件（E3 之前抽取的载荷不含该段）"
+    },
+    {
+      "path": "dfm.issues",
+      "reason": "官方 DFM 未执行：当前是标准（在线）构建，官方 DFM 引擎仅在私有化构建提供（reason=NOT_PRIVATE）"
+    }
+  ]
+}

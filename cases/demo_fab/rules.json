@@ -1,0 +1,56 @@
+{
+ "source": "JLCPCB Capability(Two Layers Board)",
+ "trackMinWidthMm": 0.127,
+ "trackDefaultWidthMm": 0.254,
+ "viaMinOuterMm": 0.5,
+ "viaMinInnerMm": 0.3,
+ "holeToHoleMm": 0.3,
+ "trackToTrackMm": 0.102,
+ "pasteExpansionMm": 0.0,
+ "maskExpansionMm": 0.0508,
+ "unconfiguredRules": [
+  "Copper Analysis / Acute Angle",
+  "Copper Analysis / Hole Falls on Pad",
+  "Copper Analysis / Bare Track Ends",
+  "Copper Analysis / Pad Hole Ring",
+  "Copper Analysis / Track Neckdown",
+  "Copper Analysis / Short Circuit Prompt",
+  "Copper Analysis / Minimum Copper Width",
+  "Drill Hole Analysis / No Connected Vias",
+  "Drill Hole Analysis / Hole Size",
+  "Drill Hole Analysis / NPTH to Copper",
+  "Silkscreen Analysis / Silkscreen to Pad",
+  "Silkscreen Analysis / Silkscreen to Hole",
+  "Silkscreen Analysis / Silkscreen Line Width"
+ ],
+ "warnings": [
+  "本规则集有 13 条规则未配置（含最小孔环），「官方 DRC 通过」不覆盖这些项。"
+ ],
+ "_invariant": "本表数值全部来自平台规则集，未做任何美化取整以外的加工；unconfiguredRules 里的规则在本规则集里是空数组，「没报」不等于「检查过」。",
+ "emptyRulesFromPlatform": [
+  "Copper Analysis / Acute Angle",
+  "Copper Analysis / Hole Falls on Pad",
+  "Copper Analysis / Bare Track Ends",
+  "Copper Analysis / Pad Hole Ring",
+  "Copper Analysis / Track Neckdown",
+  "Copper Analysis / Short Circuit Prompt",
+  "Copper Analysis / Minimum Copper Width",
+  "Drill Hole Analysis / No Connected Vias",
+  "Drill Hole Analysis / Hole Size",
+  "Drill Hole Analysis / NPTH to Copper",
+  "Silkscreen Analysis / Silkscreen to Pad",
+  "Silkscreen Analysis / Silkscreen to Hole",
+  "Silkscreen Analysis / Silkscreen Line Width",
+  "Solder Mask Analysis / Solder Mask Bridge",
+  "Solder Mask Analysis / SMask Opening Copper",
+  "Solder Mask Analysis / Pad Negative Opening"
+ ],
+ "allRuleConfigNames": [
+  "JLCPCB Capability(Two Layers Board)",
+  "JLCPCB Capability(Single Layer Board)",
+  "JLCPCB Capability(Multiple Layers Board)",
+  "JLCPCB Capability(High Frequency Board)",
+  "JLCPCB Capability(Aluminum Substrate Board)",
+  "JLCPCB Capability(Copper Substrate Board)"
+ ]
+}

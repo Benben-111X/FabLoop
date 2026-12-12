@@ -357,11 +357,16 @@ def normalize_mech(raw: object,
     """
     E4：板框 / 安装孔 / 连接器。
 
-    这一层只做三件事：**取反坐标系、换算单位、把判定交给 model/mech.py**。
+    这一层只做两件事：**换算单位、把判定交给 model/mech.py**。
     几何拼接、面积、孔到板边距离、发现清单全在纯函数里，能脱离编辑器单测。
 
     `coords` 是位号 -> 原始坐标（mil），来自载荷里的 components 段 ——
     classify.Component 刻意不带坐标（它只服务相识别），所以坐标另取。
+
+    **这里不翻转任何坐标轴。** 上一版对板框的 Y 取反（依据是官方文档那句
+    「多边形源是 SVG 坐标系」），而孔、器件的 Y 不取反 —— 于是板框和孔
+    被放进了两个不同的坐标系再比距离。Gerber 实测证明多边形源和图元坐标
+    数值直接对应，取反是错的（详见 model/mech.parse_polygon_source 的说明）。
     """
     warnings: list[str] = []
     missing: list[dict] = []
@@ -375,11 +380,11 @@ def normalize_mech(raw: object,
     parse_notes: list[str] = []
 
     def to_mm(x, y) -> tuple[float, float] | None:
-        """原始 mil + SVG 方向（Y 向下）-> mm + 笛卡尔方向。"""
+        """原始 mil -> mm。X、Y 同样处理，不取反（理由见函数说明）。"""
         xm, ym = ctx.geom_mm(x), ctx.geom_mm(y)
         if xm is None or ym is None:
             return None
-        return (xm, -ym)
+        return (xm, ym)
 
     segments: list[tuple] = []
     arc_count = 0

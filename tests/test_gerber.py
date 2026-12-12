@@ -138,3 +138,112 @@ def test_expected_from_design_derives_pad_from_drill_and_ring():
     exp = vg.expected_from_design(design)
     pads = [v for k, v, _ in exp if k == "C"]
     assert pads == [pytest.approx(0.5588)]  # 22 mil 盘径
+
+
+# ==========================================================================
+# 板框包含检查
+#
+# 这一组测试存在的理由是一块真实的废板：A/B 对照板的 Gerber 里板框在
+# Y∈[-50, 0]、焊盘和安装孔在 Y∈[0, 50]，而当时的文件级校验全绿 ——
+# 它只数孔径「在不在」，从不看「画在哪」。样本按 4.5 格式写：100000 = 1 mm。
+# ==========================================================================
+
+HEAD = "%FSLAX45Y45*%\n%MOMM*%\n"
+TAIL = "M02*\n"
+
+
+def _layer(body: str, apertures: str = "%ADD10C,1.0*%\n%ADD11R,2.0X1.0*%\n") -> str:
+    return HEAD + apertures + "G75*\n" + body + TAIL
+
+
+def _rect(x0, y0, x1, y1) -> str:
+    f = lambda v: int(round(v * 100000))        # noqa: E731
+    return (f"G01X{f(x0)}Y{f(y0)}D02*\nG01X{f(x1)}Y{f(y0)}D01*\n"
+            f"G01X{f(x1)}Y{f(y1)}D01*\nG01X{f(x0)}Y{f(y1)}D01*\n"
+            f"G01X{f(x0)}Y{f(y0)}D01*\n")
+
+
+DRILL_HEAD = (";TYPE=PLATED\nM48\nMETRIC,LZ,0000.00000\nT01C1.00000\n%\nG05\nG90\nT01\n")
+
+
+def _zip(tmp_path, outline: str | None, copper: str, drill: str | None = None,
+         name: str = "t.zip"):
+    import zipfile
+    p = tmp_path / name
+    with zipfile.ZipFile(p, "w") as z:
+        if outline is not None:
+            z.writestr(vg.OUTLINE_LAYER, _layer(outline))
+        z.writestr(vg.TOP_LAYER, _layer(copper))
+        if drill is not None:
+            z.writestr(vg.DRILL_PTH, DRILL_HEAD + drill + "M30\n")
+    return p
+
+
+def test_frame_check_passes_when_everything_is_inside(tmp_path):
+    z = _zip(tmp_path, _rect(0, 0, 10, 10),
+             "G54D10*\nG01X500000Y500000D03*\nG54D11*\nG01X200000Y800000D03*\n",
+             "X2.0Y2.0\nX8.0Y8.0\n")
+    fc = vg.frame_check(z)
+    assert fc["ok"], fc
+    assert fc["outline"]["width"] == pytest.approx(10.0)
+    assert fc["outline"]["height"] == pytest.approx(10.0)
+    assert fc["copper"] == {"points": 2, "outside": 0, "samples": []}
+    assert fc["drills"]["hits"] == 2 and fc["drills"]["outside"] == 0
+
+
+def test_frame_check_catches_mirrored_outline(tmp_path):
+    """A/B 对照板的实况：板框在 Y 负侧，铜和孔在 Y 正侧。必须判不通过。"""
+    z = _zip(tmp_path, _rect(0, -10, 10, 0),
+             "G54D10*\nG01X500000Y500000D03*\n", "X2.0Y2.0\n")
+    fc = vg.frame_check(z)
+    assert not fc["ok"]
+    assert fc["copper"]["outside"] == 1 and fc["drills"]["outside"] == 1
+    assert "镜像" in fc["reason"]
+    assert any("焊盘中心 (5.000, 5.000) 在板外" in s for s in fc["copper"]["samples"])
+    # 板框位置必须如实报告，不能被「搬」到焊盘那一侧
+    assert fc["outline"]["y_min"] == pytest.approx(-10.0) and fc["outline"]["y_max"] == 0
+
+
+def test_frame_check_reads_modal_coordinates(tmp_path):
+    """只给 X、只给 D01 的模态写法也要读对 —— 嘉立创的文件里两种写法都有。"""
+    z = _zip(tmp_path, _rect(0, 0, 10, 10), "G54D10*\nG01X500000Y500000D02*\nD03*\nX800000D03*\n",
+             None)
+    fc = vg.frame_check(z)
+    assert fc["ok"], fc
+    assert fc["copper"]["points"] == 2
+
+
+def test_frame_check_flags_pad_overhanging_edge(tmp_path):
+    """中心在板内、盘沿伸出板外的焊盘也算问题：伸出去的铜会被铣掉。"""
+    z = _zip(tmp_path, _rect(0, 0, 10, 10),
+             "G54D10*\nG01X980000Y500000D03*\n", None)          # 圆盘 Ø1，中心离板边 0.2
+    fc = vg.frame_check(z)
+    assert not fc["ok"] and fc["copper"]["outside"] == 1
+    assert "压到板边" in fc["copper"]["samples"][0]
+
+
+def test_frame_check_reports_open_outline(tmp_path):
+    three_sides = ("G01X0Y0D02*\nG01X1000000Y0D01*\nG01X1000000Y1000000D01*\n"
+                   "G01X0Y1000000D01*\n")
+    z = _zip(tmp_path, three_sides, "G54D10*\nG01X5000000Y5000000D03*\n", None)
+    fc = vg.frame_check(z)
+    assert not fc["ok"] and fc["outline"]["open_paths"] == 1
+    assert "没有闭合" in fc["reason"]
+
+
+def test_frame_check_without_outline_is_not_ok(tmp_path):
+    """没有板框就没有「在板内」这回事 —— 不能当成通过。"""
+    z = _zip(tmp_path, None, "G54D10*\nG01X5000000Y5000000D03*\n", None)
+    fc = vg.frame_check(z)
+    assert not fc["ok"] and fc["outline"] is None
+    assert vg.OUTLINE_LAYER in fc["reason"]
+
+
+def test_drill_points_handle_inch_mode():
+    text = "M48\nINCH,LZ,00.0000\nT01C039\n%\nG05\nT01\nX0.2Y0.2\nM30\n"
+    assert vg.read_drill_points(text) == [(pytest.approx(5.08), pytest.approx(5.08))]
+
+
+def test_unknown_format_is_an_error_not_a_guess():
+    with pytest.raises(vg.GerberError):
+        vg.read_layer("G01X100Y100D01*\nM02*\n")

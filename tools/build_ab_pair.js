@@ -75,12 +75,16 @@ const buildOne = async (tag, n12PadMil) => {
   const rec = { tag, n12_pad_mil: n12PadMil, steps: [] };
   const log = (k, v) => rec.steps.push({ k, v });
 
-  // 板框：闭合折线（层 11）。多边形源用 SVG 坐标，Y 取反（NOTES_platform 第 11 条）。
+  // 板框：闭合折线（层 11）。
+  // 多边形源的 (x, y) 数值就是图元坐标，**不取反**。
+  // 这里原来按 NOTES 第 11 条（已作废）对 Y 取反，结果板框被画到了 Y∈[-H, 0]，
+  // 而孔和焊盘在 Y∈[0, H] —— 导出的 Gerber 里板框和焊盘关于 X 轴镜像，
+  // 焊盘全在板外。解析器那时也取反，两头抵消，报告里看不出来。
   const pts = [0, 0, W, 0, W, H, 0, H, 0, 0];
   const src = [];
   for (let i = 0; i < pts.length; i += 2) {
     if (i) src.push('L');
-    src.push(pts[i], -pts[i + 1]);
+    src.push(pts[i], pts[i + 1]);
   }
   const poly = await eda.pcb_PrimitivePolyline.create(
     '', 11, eda.pcb_MathPolygon.createPolygon(src), mm(0.2), false);

@@ -52,8 +52,11 @@ def mech_of(path: Path) -> dict:
 # 1. 多边形源解析
 # ==========================================================================
 
-# 这是从真值板上读回来的原文（`getState_Polygon().getSource()`），
-# 注意 Y 是**负数** —— 多边形源用 SVG 坐标系，与图元坐标方向相反。
+# 这是早期真值板读回来的原文（`getState_Polygon().getSource()`）。
+# 注意 Y 是负数 —— 但这**不是**平台的规定，而是当年造板脚本自己取反写进去的
+# （NOTES 第 11 条，已作废）。读回来当然还是负的；曾拿这个「读回来是负的」
+# 当作「多边形源 Y 要取反」的证据，是循环论证。Gerber 证明数值直接对应、不取反。
+# 解析器不关心符号，这条样本继续用作 L 模式的格式样本。
 REAL_OUTLINE_SOURCE = [2000, -2000, "L", 4362.2047, -2000,
                        4362.2047, -3574.8031, 2000, -3574.8031, 2000, -2000]
 
@@ -74,14 +77,126 @@ def test_parse_arc_mode_takes_endpoint():
     assert arcs == 1, "圆弧数量要报出来，上层才能标 approx"
 
 
+def _closes(pts) -> bool:
+    """解析结果能否真的接成一个闭合环。点数对不对不算数，闭环才算数。"""
+    loops, leftovers = mech.stitch_loops(mech.chains_to_segments(pts))
+    return len(loops) == 1 and not leftovers
+
+
 def test_parse_rect_and_circle_modes():
     rect, arcs_r, _ = mech.parse_polygon_source(["R", 0, 0, 10, 20, 0, 0])
-    assert len(rect) == 4 and arcs_r == 0
-    assert set(rect) == {(0.0, 0.0), (10.0, 0.0), (10.0, 20.0), (0.0, 20.0)}
+    assert arcs_r == 0
+    # (x, y) 是 Y 最大的角：矩形占 y∈[y-h, y]，不是 [y, y+h]（见下方 Gerber 实测）
+    assert set(rect) == {(0.0, 0.0), (10.0, 0.0), (10.0, -20.0), (0.0, -20.0)}
 
     circle, arcs_c, notes_c = mech.parse_polygon_source(["CIRCLE", 0, 0, 5])
-    assert len(circle) == 16 and arcs_c == 1
+    assert arcs_c == 1
     assert any("近似" in n for n in notes_c)
+
+    # 这一版断言曾经是 `len(rect) == 4` / `len(circle) == 16`，把「缺一条闭合边」
+    # 钉成了正确答案：四角只连出 3 条边，任何矩形板框都被判「外形不封闭」。
+    # 真实板子（矩形板框）因此被报过一条 serious 假警报。
+    assert rect[0] == rect[-1], "矩形必须回到起点"
+    # 圆的末点来自 sin(2π)，浮点上差 1e-15 —— 这里只要求「回到了起点附近」，
+    # 是否真闭合成环交给下面按拼接容差判定。
+    assert abs(circle[0][0] - circle[-1][0]) < 1e-9 and abs(circle[0][1] - circle[-1][1]) < 1e-9
+    assert _closes(rect), "矩形板框必须接成闭合环"
+    assert _closes(circle), "圆形板框必须接成闭合环"
+
+
+def test_rect_outline_is_not_reported_open():
+    """端到端：矩形板框不得触发 outline_open，且尺寸要对。
+
+    555 原板（矩形板框）就是被这条假警报误伤的：报「1 条线段接不成闭合环
+    （3 段游离）」，而且因为没接成环，板框尺寸整个算不出来。
+    """
+    segs = mech.chains_to_segments(mech.parse_polygon_source(["R", 0, 0, 2000, 1000, 0, 0])[0])
+    loops, leftovers = mech.stitch_loops(segs)
+    assert loops and not leftovers
+    (x0, y0), (x1, y1) = mech.bbox(loops)
+    assert (round(x1 - x0, 6), round(y1 - y0, 6)) == (2000.0, 1000.0)
+
+
+# ---- 555 原板的板框：源数组原文，以及制造文件里量到的真值 ------------------
+# 真值的来源是导出的 Gerber（不是我的解析器、不是文档）：
+#   Gerber_BoardOutlineLayer.GKO  X 16.51000 .. 41.91000   Y -28.44800 .. -9.27100 (mm)
+#   Gerber_TopLayer.GTL 的焊盘    X 19.74841 .. 36.69769   Y -24.77125 .. -10.57879 (mm)
+# 焊盘坐标与 API 的 getState_X/Y 逐个吻合，说明 Gerber 与图元坐标是同一个坐标系。
+SOURCE_555 = ["R", 650, -365, 1000, 755, 0, 0]          # mil
+PADS_555_MIL = (777.5, 1444.8, -975.2, -416.5)           # x_min, x_max, y_min, y_max
+
+
+def _mm(v):
+    from model.units import to_mm
+    return to_mm(v, "mil")
+
+
+def test_rect_mode_matches_gerber_of_real_board():
+    """R 模式的 Y 范围必须与真实板子的 Gerber 一致：y∈[y-h, y]。
+
+    按 [y, y+h] 算会得到 Y∈[-9.906, 9.271] mm，而全部器件在 -24.8..-10.6 mm，
+    看起来像「所有器件都在板外 17 mm」—— 实际板子好好的，是解析错了。
+    """
+    pts, _, _ = mech.parse_polygon_source(SOURCE_555)
+    loops, leftovers = mech.stitch_loops(mech.chains_to_segments(pts))
+    assert len(loops) == 1 and not leftovers
+    (x0, y0), (x1, y1) = (tuple(_mm(v) for v in p) for p in mech.bbox(loops))
+
+    assert round(x0, 3) == 16.510 and round(x1, 3) == 41.910
+    assert round(y0, 3) == -28.448 and round(y1, 3) == -9.271
+    assert round(x1 - x0, 3) == 25.400 and round(y1 - y0, 3) == 19.177
+
+
+def test_real_board_pads_are_inside_outline_once_frame_is_right():
+    """同一坐标系下，555 的焊盘全部落在板框内 —— 和 Gerber 里看到的一样。
+
+    这条同时守住「解析器不翻转 Y」：只要哪天有人把 Y 取反加回来，
+    板框会跑到 9.3..28.4 mm，焊盘就全落到框外，这条立刻红。
+    """
+    pts, _, _ = mech.parse_polygon_source(SOURCE_555)
+    loops, _ = mech.stitch_loops(mech.chains_to_segments(pts))
+    loop = [( _mm(x), _mm(y)) for x, y in loops[0]]
+    assert mech.polygon_area(loop) > 0
+
+    px0, px1, py0, py1 = (_mm(v) for v in PADS_555_MIL)
+    for x in (px0, px1):
+        for y in (py0, py1):
+            assert mech.point_in_polygon((x, y), loop), f"焊盘角 ({x}, {y}) 落在板框外"
+    # 边距：Gerber 里算出来是 1.31 mm（上）与 3.68 mm（下）
+    assert round(py0 - (-28.448), 2) == 3.68 and round(-9.271 - py1, 2) == 1.31
+
+
+def test_mirrored_outline_is_detected_not_hidden():
+    """板框真的画镜像了（A/B 对照板的实况），必须判「焊盘在板外」，不能靠取反糊弄过去。
+
+    A/B 板的 Gerber：板框 Y -50..0，焊盘 Y 0..48.84。解析器若对板框 Y 取反，
+    就会把框「搬」到 0..50 去迁就焊盘 —— 报告全绿，实物废板。
+    """
+    src_mirrored = [0, 0, "L", 2362.2047, 0, 2362.2047, -1968.5039, 0, -1968.5039, 0, 0]  # 60x50 mm, Y 负侧
+    pts, _, _ = mech.parse_polygon_source(src_mirrored)
+    loops, _ = mech.stitch_loops(mech.chains_to_segments(pts))
+    loop = [(_mm(x), _mm(y)) for x, y in loops[0]]
+    (x0, y0), (x1, y1) = mech.bbox([loop])
+    assert round(y0, 3) == -50.0 and abs(y1) < 1e-6, "板框必须如实落在 Y 负侧"
+    assert not mech.point_in_polygon((_mm(1000), _mm(1000)), loop), "正侧的焊盘在板外"
+
+
+def test_genuinely_open_outline_is_still_reported_open():
+    """修闭合不能修成「什么都闭合」：真有缺口的板框必须照样报出来。
+
+    缺一边的矩形、差一点点没接上的框 —— 都是真实的制板缺陷，
+    拼接器若按容差自动闭合，就把它们藏起来了。
+    """
+    three_sides = [0, 0, "L", 10, 0, "L", 10, 10, "L", 0, 10]
+    pts, _, _ = mech.parse_polygon_source(three_sides)
+    loops, leftovers = mech.stitch_loops(mech.chains_to_segments(pts))
+    assert loops == [] and len(leftovers) == 3
+
+    # 缝隙 0.01 mm：远小于任何工艺精度，但仍然不是闭合
+    gap = [0, 0, "L", 10, 0, "L", 10, 10, "L", 0, 10, "L", 0, 0.01]
+    pts, _, _ = mech.parse_polygon_source(gap)
+    loops, _ = mech.stitch_loops(mech.chains_to_segments(pts))
+    assert loops == [], "有缝的板框不能被自动闭合"
 
 
 def test_parse_empty_source_is_reported_not_silent():

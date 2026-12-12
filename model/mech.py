@@ -198,7 +198,18 @@ def parse_polygon_source(src: Any) -> tuple[list[Point], int, list[str]]:
     这个取舍是显式的 —— 返回值里带 `arcs` 计数，上层写进 `approx` 字段，
     不让读报告的人以为面积是精确值。
 
-    坐标仍是**原始单位**且是 **SVG 方向（Y 向下）**，取反与换算由调用方做。
+    **坐标系：源数组里的 (x, y) 数值就是图元坐标，不取反。**
+    这一条和官方类型说明（「多边形源用 SVG 坐标系 Y 向下，其它接口是笛卡尔，
+    转换需对 Y 取反」）字面相反，是拿制造文件量出来的，不是读文档读出来的：
+
+    - 自己造的板：L 模式源写 y∈[-50, 0] mm → 导出的 Gerber 板框 Y 就是 -50..0，
+      而同一包里焊盘（`getState_Y` 为正）的 Y 也是正的 —— 两边数值直接对应。
+    - 真实板（555）：R 模式源 y=-365 mil → Gerber 板框 Y 上沿 -9.271 mm，分毫不差。
+
+    之前按文档字面「写时取反、读时再取反」，两处错误在报告里互相抵消，
+    所有孔到板边的检查都显示通过 —— 而真实文件里板框画在了焊盘的镜像一侧。
+    坐标系这种信念，只有制造文件能证伪；本函数因此不做任何方向翻转，
+    换算单位交给调用方。
     """
     if not isinstance(src, (list, tuple)) or not src:
         return [], 0, ["多边形源为空"]
@@ -220,7 +231,13 @@ def parse_polygon_source(src: Any) -> tuple[list[Point], int, list[str]]:
             if m == "R":
                 if i + 5 < n and all(is_num(i + k) for k in range(6)):
                     x, y, w, h = (float(src[i + k]) for k in range(4))
-                    pts.extend([(x, y), (x + w, y), (x + w, y + h), (x, y + h)])
+                    # (x, y) 是 X 最小、Y 最大的那个角：矩形占 x∈[x, x+w]、**y∈[y-h, y]**，
+                    # 不是 [y, y+h]。依据是 555 原板的 Gerber：源 y=-365 mil、h=755，
+                    # 导出的板框 Y 范围是 -28.448..-9.271 mm（= -1120..-365 mil）。
+                    # 按 [y, y+h] 算会把板框整体报到 19 mm 之外，看起来像器件全在板外。
+                    # 五个点，最后一个回到起点：矩形按定义闭合，只给四角会缺一条边，
+                    # 下游必然判「外形不封闭」。
+                    pts.extend([(x, y), (x + w, y), (x + w, y - h), (x, y - h), (x, y)])
                     notes.append("矩形模式按四角展开（旋转与圆角忽略）")
                     i += 6
                 else:
@@ -229,7 +246,7 @@ def parse_polygon_source(src: Any) -> tuple[list[Point], int, list[str]]:
             if m == "CIRCLE":
                 if i + 2 < n and all(is_num(i + k) for k in range(3)):
                     cx, cy, r = (float(src[i + k]) for k in range(3))
-                    for k in range(16):
+                    for k in range(17):          # 16 段 + 回到起点，同 R 模式的理由
                         a = 2 * math.pi * k / 16
                         pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
                     arcs += 1

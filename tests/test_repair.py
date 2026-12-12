@@ -111,40 +111,45 @@ def _case(name: str) -> tuple[dict, dict]:
             json.loads((d / "dfm_issues.json").read_text(encoding="utf-8")))
 
 
-def test_ring_repair_keeps_hole_untouched():
-    """孔环不足只加外径，孔径必须原样不动。
+def test_via_repair_never_shrinks_hole():
+    """过孔修复只许把孔改大，永不许缩小。
 
-    孔径由元件引脚决定。为了迁就工艺档去缩孔，板子做出来插不进去 ——
-    那不是修复，是换设计，而且是最坏的一种换法（到货才发现）。
+    这条的前身是「孔环不足只加外径，孔径原样不动」。结论后来被实测推翻了一半：
+    实测 Via 有专用 `setState_HoleDiameter`，孔改得动、可回读、可落盘
+    （Pad 那个数组式 `setState_Hole` 才是真无效）。
+    于是规则变成：**元件焊盘孔不动**（引脚是机械约束），
+    **过孔孔只能在低于板厂最小钻孔时往上改**。
+
+    但方向约束不能松：缩孔会让板厂钻头插不进去/钻不出来，
+    而且到货才发现。所以这里只验一件事 —— to ≥ from。
     """
     ex, dfm = _case("demo_3ph_board")
     actions, _ = repair.build_actions(ex, dfm)
-    ring = [a for a in actions if a["kind"] == "via_diameter"]
-    assert len(ring) == 1
-
-    hole = [n for n in ex["nets"] if n["name"] == "N12"][0]["via_drill_mm"]
-    a = ring[0]
-    # from = 孔径 + 2×现有环宽 = 现有外径
-    assert a["from_mm"] == pytest.approx(hole + 2 * 0.127, abs=1e-6)
-    # to = 孔径 + 2×下限
-    assert a["to_mm"] == pytest.approx(hole + 2 * 0.130, abs=1e-6)
-    assert "孔径" in a["_why"] and "不动" in a["_why"]
+    vias = [a for a in actions if a["kind"] == "via_resize"]
+    assert len(vias) == 1
+    a = vias[0]
+    assert a["to_hole_mm"] >= a["from_hole_mm"] - 1e-9
+    assert a["to_dia_mm"] >= a["to_hole_mm"]
+    # 环宽下限仍来自预检；外径至少要够 (孔 + 2×下限)
+    assert a["to_dia_mm"] >= a["to_hole_mm"] + 2 * a["required_ring_mm"] - 1e-6
 
 
-def test_ring_repair_quantized_value_actually_meets_floor():
-    """算出来的目标值，经过网格对齐后必须真的达标。
+def test_via_repair_quantized_ring_actually_meets_floor():
+    """算目标 → 对齐网格 → 再算外径，这条链每一步都要真的达标。
 
-    这条把「算目标」和「写进去」两段接起来验：目标算对了但没对齐网格，
-    实测就会差 0.00046 mm 而不达标 —— 肉眼看不出来，报告也不报。
+    反例（本文件上一版踩过）：孔 0.300 + 2×0.130 = 0.560，取整成 0.56134，
+    而孔取整后是 0.30226，环 = (0.56134 − 0.30226)/2 = 0.12954 < 0.130。
+    差 0.0004 mm，肉眼看不出来，报告也不报 —— 只有把取整往前传才能避免。
     """
     ex, dfm = _case("demo_3ph_board")
     actions, _ = repair.build_actions(ex, dfm)
-    a = [x for x in actions if x["kind"] == "via_diameter"][0]
-    hole = [n for n in ex["nets"] if n["name"] == "N12"][0]["via_drill_mm"]
+    a = [x for x in actions if x["kind"] == "via_resize"][0]
 
-    written = repair.quant_up(a["to_mm"])
-    ring_after = (written - hole) / 2
-    assert ring_after >= 0.130, f"修完环宽 {ring_after} 仍不足 0.130"
+    hole_written = repair.quant_up(a["to_hole_mm"])
+    dia_written = repair.quant_up(a["to_dia_mm"])
+    ring_after = (dia_written - hole_written) / 2
+    assert ring_after >= a["required_ring_mm"] - 1e-9, \
+        f"修完环宽 {ring_after} 仍不足 {a['required_ring_mm']}"
 
 
 def test_unknown_code_is_reported_not_dropped():
@@ -186,9 +191,12 @@ def test_payload_drops_report_only_fields():
     ex, dfm = _case("demo_3ph_board")
     actions, _ = repair.build_actions(ex, dfm)
     payload = repair.payload_actions(actions)
+    allowed = {"key", "kind", "net", "from_mm", "to_mm", "required_mm",
+               "from_hole_mm", "to_hole_mm", "to_dia_mm",
+               "required_ring_mm", "required_hole_mm"}
     for p in payload:
         assert "_why" not in p
-        assert set(p) <= {"key", "kind", "net", "from_mm", "to_mm", "required_mm"}
+        assert set(p) <= allowed
 
 
 # ==========================================================================
