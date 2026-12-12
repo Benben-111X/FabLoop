@@ -320,3 +320,119 @@ const ready = await eda.dmt_EditorControl.waitForDocumentReady(tabId, 30000);  /
 误判成「文件被锁」，于是整张表刷成「被锁」而实际一个都没锁。
 判别脚本里必须按异常类型分开处理，不能只按「抛没抛」。
 
+
+---
+
+## 23. 改已有图元不是 `modify()`，是 `toAsync() → setState_*() → done()`
+
+补「原地修复」时才第一次需要**改**东西 —— 之前 E1~E5 全是「建」和「读」。
+
+先按常识去找修改入口，三个方向全落空：
+
+| 找法 | 结果 |
+|---|---|
+| `eda.pcb_PrimitivePad.modify(...)` | 类上根本没有这个方法 |
+| `doc api --class-name PCB_Primitive` | 只有 `findPrimitives` / `getPrimitivesBBox` / `getPrimitiveBoardLine`，没有一个改字 |
+| 反射 `Object.getOwnPropertyNames(pad)` | **返回空数组** —— host 对象在 Proxy 后面，`ownKeys` 被挡了 |
+
+正确入口在两处，都不显眼：
+
+1. `doc api --class-name IPCB_PrimitivePad` 列出的那张表里，`getState_*` 下面紧跟着
+   一整套 `setState_*`，末尾还有 `toAsync` / `toSync` / `reset` / `done`。
+2. `doc api --class-name IPCB_PrimitiveAPI` 里有 `modify(primitiveId, ...args)`、
+   `get(id)`、`delete(ids)`、`getAllPrimitiveId()` —— 这些是**接口字段**（`F` 而非 `M`），
+   不是类的静态方法，所以按「类的方法」查会漏掉。
+
+实际写法（官方 exampe 里就是这么示范的）：
+
+```js
+const a = pad.toAsync();
+a.setState_Pad(['ELLIPSE', 23.6, 23.6]);   // 注意单位见第 24 条
+await a.done();                             // 不 done 等于没改
+
+const ref = await eda.pcb_PrimitivePad.get(pad.getState_PrimitiveId());
+ref.getState_Pad();                         // 从画布重新读，别信手里的旧对象
+```
+
+`setState_*` 的返回值仍是图元对象，可以链式；多个字段要在**同一个** `done()` 前设完，
+否则中途会短暂出现「新盘径 + 旧孔径」这种不自洽状态。
+
+---
+
+## 24. 尺寸被量化到 0.1 mil，而且量化是四舍五入
+
+探针 `tools/r_probe_units.js`，原始输出存档在 `tests/data/repair_units_record.json`。同一块盘，只改盘径：
+
+| 请求 | 回读 | mil | 差值 |
+|---|---|---|---|
+| 0.6000 mm | 0.599440 | 23.6 | −0.00056 |
+| 0.5500 mm | 0.551180 | 21.7 | +0.00118 |
+| 0.5200 mm | 0.520700 | 20.5 | +0.00070 |
+| 0.5100 mm | 0.510540 | 20.1 | +0.00054 |
+| 0.5588 mm | 0.558800 | 22.0 | 0 |
+| 0.5650 mm | 0.563880 | 22.2 | −0.00112 |
+
+六次回读**全部**是 0.1 mil 的整数倍，方向有正有负 —— 是四舍五入，不是向上或向下截断。
+常量落在 `model/units.py: STORAGE_GRID_MM`。
+
+**这条对「修到刚好达标」是致命的**：
+要孔环 ≥ 0.130 mm，就按 0.130 写外径，平台会存成 5.1 mil = 0.12954 mm ——
+**修完仍然不达标**，而且差 0.00046 mm，肉眼看不出、报告也不会报。
+所以 `tools/repair.py` 的目标值一律先按网格**向上**取整（`quant_up`），
+宁可多一格不可差一点，取整量逐条写进计划表。
+
+同一个网格也解释了另一件事：`extract.js` 的两条互校路径会差 1.6%。
+`getAll().getState_LineWidth()` 给未量化的 3.1496 mil，
+`getAllPrimitivesByNet().width` 给量化后的 3.1 mil。这不是分组错，
+两条接口表示精度不同，互校时先按 0.1 mil 对齐再比（已改，附注释）。
+
+---
+
+## 25. `setState_LineWidth` 吃 mil，不吃 mm；`setState_Hole` 干脆无效
+
+单位不一致，而且是逐个 setter 单独定的，没有统一约定：
+
+| setter | 单位 | 证据 |
+|---|---|---|
+| `setState_Pad([形状, w, h])` | **mil** | 传 23.622 → 回读 0.5994 mm ✅ |
+| `setState_LineWidth(v)` | **mil** | 传 0.1016（当成 mm）→ 回读 0.002581 mm，线宽被削掉 97% ❌ |
+| `setState_Diameter(v)`（过孔外径） | **mil** | 传 20.3 → 回读 20.4 mil，同量级 ✅ |
+| `setState_Hole(['ROUND', d])` | **无效** | 四种调用方式都试过，见下 |
+
+`setState_Hole` 的四种试法（`tests/data/repair_units_record.json` 的 `holes` 段）：
+传 mm 原值、传 mil 值、和 `setState_Pad` 放在同一个 `done()` 里、以及不走 `toAsync`
+直接同步 `setState` + `done` —— **全部无效**，孔始终等于盘径。
+
+结论不是「再试试别的写法」，而是**不该改孔**：孔环 =（外径 − 孔径）/ 2，
+加大外径就够了，而孔径是机械约束（元件引脚要插得进）。为了迁就工艺档缩孔，
+板子做出来插不进去，那是换设计且到货才发现。所以 `r_repair.js` 只改外径，不动孔径。
+
+---
+
+## 26. `createProject()` 之后在同一个会话里造图元，`save()` 返回 true 但一个图元都没落盘
+
+第一次写验证板时踩的，差点把「修复失败」误判成「板子造错了」。
+
+现象：在会话 A（打开着工程 X）里 `createProject()` 建了工程 Y，接着 `createPcb()`、
+建板框/焊盘/走线，全部返回了 id，`eda.pcb_Document.save()` 返回 `true`。
+但磁盘上 `Y/pcb/PCB1.epcb2` **只有 301 字节**，打开看只有 `DOCHEAD` 和 `META`：
+
+```
+{"type":"DOCHEAD"}||{"docType":"PCB",...}|
+{"type":"META","ticket":4,"id":"META"}||{"title":"PCB1",...}
+```
+
+对比正常一块板（555 板 289 KB、验证板 32 KB），差了三个数量级。
+
+判别（不用猜）：
+```bash
+ls -l <工程>/pcb/*.epcb2     # 几百字节 = 没落盘；几十 KB = 正常
+```
+
+正确顺序是**分两个会话**：
+1. 会话 A：`createProject()` → 等 2.5 s → `createPcb()` → `save()`，让 `pcb/` 目录先成形
+2. `open --path <新工程>` 起会话 B
+3. 会话 B 里再造图元、再 `save()` —— 这时「当前工程」才是那块板
+
+另外 `open` 之后 `getCurrentProjectInfo()` 会短暂返回 `null`。不是失败，是还没加载完；
+等 3~4 s 再调即可，别急着报错（第一版探针就把它当成了「没有打开的工程」）。

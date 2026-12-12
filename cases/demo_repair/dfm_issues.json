@@ -1,0 +1,64 @@
+{
+ "_comment": "FabLoop 导出：issues 只装官方 PCB_Dfm.checkDfm() 条目，precheck 是本工具自有的几何预检（非官方判定）。",
+ "_invariant": "len(issues) 必须等于官方返回条数；available=false 时 issues 为空且**不得**被解释为「无风险」。FabLoop 不新增、不删除官方条目。",
+ "_source": "PCB_Dfm.checkDfm",
+ "_generated_by": "tools/extract.py --dfm-out",
+ "case": "demo_repair",
+ "available": false,
+ "reason": "NOT_PRIVATE",
+ "reason_zh": "当前是标准（在线）构建，官方 DFM 引擎仅在私有化构建提供",
+ "build_type": "unknown",
+ "attempts": [
+  {
+   "target": "checkDfm",
+   "ok": false,
+   "skipped": true,
+   "reason": "可用性探测为 false，未执行检查"
+  }
+ ],
+ "availability_raw": {
+  "available": false,
+  "reason": "NOT_PRIVATE",
+  "buildType": "unknown"
+ },
+ "failedItems": null,
+ "warnings": [],
+ "board": {
+  "size_mm": [
+   60.0,
+   50.0
+  ],
+  "layers": 2,
+  "outer_copper_um": 35.0,
+  "inner_copper_um": null,
+  "quantity": null,
+  "rev": null
+ },
+ "issues": [],
+ "precheck": {
+  "baseline": "标准工艺（1oz / 0.10mm 线距）",
+  "items": [
+   {
+    "code": "trace_below_baseline",
+    "severity": "serious",
+    "subject": "N12",
+    "measured_mm": 0.08,
+    "required_mm": 0.1,
+    "capability_key": "trace_width_mm",
+    "detail": "网络 N12 最细走线 0.080 mm，低于基准档下限 0.100 mm（该网络共 1 条走线）",
+    "_source": "fabloop_precheck"
+   },
+   {
+    "code": "ring_below_baseline",
+    "severity": "notice",
+    "subject": "N12",
+    "measured_mm": 0.127,
+    "required_mm": 0.13,
+    "capability_key": "annular_ring_mm",
+    "detail": "网络 N12 最小孔环 0.127 mm，低于基准档下限 0.130 mm（该网络 1 个过孔）",
+    "_source": "fabloop_precheck"
+   }
+  ],
+  "notes": []
+ }
+}

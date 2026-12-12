@@ -268,6 +268,17 @@ fabiloop check ./boards/rev3 --baseline .fabiloop/base.json \
 **做**：阻焊桥、焊盘/孔间距、丝印压焊盘、板边与工艺边四类违规的
 定位 → 双路径求解 → 择优 → 局部几何修复 → 写回 → 二次复核。
 
+**原地修复已落地到什么程度**（E7，`tools/repair.py` + `tools/r_repair.js`）：
+
+| 能做 | 怎么改 | 边界 |
+|---|---|---|
+| 孔环不足 | 加大过孔外径 | **不动孔径** —— 孔径由元件引脚决定，缩孔是换设计，且到货才发现 |
+| 线宽不足 | 加宽该网络最细的那几条 | **不挪走线** —— 需要改拓扑的转入「需人工介入」 |
+
+两条共有的约束：目标值按平台 0.1 mil 网格**向上**取整（该网格四舍五入，按 0.130 写会
+存成 0.12954 mm 而修不到位），改完**从画布重新读取**复核，再重新抽取跑一遍预检。
+实测一次完整闭环：预检 2 条 → 0 条（`cases/demo_repair/`，验证板由 `r_build_defect.js` 生成）。
+
 **不做，且必须明确拒绝**：
 
 1. **不自动重布线**。任何需要改变网络拓扑的违规，一律标「需人工介入」并给出建议。
@@ -343,10 +354,15 @@ FabLoop/
 │   ├── verify_gerber.py     [已实现] Gerber 文件级反算：孔径/钻孔实读 + 单一变量比对
 │   │                        （来源标注 [文件]，不是实测，不能填进实测列）
 │   ├── ab_cost.py           A/B 两条路线的成本对照（调用 factory_ledger，不手写数字）
+│   ├── repair.py            [已实现] 原地修复 CLI：plan / apply（含二次复核与网格取整）
+│   ├── r_repair.js          [已实现] 原地修复执行器：只加余量、只改盘径/外径，回读自检
+│   ├── r_build_defect.js    造缺陷已知的验证板（环宽超差 + 走线过细），供修复回归
+│   ├── r_probe_modify.js    探针：改已有图元的入口在哪（反射拿不到，见 NOTES 23）
+│   ├── r_probe_units.js     探针：setter 的单位与存储网格（见 NOTES 24、25）
 │   └── scan.py              扫描：调 DFM + 归一化 + 定位             ← 待做
 ├── .github/workflows/       dfm.yml：SARIF 上传 + 棘轮门禁
 ├── fabiloop.cmd             Windows 启动器
-├── tests/                   328 项校验，全部对业界对照表核过
+├── tests/                   342 项校验，全部对业界对照表核过
 ├── data/
 │   ├── process_tiers.json   工艺档位能力与成本参数（每项标来源与估算性质）
 │   └── rule_glossary.json   规则人话字典 15 条（人话/后果/豁免/出处/改法）
@@ -357,6 +373,8 @@ FabLoop/
     ├── ab_asis/             打板对照 A 版（N12 环宽 0.127 mm，越界）+ 测量模板
     ├── ab_fixed/            打板对照 B 版（N12 环宽 0.152 mm，已整改）
     │   └── 两者 extract / design / measurements / dfm_official 四件套
+    ├── demo_repair/         原地修复回归：环宽 0.127 + 走线 0.080 双超差，
+    │                        修复后预检 2 → 0（由 tools/r_build_defect.js 生成）
     └── demo_e4_badholes/    同板加料的反面案例（孔贴边、孔出界）
 ```
 
@@ -394,7 +412,7 @@ git clone <repo> && cd FabLoop
 python -m pip install -r requirements.txt pytest
 
 python tools/check_env.py          # 环境自检：Python / EDA / CLI 端点 / 案例目录
-python -m pytest tests/ -q         # 328 项，约 24 秒
+python -m pytest tests/ -q         # 342 项，约 17 秒
 ```
 
 **只要判定结果，不碰 EDA**——`cases/` 里已存好抽取载荷，纯离线可跑：
@@ -424,7 +442,32 @@ python tools/verify_gerber.py --a out/order/FabLoop_AB_ASIS_gerber.zip \
   --b out/order/FabLoop_AB_FIXED_gerber.zip --case cases/ab_asis
 ```
 
-产物默认写 `out/bench/<case>/`，不污染 `cases/`。
+**原地修复（E7）**——把预检条目真的改到板上，改完重新抽取复核：
+
+```bash
+# 1) 先看要改什么，不动板子
+python tools/repair.py plan --case cases/demo_repair
+
+# 2) 执行（--dry-run 只报会改哪些对象；真改要开着的会话）
+python tools/repair.py apply --case cases/demo_repair --session <会话uuid>
+```
+
+`apply` 会自动接着跑「重新抽取 + 重新预检」，并打印逐条对照：
+
+```
+预检条数：修复前 2 → 修复后 0
+
+| 目标 | 修复前 | 修复后 | 下限 | 结论 |
+| N12 trace_below_baseline | 0.08    | 0.1016  | 0.1  | 达标 |
+| N12 ring_below_baseline  | 0.127   | 0.13208 | 0.13 | 达标 |
+```
+
+修复只做**加余量**方向的改动：孔环不足只加过孔外径（孔径是机械约束，不动），
+线宽不足只加宽（不挪走线）。目标值一律按平台的 0.1 mil 存储网格**向上**取整 ——
+这个网格是四舍五入的，按 0.130 直接写会存成 0.12954 mm，修完仍不达标
+（见 `docs/NOTES_platform.md` 第 24 条）。
+
+产物默认写 `out/bench/<case>/`、`out/repair/<case>/`，不污染 `cases/`。
 
 ### 什么时候必须开着 EDA 客户端
 

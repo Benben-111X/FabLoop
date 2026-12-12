@@ -41,6 +41,21 @@ MM_PER_UNIT: dict[str, float] = {
 # 且实测 create(…, ['ELLIPSE',60,60]) 读回仍是 60，与示例注释「直径 60mil」一致。
 PRIMITIVE_UNIT = "mil"
 
+# 平台的**尺寸存储网格**：0.1 mil，且量化是四舍五入。
+#
+# 实测（2026-12-12，探针 tools/r_probe_units.js，原始输出 out/r_probe/raw3.json）：
+#   请求盘径 0.6000 mm  → 回读 23.6 mil = 0.599440 mm（差 −0.00056）
+#   请求盘径 0.5500 mm  → 回读 21.7 mil = 0.551180 mm（差 +0.00118）
+#   请求盘径 0.5588 mm  → 回读 22.0 mil = 0.558800 mm（无差）
+#   请求盘径 0.5650 mm  → 回读 22.2 mil = 0.563880 mm（差 −0.00112）
+# 六次请求的回读值全部是 0.1 mil 的整数倍。
+#
+# 为什么要单列这个常量：做「修到刚好达标」时，0.130 mm = 5.1181 mil 会被
+# 四舍五入成 5.1 mil = 0.12954 mm —— 修完仍然不达标，而且差得看不出来。
+# 任何把目标值写入平台的地方都必须先按这个网格**向上**取整（tools/repair.py: quant_up）。
+STORAGE_GRID_MIL = 0.1
+STORAGE_GRID_MM = STORAGE_GRID_MIL * MM_PER_UNIT[PRIMITIVE_UNIT]
+
 # 备选单位：只有自检判定 mil 荒谬时才考虑
 FALLBACK_UNIT = "mm"
 

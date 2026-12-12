@@ -1,0 +1,63 @@
+{
+ "_what": "尺寸量化网格与 setter 单位的实测记录（tools/r_probe_units.js 的原始返回）",
+ "_date": "2026-12-12",
+ "_why": "NOTES_platform 第 24、25 条的依据；tests/test_repair.py 的网格常量来自这里",
+ "sizes": [
+  {
+   "req_mm": 0.6,
+   "got_mm": 0.59944,
+   "delta_mm": -0.00056,
+   "got_mil": 23.6
+  },
+  {
+   "req_mm": 0.55,
+   "got_mm": 0.55118,
+   "delta_mm": 0.00118,
+   "got_mil": 21.7
+  },
+  {
+   "req_mm": 0.52,
+   "got_mm": 0.5207,
+   "delta_mm": 0.0007,
+   "got_mil": 20.5
+  },
+  {
+   "req_mm": 0.51,
+   "got_mm": 0.51054,
+   "delta_mm": 0.00054,
+   "got_mil": 20.1
+  },
+  {
+   "req_mm": 0.5588,
+   "got_mm": 0.5588,
+   "delta_mm": 0,
+   "got_mil": 22
+  },
+  {
+   "req_mm": 0.565,
+   "got_mm": 0.56388,
+   "delta_mm": -0.00112,
+   "got_mil": 22.2
+  }
+ ],
+ "holes": [
+  {
+   "how": "setState_Hole(0.30) 当作 mm",
+   "got_mm": 0.5588
+  },
+  {
+   "how": "setState_Hole(11.811) 当作 mil",
+   "got_mm": 0.5588
+  },
+  {
+   "how": "盘 0.8 + 孔 mm(0.30)，同一 done",
+   "pad_mm": 0.8001,
+   "got_mm": 0.800001
+  },
+  {
+   "how": "同步模式 setState_Hole(0.30)+done",
+   "pad_mm": 0.5588,
+   "got_mm": 0.5588
+  }
+ ]
+}

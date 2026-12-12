@@ -407,8 +407,18 @@ try {
       // 容差不能是 1e-6：平台内部按 mm 存、按 mil 报，10mil 读出来是
       // 9.9999746（差 2.5e-5 mil），纯浮点噪声。用相对容差 1e-4，
       // 真出错时差的是「几条线宽」，不会漏。
-      const tol = Math.max(1e-6, Math.abs(a || 0) * 1e-4, Math.abs(b || 0) * 1e-4);
-      const close = (a == null && b == null) || (a != null && b != null && Math.abs(a - b) <= tol);
+      //
+      // 但 1e-4 不够的地方也实测到了：平台只保留 0.1 mil 的精度，
+      //   写入 0.080 mm 的走线，
+      //   getAll().getState_LineWidth()      -> 3.1496 mil（未量化）
+      //   getAllPrimitivesByNet().width      -> 3.1    mil（已量化到 0.1）
+      // 差 1.6%，远超 1e-4，被当成「两条路分组不一致」误报。
+      // 这不是分组错，是两条接口的表示精度不同，所以先按 0.1 mil 对齐再比。
+      // 真错时差的是「几条线宽」（3.1 vs 5.9），对齐后仍然报得出来。
+      const q10 = (v) => (v == null ? null : Math.round(v * 10) / 10);
+      const aq = q10(a), bq = q10(b);
+      const tol = Math.max(1e-6, Math.abs(aq || 0) * 1e-4, Math.abs(bq || 0) * 1e-4);
+      const close = (aq == null && bq == null) || (aq != null && bq != null && Math.abs(aq - bq) <= tol);
       if (!close) {
         mismatch.push({ net: n, field: 'min_width', all: a, byNet: b });
       }
