@@ -45,7 +45,6 @@ THICKNESS_TOL = 0.01
 
 # 尚未实现的抽取阶段。列在这里而不是假装有值 —— AC-T05-6 要求缺数据不编。
 PENDING_STAGES = {
-    "nets": "E2 网络与几何（最小线宽 / 过孔 / 引脚数 / 覆铜）",
     "phases": "E3 相识别（电感-MOSFET-采样电阻聚类）",
     "mech": "E4 结构与固定接口（板框 / 安装孔 / 连接器）",
     "dfm": "E5 DFM（采信官方 checkDfm）",
@@ -193,6 +192,92 @@ def normalize_stackup(raw: dict | None,
     return result, warnings, missing
 
 
+def normalize_nets(raw_nets: list | None, ctx: units.UnitContext
+                   ) -> tuple[list[dict], dict, list[str], list[dict]]:
+    """
+    把按网络聚合后的原始图元统计整理成 extract.json 的 `nets` 段。
+
+    三条原则：
+      - 宽度与孔径只报**最不利值**（最细的线、最小的孔）—— 载流看的就是这个
+      - 没有走线的网络（纯焊盘、纯覆铜）宽度写 null，不拿 0 或标称值顶替
+      - 没有名字的图元（板框线、丝印文字）不算网络，单独计数，不塞进 nets
+    """
+    warnings: list[str] = []
+    missing: list[dict] = []
+    nets: list[dict] = []
+    unnamed = 0
+
+    for rec in (raw_nets or []):
+        name = _text(rec.get("name"))
+        if not name:
+            # 板框线、丝印文字、定位孔的光标线都挂在这里
+            unnamed += rec.get("lines", 0) + rec.get("vias", 0) + rec.get("pads", 0)
+            continue
+
+        lines = int(rec.get("lines") or 0)
+        vias = int(rec.get("vias") or 0)
+        pins = int(rec.get("pins") or 0)
+        pours = int(rec.get("pours") or 0)
+
+        width_raw = rec.get("min_width")
+        width_mm = ctx.geom_mm(width_raw)
+        if width_mm is None:
+            if lines:
+                # 有走线却读不到宽度 = 抽取失败，不是「没有走线」
+                missing.append({"path": f"nets[{name}].min_width_mm",
+                                "reason": f"该网络有 {lines} 条走线但读不到线宽"})
+
+        drills = [d for d in (rec.get("drills") or []) if d is not None]
+        drill_mm = ctx.geom_mm(min(drills)) if drills else None
+        if vias and drill_mm is None:
+            missing.append({"path": f"nets[{name}].via_drill_mm",
+                            "reason": f"该网络有 {vias} 个过孔但读不到孔径"})
+
+        nets.append({
+            "name": name,
+            "pins": pins,
+            "min_width_mm": _r(width_mm),
+            "vias": vias,
+            "via_drill_mm": _r(drill_mm),
+            "is_plane": pours > 0,
+            "_lines": lines,
+            "_pours": pours,
+        })
+
+    # 引脚多的网络排前面：读报告的人先看到电源与地，不是先看到一堆信号网
+    nets.sort(key=lambda n: (-n["pins"], n["name"]))
+
+    counts = {
+        "nets": len(nets),
+        "with_traces": sum(1 for n in nets if n["_lines"]),
+        "pins": sum(n["pins"] for n in nets),
+        "vias": sum(n["vias"] for n in nets),
+        "unnamed_primitives": unnamed,
+    }
+    if not nets:
+        missing.append({"path": "nets", "reason": "网表为空（板子可能还没导入网表）"})
+    return nets, counts, warnings, missing
+
+
+def read_payload(path: str | Path) -> dict:
+    """
+    读一份原始载荷，两种形态都认：
+      - 纯载荷：探针自己 return 的那个对象
+      - 采信外壳：`lceda-pro invoke` 的整段输出 `{"ok":true,"value":{载荷}}`
+    文件里可能混着 Electron 的日志行，所以从第一个 `{` 开始截。
+    """
+    text = Path(path).read_text(encoding="utf-8", errors="replace")
+    start = text.find("{")
+    if start < 0:
+        raise SystemExit(f"{path} 里找不到 JSON")
+    data = json.loads(text[start:])
+    # invoke 的外壳：ok/value/logs/durationMs
+    if isinstance(data, dict) and isinstance(data.get("value"), dict) \
+            and "durationMs" in data:
+        data = data["value"]
+    return data
+
+
 def assemble(payload: dict) -> dict:
     """
     把 JS 探针的原始载荷组装成 extract.json。
@@ -222,13 +307,17 @@ def assemble(payload: dict) -> dict:
     warnings += w
     missing += m
 
+    nets, net_counts, w2, m2 = normalize_nets(payload.get("nets"), ctx)
+    warnings += w2
+    missing += m2
+
     for stage, desc in PENDING_STAGES.items():
         missing.append({"path": stage, "reason": f"未实现：{desc}"})
 
     all_warnings = list(dict.fromkeys(ctx.warnings + warnings))  # 去重保序
     return {
         "_extracted_by": "tools/extract.py",
-        "_stage": "E1 叠层",
+        "_stage": "E1 叠层 + E2 网络与几何",
         "units": {
             "primitive": ctx.primitive_unit,
             "stackup": ctx.stackup_unit,
@@ -238,6 +327,8 @@ def assemble(payload: dict) -> dict:
         },
         "project": project,
         "stackup": stackup,
+        "nets": nets,
+        "_net_counts": net_counts,
         "board": payload.get("board") or None,
         "_missing": missing,
     }
@@ -309,7 +400,7 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     if args.raw:
-        payload = json.loads(Path(args.raw).read_text(encoding="utf-8"))
+        payload = read_payload(args.raw)
     else:
         binary = lceda_bin()
         session = args.session or open_session(binary, args.project or "")

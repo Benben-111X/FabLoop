@@ -1,0 +1,178 @@
+{
+  "ok": true,
+  "steps": [
+    {
+      "k": "pcbCount",
+      "v": 1
+    },
+    {
+      "k": "readyState",
+      "v": "notLoaded"
+    },
+    {
+      "k": "layerCount",
+      "v": 9
+    }
+  ],
+  "warnings": [],
+  "project": {
+    "uuid": "4787ed7907b385bdf41aa9d1ab2c6f61d72280a4c0750458095d7d3624c9bcc0",
+    "name": "TMP_2NET_KNOWN",
+    "itemType": "Project"
+  },
+  "pcbs": [
+    {
+      "boardName": "Board1",
+      "pcbUuid": "4f3c916642504cc0",
+      "pcbName": "PCB1"
+    }
+  ],
+  "board": {
+    "boardName": "Board1",
+    "pcbUuid": "4f3c916642504cc0",
+    "pcbName": "PCB1"
+  },
+  "stackup": {
+    "unit": "mil",
+    "totalThickness": 62.99311199999999,
+    "layers": [
+      {
+        "layerId": 3,
+        "layerName": "Top Silkscreen Layer",
+        "layerType": "TOP_SILK",
+        "kind": "other",
+        "material": null,
+        "thickness": 0,
+        "permittivity": null,
+        "lossTangent": null,
+        "isKeepIsland": true,
+        "zIndex": 1
+      },
+      {
+        "layerId": 7,
+        "layerName": "Top Paste Mask Layer",
+        "layerType": "TOP_PASTE_MASK",
+        "kind": "other",
+        "material": null,
+        "thickness": 0,
+        "permittivity": null,
+        "lossTangent": null,
+        "isKeepIsland": true,
+        "zIndex": 2
+      },
+      {
+        "layerId": 5,
+        "layerName": "Top Solder Mask Layer",
+        "layerType": "TOP_SOLDER_MASK",
+        "kind": "other",
+        "material": "",
+        "thickness": 0.3937007,
+        "permittivity": 3.3,
+        "lossTangent": 0.02,
+        "isKeepIsland": true,
+        "zIndex": 3
+      },
+      {
+        "layerId": 1,
+        "layerName": "Top Layer",
+        "layerType": "TOP",
+        "kind": "copper",
+        "material": null,
+        "thickness": 1.3789524499999999,
+        "permittivity": null,
+        "lossTangent": null,
+        "isKeepIsland": true,
+        "zIndex": 1000
+      },
+      {
+        "layerId": 361,
+        "layerName": "Dielectric1",
+        "layerType": "SUBSTRATE",
+        "kind": "dielectric",
+        "material": "FR4",
+        "thickness": 59.448805699999994,
+        "permittivity": 4.5,
+        "lossTangent": 0,
+        "isKeepIsland": true,
+        "zIndex": 1001
+      },
+      {
+        "layerId": 2,
+        "layerName": "Bottom Layer",
+        "layerType": "BOTTOM",
+        "kind": "copper",
+        "material": null,
+        "thickness": 1.37795245,
+        "permittivity": null,
+        "lossTangent": null,
+        "isKeepIsland": true,
+        "zIndex": 9000
+      },
+      {
+        "layerId": 6,
+        "layerName": "Bottom Solder Mask Layer",
+        "layerType": "BOT_SOLDER_MASK",
+        "kind": "other",
+        "material": "",
+        "thickness": 0.3937007,
+        "permittivity": 3.3,
+        "lossTangent": 0.02,
+        "isKeepIsland": true,
+        "zIndex": 10000
+      },
+      {
+        "layerId": 8,
+        "layerName": "Bottom Paste Mask Layer",
+        "layerType": "BOT_PASTE_MASK",
+        "kind": "other",
+        "material": null,
+        "thickness": 0,
+        "permittivity": null,
+        "lossTangent": null,
+        "isKeepIsland": true,
+        "zIndex": 10001
+      },
+      {
+        "layerId": 4,
+        "layerName": "Bottom Silkscreen Layer",
+        "layerType": "BOT_SILK",
+        "kind": "other",
+        "material": null,
+        "thickness": 0,
+        "permittivity": null,
+        "lossTangent": null,
+        "isKeepIsland": true,
+        "zIndex": 10002
+      }
+    ]
+  },
+  "net_counts": {
+    "lines": 3,
+    "vias": 2,
+    "pads": 3,
+    "nets_in_list": 2
+  },
+  "nets": [
+    {
+      "name": "VCC",
+      "pins": 2,
+      "lines": 2,
+      "vias": 2,
+      "pours": 0,
+      "min_width": 6,
+      "drills": [
+        12,
+        20
+      ]
+    },
+    {
+      "name": "GND",
+      "pins": 1,
+      "lines": 1,
+      "vias": 0,
+      "pours": 0,
+      "min_width": 20,
+      "drills": []
+    }
+  ]
+}

@@ -95,6 +95,33 @@
 - 网络引脚数：`getAllPrimitivesByNet` 中 pad 类图元的计数 → `pins`
 - 覆铜判定：若该网络存在 `PCB_PrimitivePour/Poured/PourFill` 图元 → `is_plane: true`
 
+✅ **已完成 2026-12-12**（`tools/extract.js` E2 段 + `tools/extract.py:normalize_nets`，8 项测试）
+
+**实现取舍**：规格写的是「逐网络 `getAllPrimitivesByNet`」，实测改成
+**每类图元 `getAll()` 一次、本地按 net 聚合**。原因：逐网络调用是 N 次跨进程调用，
+200 个网络的板会慢到不可用；而且 `getAllPrimitivesByNet` 返回的对象
+`getState_PrimitiveType()` 全是 `null`（基类没带具体类型），拿不到类型还得再判断。
+
+**真值验证**：自建一块已知尺寸的临时板（线宽 10 / 6 mil，孔径 12 / 20 mil，分属 VCC / GND），
+抽取结果必须是最不利值而非首条：
+
+| 网络 | 引脚 | 走线 | 过孔 | 最小线宽 | 最小孔径 |
+|---|---|---|---|---|---|
+| VCC | 2 | 2 | 2 | **0.1524 mm（6 mil）** | **0.3048 mm（12 mil）** |
+| GND | 1 | 1 | 0 | 0.5080 mm（20 mil） | — |
+
+**三条「报表诚实」规则**（都写成测试）：
+1. **没有走线的网络，线宽是 `null` 不是 0**。写 0 会让载流校验算出「需要 0mm 线宽」，
+   写标称值则是编数据。而且这种情况**不进 `_missing`** —— 它本来就没有线宽，
+   记成缺失只会把真正的缺失（有走线却读不到宽度）淹掉。
+2. **有走线却读不到宽度 = 真缺失**，必须记 `nets[VCC].min_width_mm`。
+3. **无名图元不算网络**：板框线、丝印文字的网络名是 `""`，单独计入
+   `_net_counts.unnamed_primitives`，不生成一条叫空字符串的「网络」。
+
+**真实板对照**：用 `555_Breathing_LiPo` 跑了一遍 —— 8 个命名网络、30 个焊盘、
+**0 条走线 / 0 个过孔 / 0 块覆铜**（这块板尚未布线）。它验证了网表与引脚计数，
+验证不了线宽孔径，所以真值板是另造的。跑完比对 6 个工程文件的 md5，**全部未变**。
+
 ### E3 相识别
 
 - `PCB_PrimitiveComponent.getAll()` 拿全部器件，`getState_Name()` + `getState_Designator()`

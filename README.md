@@ -319,12 +319,12 @@ FabLoop/
 │   ├── cli.py               [已实现] 命令行：check / waiver / 基线 / 门槛
 │   ├── emit.py              [已实现] 三格式输出：text / json / sarif
 │   ├── probe_units.js       R0 单位探针（只在临时工程里跑，建板→写读→删板）
-│   ├── extract.js           [已实现] E1 叠层探针（在编辑器进程内跑，只读）
-│   ├── extract.py           [已实现] E1 抽取：单位换算 + 自洽校验 + 缺数据记账
+│   ├── extract.js           [已实现] E1 叠层 + E2 网络探针（编辑器进程内，只读）
+│   ├── extract.py           [已实现] E1+E2 抽取：换算 + 自洽校验 + 缺数据记账
 │   └── scan.py              扫描：调 DFM + 归一化 + 定位             ← 待做
 ├── .github/workflows/       dfm.yml：SARIF 上传 + 棘轮门禁
 ├── fabiloop.cmd             Windows 启动器
-├── tests/                   189 项校验，全部对业界对照表核过
+├── tests/                   197 项校验，全部对业界对照表核过
 ├── data/
 │   ├── process_tiers.json   工艺档位能力与成本参数（每项标来源与估算性质）
 │   └── rule_glossary.json   规则人话字典 15 条（人话/后果/豁免/出处/改法）

@@ -88,6 +88,87 @@ try {
     note('layerCount', out.stackup.layers.length);
   }
 
+  // ---- 网络与几何（E2）----
+  // 策略：每一类图元只 getAll() 一次，在本地按 net 聚合。
+  // 不用「逐网络 getAllPrimitivesByNet」：那是 N 次平台调用，
+  // 200 个网络的板会慢到不可用，而且每次都要跨进程编组。
+  const list = (x) => (Array.isArray(x) ? x : (x ? [x] : []));
+  const state = (obj, method) => {
+    try {
+      const fn = obj && obj[method];
+      return typeof fn === 'function' ? fn.call(obj) : null;
+    } catch (e) {
+      return null;
+    }
+  };
+
+  const agg = {};
+  const bucket = (net) => {
+    const key = net == null ? '' : String(net);
+    if (!agg[key]) {
+      agg[key] = { lines: 0, vias: 0, pads: 0, pours: 0, min_width: null, drills: [] };
+    }
+    return agg[key];
+  };
+
+  const lines = list(await eda.pcb_PrimitiveLine.getAll());
+  for (const ln of lines) {
+    const b = bucket(state(ln, 'getState_Net'));
+    b.lines += 1;
+    const w = state(ln, 'getState_LineWidth');
+    if (w != null && (b.min_width == null || w < b.min_width)) b.min_width = w;
+  }
+
+  const vias = list(await eda.pcb_PrimitiveVia.getAll());
+  for (const v of vias) {
+    const b = bucket(state(v, 'getState_Net'));
+    b.vias += 1;
+    const hole = state(v, 'getState_HoleDiameter');
+    if (hole != null) b.drills.push(hole);
+  }
+
+  const pads = list(await eda.pcb_PrimitivePad.getAll());
+  for (const p of pads) {
+    bucket(state(p, 'getState_Net')).pads += 1;
+  }
+
+  // 覆铜：边框与已填充各算一次，is_plane 只看「有没有」不看数量
+  for (const cls of ['pcb_PrimitivePour', 'pcb_PrimitivePoured']) {
+    for (const pour of list(await eda[cls].getAll())) {
+      const b = bucket(state(pour, 'getState_Net'));
+      b.pours += 1;
+    }
+  }
+
+  const names = list(await eda.pcb_Net.getAllNetsName()).map(String);
+  const known = {};
+  for (const n of names) known[n] = true;
+  // 图元里出现的网络名可能不在网表里（未铺铜的孤网、删除残留），也要报出来
+  const extra = Object.keys(agg).filter((n) => n && !known[n]);
+
+  out.net_counts = {
+    lines: lines.length, vias: vias.length, pads: pads.length,
+    nets_in_list: names.length,
+  };
+  if (extra.length) {
+    out.warnings.push(
+      '有 ' + extra.length + ' 个网络只出现在图元里、不在网表列表中：' +
+      extra.slice(0, 8).join(', ') + (extra.length > 8 ? ' …' : '')
+    );
+  }
+
+  out.nets = Object.keys(agg).map((name) => ({
+    name,
+    pins: agg[name].pads,
+    lines: agg[name].lines,
+    vias: agg[name].vias,
+    pours: agg[name].pours,
+    min_width: agg[name].min_width,          // 原始单位（mil），换算交给 Python
+    drills: agg[name].drills,                // 全部孔径，Python 取最小与去重
+  }));
+
+  // 全部读完才算成功：中途抛错时 ok 必须仍是 false，
+  // 否则下游会拿一份「前半段有值、后半段全空」的数据当真。
   out.ok = true;
 } catch (e) {
   out.error = String((e && e.stack) || e);

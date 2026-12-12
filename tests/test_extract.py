@@ -236,6 +236,118 @@ def test_loss_tangent_zero_on_dielectric_warns():
     assert "0.02" in joined
 
 
+# ---------------------------------------------------------------- E2 网络与几何
+
+NET_FIXTURE = ROOT / "tests" / "data" / "net_known_2net.json"
+
+# 夹具是我自己画的板，真值写在下面：VCC 两条线 10/6 mil，两个孔 12/20 mil
+TRUTH = {
+    "VCC": {"pins": 2, "lines": 2, "vias": 2, "min_width_mm": 0.1524, "via_drill_mm": 0.3048},
+    "GND": {"pins": 1, "lines": 1, "vias": 0, "min_width_mm": 0.5080, "via_drill_mm": None},
+}
+
+
+def test_net_geometry_matches_known_truth():
+    """
+    真值板：走线画 10mil 与 6mil，过孔画 12mil 与 20mil。
+    抽取出来的必须是**最不利值**（6mil / 12mil），不是第一条、也不是平均值。
+    """
+    doc = extract.assemble(json.loads(NET_FIXTURE.read_text(encoding="utf-8")))
+    got = {n["name"]: n for n in doc["nets"]}
+    assert set(got) == {"VCC", "GND"}
+    for name, want in TRUTH.items():
+        n = got[name]
+        assert n["pins"] == want["pins"], name
+        assert n["_lines"] == want["lines"], name
+        assert n["vias"] == want["vias"], name
+        if want["min_width_mm"] is None:
+            assert n["min_width_mm"] is None, name
+        else:
+            assert n["min_width_mm"] == pytest.approx(want["min_width_mm"], abs=1e-4), name
+        if want["via_drill_mm"] is None:
+            assert n["via_drill_mm"] is None, name
+        else:
+            assert n["via_drill_mm"] == pytest.approx(want["via_drill_mm"], abs=1e-4), name
+
+
+def test_nets_sorted_by_pins_desc():
+    """报告先给电源和地看，不是先给一堆信号网。"""
+    doc = extract.assemble(json.loads(NET_FIXTURE.read_text(encoding="utf-8")))
+    assert [n["name"] for n in doc["nets"]] == ["VCC", "GND"]
+
+
+def test_net_without_traces_is_null_not_zero():
+    """
+    只有焊盘的网络（真实板上很常见：未布线、纯平面层）宽度必须是 null。
+    写 0 会让载流校验算出「需要 0mm 线宽」，写标称值则是编数据。
+    """
+    raw = json.loads(NET_FIXTURE.read_text(encoding="utf-8"))
+    raw["nets"].append({"name": "NC", "pins": 2, "lines": 0, "vias": 0, "pours": 0,
+                        "min_width": None, "drills": []})
+    doc = extract.assemble(raw)
+    nc = [n for n in doc["nets"] if n["name"] == "NC"][0]
+    assert nc["min_width_mm"] is None and nc["via_drill_mm"] is None
+    # 没有走线不算「缺失」—— 它本来就没有线宽，记进 _missing 只会制造噪音
+    assert not [m for m in doc["_missing"] if m["path"].startswith("nets[NC]")]
+
+
+def test_plane_detected_by_pour():
+    """is_plane 只看有没有覆铜，不看覆铜多少 —— 一块覆铜也是覆铜。"""
+    raw = json.loads(NET_FIXTURE.read_text(encoding="utf-8"))
+    for n in raw["nets"]:
+        if n["name"] == "GND":
+            n["pours"] = 3
+    doc = extract.assemble(raw)
+    got = {n["name"]: n for n in doc["nets"]}
+    assert got["GND"]["is_plane"] is True
+    assert got["VCC"]["is_plane"] is False
+
+
+def test_unnamed_primitives_not_counted_as_net():
+    """板框线、丝印文字没有网络名。它们不是网络，不能变成一条叫 "" 的条目。"""
+    raw = json.loads(NET_FIXTURE.read_text(encoding="utf-8"))
+    raw["nets"].append({"name": "", "pins": 0, "lines": 7, "vias": 0, "pours": 0,
+                        "min_width": 3, "drills": []})
+    doc = extract.assemble(raw)
+    assert all(n["name"] for n in doc["nets"])
+    assert doc["_net_counts"]["unnamed_primitives"] == 7
+
+
+def test_traces_without_width_is_a_real_gap():
+    """有走线却读不到线宽 = 抽取失败，必须记账，不能静默当作没有走线。"""
+    raw = json.loads(NET_FIXTURE.read_text(encoding="utf-8"))
+    for n in raw["nets"]:
+        if n["name"] == "VCC":
+            n["min_width"] = None
+    doc = extract.assemble(raw)
+    assert any(m["path"] == "nets[VCC].min_width_mm" for m in doc["_missing"])
+
+
+def test_empty_netlist_is_recorded():
+    raw = json.loads(NET_FIXTURE.read_text(encoding="utf-8"))
+    raw["nets"] = []
+    doc = extract.assemble(raw)
+    assert doc["nets"] == []
+    assert any(m["path"] == "nets" for m in doc["_missing"])
+
+
+def test_invoke_wrapper_is_unwrapped(tmp_path):
+    """
+    `lceda-pro invoke` 的整段输出（含日志行与 ok/value 外壳）要能直接喂给 --raw。
+    实际调试时保存的就是这个形态，不认它等于每次都要手工剥壳。
+    """
+    raw = json.loads(NET_FIXTURE.read_text(encoding="utf-8"))
+    wrapped = tmp_path / "invoke.txt"
+    wrapped.write_text(
+        "[1212/160403.115:ERROR:electron] noise line\n"
+        + json.dumps({"ok": True, "value": raw, "logs": [], "durationMs": 12},
+                     ensure_ascii=False),
+        encoding="utf-8")
+    got = extract.read_payload(wrapped)
+    assert got["project"]["name"] == "TMP_2NET_KNOWN"
+    assert len(got["nets"]) == 2
+
+
 # ---------------------------------------------------------------- 命令行
 
 def test_cli_raw_to_file(tmp_path):
@@ -248,6 +360,6 @@ def test_cli_raw_to_file(tmp_path):
         capture_output=True, text=True, encoding="utf-8", cwd=str(ROOT))
     assert proc.returncode == 0, proc.stderr
     doc = json.loads(out.read_text(encoding="utf-8"))
-    assert doc["_stage"] == "E1 叠层"
+    assert doc["_stage"].startswith("E1")
     assert doc["stackup"]["layers"]
     assert "叠层" in proc.stderr, "进度与警告走 stderr，不污染 --raw 的产物"
