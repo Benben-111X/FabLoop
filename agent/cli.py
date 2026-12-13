@@ -1,15 +1,16 @@
 """Agent 命令行 / Agent CLI
 =========================
 
-四个子命令，覆盖评审要看的四件事：
+五个子命令，覆盖评审要看的五件事：
 
     python -m agent.cli probe                          # 端点与 Key 通不通
     python -m agent.cli run "帮我看看这块板能不能投产"   # 真跑一次模型
     python -m agent.cli run "..." --record out/run.json  # 真跑并留下可回放记录
     python -m agent.cli replay out/run.json            # 无 Key 复算，比对 memo 指纹
+    python -m agent.cli row out/run.json               # 记录 → 厂商表格行（不手抄）
     python -m agent.cli demo                           # 跑仓库自带的离线记录（CI 用）
 
-退出码与主 CLI 对齐：0 通过 / 1 门槛未过或复现不符 / 2 用法或模型不可用。
+退出码与主 CLI 对齐：0 通过 / 1 门槛未过、复现不符或记录不能计入厂商数 / 2 用法或模型不可用。
 """
 from __future__ import annotations
 
@@ -117,11 +118,51 @@ def cmd_demo(ns) -> int:
     return cmd_replay(ns)
 
 
+def cmd_row(ns) -> int:
+    """把一份运行记录转成 docs/MODEL_INTEGRATION.md §五 的表格行。
+
+    这一步原本是「跑完把 modelReturned 抄进表格」。手抄是这份材料里最容易
+    出错的地方——抄成请求名就等于自证，抄漏日期就无法回溯。行由记录生成，
+    复制粘贴即可；`live=false` 的离线夹具会明确告警且**不给通过退出码**。
+    """
+    try:
+        record = runtime.load_record(ns.record)
+    except runtime.AgentRunError as exc:
+        print(f"错误：{exc}", file=sys.stderr)
+        return EXIT_USAGE
+
+    info = record.get("provider") or {}
+    result = record.get("result") or {}
+    live = bool(record.get("live"))
+
+    vendor = str(info.get("vendor") or "").strip() or "待填"
+    requested = str(info.get("modelRequested") or "").strip()
+    returned = str(info.get("modelReturned") or "").strip()
+    model = returned or (f"待填（请求 {requested}）" if requested else "待填")
+
+    state = str(result.get("state") or "")
+    score = result.get("score")
+    grade = str(result.get("grade") or "")
+    conclusion = (f"{state} · {score}/100 {grade}".strip()
+                  if state and score is not None else "待填")
+    recorded = str(record.get("recordedAt") or "")[:10] or "待填"
+    shown = str(ns.record).replace("\\", "/")
+
+    print(f"| {vendor} | {model} | `{info.get('baseUrl') or ''}` | "
+          f"`{shown}` | {conclusion} | {recorded} |")
+    if not live:
+        print("[!] 这份记录 live=false，是离线夹具（或本地假端点）。"
+              "它不能计入「验证厂商数」；要让这行有效，必须用真实厂商跑一次 "
+              "`run --record`。", file=sys.stderr)
+        return EXIT_GATE
+    return EXIT_OK
+
+
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(
         prog="python -m agent.cli",
         description="FabLoop Agent：中文需求 → 调工具 → 确定性备忘单",
-        epilog="退出码：0 通过 / 1 门槛未过或复现不符 / 2 用法或模型不可用")
+        epilog="退出码：0 通过 / 1 门槛未过、复现不符或记录不计入厂商数 / 2 用法或模型不可用")
     ap.add_argument("--version", action="version", version=f"fabiloop-agent {AGENT_VERSION}")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
@@ -155,6 +196,10 @@ def build_parser() -> argparse.ArgumentParser:
     d = sub.add_parser("demo", help="跑仓库自带的离线记录（不需要 Key）")
     d.add_argument("--json", action="store_true")
     d.set_defaults(func=cmd_demo)
+
+    w = sub.add_parser("row", help="把运行记录转成 MODEL_INTEGRATION.md §五 的表格行")
+    w.add_argument("record", help="运行记录 JSON")
+    w.set_defaults(func=cmd_row)
     return ap
 
 

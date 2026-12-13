@@ -14,6 +14,7 @@
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -109,6 +110,31 @@ def test_html_has_no_none_leak() -> None:
     assert ">None<" not in html
     assert '"None"' not in html
     assert "¥None" not in html
+
+
+def test_every_money_amount_carries_source_label() -> None:
+    """
+    一页纸会被单独转发给采购，它是金额标签的最后一道关。
+
+    历史缺口：标签只落在 CLI/JSON 和备忘单里，一页纸的金额光秃秃，
+    于是「README 说每个金额都有来源」在评审手上变成一句空话。
+    非零金额后面必须紧跟 ``[价目]``/``[假设]``，零元不在此列。
+    """
+    _stdout, html = onepager_html("demo_3ph_motor")
+    # 结尾的 (?![\d,]) 是防回溯：没有它，"¥194<span..." 会退回匹配 "¥19" 而误报。
+    pattern = re.compile(r'¥([\d,]+)(?![\d,])(?!<span class="lb">\[(?:价目|假设)\])')
+    bare = [m.group(0) for m in pattern.finditer(html)
+            if int(m.group(1).replace(",", "")) > 0]
+    assert not bare, f"这些金额没有来源标签：{bare}"
+
+
+def test_labels_share_one_definition() -> None:
+    """标签常量在 emit 与 onepager 各有一份，值必须一致，否则同一个数字两种口径。"""
+    from tools import emit as em  # noqa: PLC0415
+    from tools import onepager as op  # noqa: PLC0415
+
+    assert op.LABEL_PRICE == em.LABEL_PRICE
+    assert op.LABEL_ASSUME == em.LABEL_ASSUME
 
 
 # --------------------------------------------------------------------------

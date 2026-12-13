@@ -436,7 +436,7 @@ FabLoop/
 │   └── dependabot.yml       依赖与 Actions 的周更 PR（不自动合并）
 ├── fabiloop.cmd             CLI 包装：等价于 python tools\cli.py，同样先探活 Python
 ├── verify.cmd               Windows 双击自检：11 项、三关，输出 ALL PASSED
-├── tests/                   476 项校验，全部对业界对照表核过
+├── tests/                   481 项校验，全部对业界对照表核过
 ├── data/
 │   ├── process_tiers.json   工艺档位能力与成本参数（每项标来源与估算性质）
 │   └── rule_glossary.json   规则人话字典 15 条（人话/后果/豁免/出处/改法）
@@ -491,7 +491,7 @@ git clone https://github.com/Benben-111X/FabLoop.git && cd FabLoop
 python -m pip install -r requirements.txt pytest
 
 python tools/check_env.py          # 环境自检：Python / EDA / CLI 端点 / 案例目录
-python -m pytest tests/ -q         # 476 项，约 15 秒
+python -m pytest tests/ -q         # 481 项，约 15 秒
 ```
 
 **只要判定结果，不碰 EDA**——`cases/` 里已存好抽取载荷，纯离线可跑：
@@ -525,6 +525,7 @@ python -m agent.cli probe --model deepseek-chat
 python -m agent.cli run "这块板能不能直接下单？改板还是升档更划算？" \
   --model deepseek-chat --record out/agent/deepseek-chat.json
 python -m agent.cli replay out/agent/deepseek-chat.json
+python -m agent.cli row out/agent/deepseek-chat.json   # 记录 → 厂商表格行，不手抄
 ```
 
 **打板对照（E6）**——先看该量什么，再填实测值：
@@ -628,13 +629,14 @@ python tools/components.py export --project <*.eprj3> --out out/components
 `agent/runtime.py` 的数字审计会整段丢弃说明，并在备忘单里写明原因——
 这条有测试钉住：`python -m pytest tests/test_agent.py -q -k fabricated`。
 
-四个命令：
+五个命令：
 
 ```bash
 python -m agent.cli probe   --model deepseek-chat   # 端点与 Key 是否通
 python -m agent.cli run     "这块板能不能直接下单？"  # 真跑一次（需 Key）
 python -m agent.cli run     "…" --record out/run.json  # 留下可回放记录
 python -m agent.cli replay  out/run.json            # 无 Key 复算，比对备忘单指纹
+python -m agent.cli row     out/run.json            # 记录 → 厂商表格行（含模型版本与日期）
 python -m agent.cli demo                            # 用仓库自带离线记录复算
 ```
 
@@ -658,7 +660,7 @@ python -m agent.cli demo                            # 用仓库自带离线记�
 | AC-03 | 修复安全性 | 目标消除、无新增、工程可开 | 🟡 到预检层 | `pytest tests/test_repair.py -q` |
 | AC-04 | 拓扑不变 | 修复前后网表指纹一致 | 🟢 | `pytest tests/test_repair.py -q -k topology` |
 | AC-05 | 档位映射有效 | 改档后重跑，目标消失且无新增 | 🟡 验不了 | 依赖私有化构建，同 `exit 3` |
-| AC-06 | 成本可解释 | 100% 数字带来源标签 | 🟡 标签已落地，档位 URL 未补 | 输出里每笔金额带 `[假设]`；`data/process_tiers.json` 的 `source_*` 仍为空 |
+| AC-06 | 成本可解释 | 100% 数字带来源标签 | 🟡 四条出口都已带标签，档位 URL 未补 | text / 备忘单 / 一页纸 / 报告里每笔金额带 `[假设]`，各有守卫测试；`data/process_tiers.json` 的 `source_*` 仍为空，所以没有一项能标 `[价目]` |
 | AC-07 | 择优优于朴素解 | 优于全改版图且优于全升档 | 🟢 | `python tools/ledger_demo.py` |
 | AC-08 | 一键复现 | 三案例跑通，输出与基准一致 | 🟢 | `python tools/replay.py` → 8/8 |
 | AC-09 | 拒绝能力 | 需重布线的 100% 标人工，误改 0 | 🟢 | `pytest tests/test_factory_ledger.py -q -k manual` |

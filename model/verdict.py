@@ -365,9 +365,12 @@ def classify(violations: Sequence, plan=None, glossary: Glossary | None = None,
 # 一句话结论（给新手看的最终那句）
 # --------------------------------------------------------------------------
 
-def brief_sentence(v: Verdict, plan=None, cost=None) -> str:
+def brief_sentence(v: Verdict, plan=None, cost=None, label: str = "") -> str:
     """
     生成一页结论单顶部的那句话。要求：不用术语，读完就知道该干什么。
+
+    ``label`` 是金额来源标签（``[价目]``/``[假设]``），由渲染层传入。
+    模型层不定义标签常量 —— 标签属于「怎么呈现」，不属于「怎么判断」。
     """
     n = v.total
     if n == 0:
@@ -395,6 +398,7 @@ def brief_sentence(v: Verdict, plan=None, cost=None) -> str:
         head += f"另有 {human} 处我判断不了，需要你自己确认。"
 
     if plan is not None:
-        head += (f" 按下方推荐方案处理，客户支出约 {plan.customer_cny:,.0f} 元，"
+        head += (f" 按下方推荐方案处理，客户支出约 {plan.customer_cny:,.0f} 元"
+                 f"{f'（{label}）' if label else ''}，"
                  f"其中需要你动手 {plan.hours(cost) if cost else 0:.1f} 小时。")
     return head

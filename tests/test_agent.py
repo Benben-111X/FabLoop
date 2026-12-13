@@ -372,6 +372,38 @@ def test_cli_probe_without_key_is_usage_error(monkeypatch):
     assert cli.main(["probe"]) == 2
 
 
+def test_cli_row_refuses_offline_fixture(capsys):
+    """离线夹具能出台格行，但必须告警且不给 0 —— 否则「验证了几家厂商」会注水。"""
+    from agent import cli
+
+    assert cli.main(["row", str(RECORD)]) == 1
+    out = capsys.readouterr()
+    assert out.out.startswith("| ")
+    assert out.out.count("|") >= 7, "表格行要有 6 列"
+    assert "live=false" in out.err
+
+
+def test_cli_row_of_live_record_is_pasteable(tmp_path, capsys):
+    from agent import cli
+
+    record = runtime.load_record(RECORD)
+    record["live"] = True
+    record["provider"] = dict(record["provider"], vendor="deepseek",
+                              modelRequested="deepseek-chat",
+                              modelReturned="deepseek-chat-2026-12",
+                              baseUrl="https://api.deepseek.com/v1")
+    record["recordedAt"] = "2026-12-20T10:00:00+08:00"
+    path = tmp_path / "deepseek.json"
+    path.write_text(json.dumps(record, ensure_ascii=False), encoding="utf-8")
+
+    assert cli.main(["row", str(path)]) == 0
+    row = capsys.readouterr().out.strip()
+    assert row.startswith("| deepseek | deepseek-chat-2026-12 |")
+    assert "`https://api.deepseek.com/v1`" in row
+    assert "2026-12-20" in row
+    assert row.endswith("|"), "行尾的竖线不能漏，否则表格不闭合"
+
+
 # --------------------------------------------------------------------------
 # 运行时错误分支：模型乱来时必须报错，而不是给出一个半成品
 # --------------------------------------------------------------------------

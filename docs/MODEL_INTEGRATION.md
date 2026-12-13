@@ -153,9 +153,25 @@ python -m agent.cli run "这块板能不能直接下单？…" --vendor deepseek
   --record out/agent/deepseek-chat.json
 ```
 
+跑完**不要手抄表格**——把记录交给 `row`，它从记录里读 `modelReturned`（服务端真实返回的
+模型名/版本）、`baseUrl`、`recordedAt`，拼出一行 Markdown：
+
+```bash
+python -m agent.cli row out/agent/deepseek-chat.json
+# | deepseek | deepseek-chat | `https://api.deepseek.com/v1` | `out/agent/deepseek-chat.json` | 有条件可投产 · 89/100 B | 2026-12-20 |
+```
+
+手抄有两个典型事故：把 **请求名** 抄成模型名（等于自证），以及漏掉日期（无法回溯）。
+`row` 对 `live=false` 的记录返回**退出码 1** 并在 stderr 告警：那行可以贴，但不能计入厂商数。
+先在仓库自带的夹具上试一次，能看到这条告警：
+
+```bash
+python -m agent.cli row agent/recordings/demo_3ph_motor.json   # 预期：退出码 1 + [!] 告警
+```
+
 | 厂商 | 模型（服务端返回） | base_url | 记录文件 | 结论 | 日期 |
 |---|---|---|---|---|---|
-| DeepSeek | 待填（跑完 §2.4 后把 `modelReturned` 抄进来） | `https://api.deepseek.com/v1` | `out/agent/deepseek-chat.json` | 待填 | 待填 |
+| DeepSeek | 待填（跑完 §2.4 后用 `row` 生成，不手抄） | `https://api.deepseek.com/v1` | `out/agent/deepseek-chat.json` | 待填 | 待填 |
 | 待填 | | | | | |
 
 > 这张表必须由**实际运行**填满，不许先写后跑。空着比编一行体面。

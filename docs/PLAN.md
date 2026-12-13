@@ -133,7 +133,7 @@ python -m pytest tests/test_order_package.py -q
 | AC-03 | 🟡 | `pytest tests/test_repair.py -q`（复核分支）；真跑需 EDA 会话（`apply --project`） | 复核只到「重新抽取 + 重新预检」；官方 DFM 不能重跑，工程是否正常打开需 GUI 目视 |
 | AC-04 | 🟢 | `pytest tests/test_repair.py -q -k topology`（8 项）；运行时不一致写 `out/<case>/failures/` | 指纹只含 网络名/引脚数/过孔数，几何量不进 |
 | AC-05 | 🟡 | `grep -rn "DfmRule" tools/ model/` → 只命中 `getDfmRules()`（读），无任何写 `form` 的代码 | 改档后「重跑验证」依赖私有化构建，与 `exit 3` 同源 |
-| AC-06 | 🟡 | `python tools/cli.py check cases/demo_3ph_motor` 看金额行；`python -m agent.cli demo` 看备忘单；`python -c "import json;print(json.load(open('data/process_tiers.json'))['_source_status'])"` | 已落地：text 输出与 Agent 备忘单的每笔金额带 `[假设]`；档位表加 `source_label/source_url/source_accessed/source_version`，未补 URL 前一律按 `[假设]`。**未落地**：`report.py` / `onepager.py` 里的金额行、JSON 里的裸数字字段还没带标签；三档 URL 仍未补，所以没有一项能标 `[价目]` |
+| AC-06 | 🟡 | `python tools/cli.py check cases/demo_3ph_motor` 看金额行；`python -m agent.cli demo` 看备忘单；`python tools/onepager.py --case demo_3ph_motor` 看两条出路；`python tools/report.py --case demo_3ph_motor` 看第 10 节 | 四条出口（CLI text / JSON / Agent 备忘单 / 一页纸 / 报告）的每笔金额都带 `[假设]`，一页纸与报告各有守卫测试（`test_every_money_amount_carries_source_label`、`test_reported_money_carries_source_labels`）。**未落地**：三档 `source_url` 仍为空，所以没有一项能标 `[价目]` |
 | AC-07 | 🟢 | `python tools/ledger_demo.py`（末行 `[AC-07] ... PASS`）；`pytest tests/test_factory_ledger.py -q` | 翻转点由 `test_cost_breakeven_is_4_86_hours` 钉在 4.86 h |
 | AC-08 | 🟢 | `python tools/replay.py` → 8/8；CI 同一步 | 1 个案例 exit 0，7 个 exit 3，两种形态都对齐基准 |
 | AC-09 | 🟢 | `pytest tests/test_factory_ledger.py -q -k manual`；`repair.py` 遇未知 code 报错不执行 | 决策层标 manual；执行层由拓扑指纹兜底，误改数 0 |
@@ -152,12 +152,14 @@ python -m pytest tests/test_order_package.py -q
 **AC-06 的补法**（不需要板子，只需贴 URL）：
 
 1. 已完成：`process_tiers.json` 三档都加了 `source_label / source_url / source_accessed /
-   source_version` 四个字段（值暂为 `[假设]` + 空 URL）；CLI text 输出与 Agent 备忘单的每笔
-   金额都已带 `[价目]` / `[假设]` 标签。
+   source_version` 四个字段（值暂为 `[假设]` + 空 URL）；CLI text 输出、Agent 备忘单、
+   一页结论单、HTML/Markdown 报告的每笔金额都已带 `[价目]` / `[假设]` 标签，
+   并各有一条守卫测试，裸金额进不来。
 2. 待办：把三档的真实 URL + 检索日期 + 版本填进上面四个字段，再把 `source_label` 改成
    `[价目]`——标签是跟着数据走的，不是手写死的。
-3. 待办：`tools/report.py` 与 `tools/onepager.py` 里的金额行还没带标签；JSON 的裸数字字段
-   （`customerCny` 等）按规范可以不带标签，但 HTML 报告里必须带。
+3. 已定口径：JSON 的裸数字字段（`customerCny` 等）按规范可以不带标签（机器读，
+   标签在旁边的 `costLabel` 里），但**给人看的四种渲染（text / memo / onepager / report）
+   必须带**。
 
 > 这四条状态与 `v0.1.0` 发布说明的「已知边界」一节口径一致；tag 已冻结，不回改。
 

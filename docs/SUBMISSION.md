@@ -40,7 +40,9 @@
 
 > 第 7 项的状态必须写「🟡」而不是「✅」：仓库自带的 `agent/recordings/demo_3ph_motor.json`
 > 是离线夹具（`live=false`），只能证明链路能跑，**不能**当作厂商实测。
-> 跑一次 `--record` 之后，把记录文件与 `modelReturned` 填进 `docs/MODEL_INTEGRATION.md` 的表格，再改成 ✅。
+> 跑一次 `--record` 之后，用 `python -m agent.cli row out/agent/deepseek-chat.json` 生成
+> `docs/MODEL_INTEGRATION.md` §五 的表格行（**不要手抄 `modelReturned`**，抄成请求名等于自证），
+> 再改成 ✅。`row` 对 `live=false` 的记录会告警并返回退出码 1 —— 这条退出码就是「这行不能计入厂商数」。
 
 ---
 
@@ -72,6 +74,7 @@ python -m agent.cli run "这块板能不能直接下单？如果不行，改板�
   --model deepseek-chat --record out/agent/deepseek-chat.json \
   --note "DeepSeek 官方 API"
 python -m agent.cli replay out/agent/deepseek-chat.json    # 无 Key 也能复算
+python -m agent.cli row out/agent/deepseek-chat.json       # 记录 → 厂商表格行，直接粘进文档
 ```
 
 没有 Key 的机器（评审、CI）跑这条：

@@ -106,6 +106,8 @@ body {
 .opt .t em { font-style: normal; color: var(--accent); font-weight: 700; letter-spacing: 0; }
 .opt .v { font-size: 18px; font-weight: 700; margin: 7px 0 3px; }
 .opt .s { font-size: 11.5px; color: var(--muted); line-height: 1.55; }
+.lb { font-size: 10px; font-weight: 400; color: var(--faint);
+  vertical-align: 1px; letter-spacing: 0; }
 
 /* ---- 条目 ---- */
 h2 { font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--ink-2);
@@ -169,6 +171,22 @@ h2.mt { margin-top: 20px; }
 
 def cny(x: float) -> str:
     return f"¥{x:,.0f}"
+
+
+# 金额来源标签（README 第六节）：一页纸会被单独转发给采购，
+# 只在这儿松开标签，CLI/JSON 标得再严也等于没标。
+LABEL_PRICE = "[价目]"
+LABEL_ASSUME = "[假设]"
+
+
+def tier_label(tier) -> str:
+    """档位的来源标签。没补 URL 的档位一律按假设处理，不猜。"""
+    return str(getattr(tier, "source_label", "") or LABEL_ASSUME)
+
+
+def money(x: float, tier) -> str:
+    """带来源标签的金额。页面上的每个非零金额都必须走这里。"""
+    return f'{cny(x)}<span class="lb">{tier_label(tier)}</span>'
 
 
 TAG_CLASS = {"must_fix": "must", "should_fix": "should",
@@ -328,9 +346,9 @@ def render_actions(a: pl.Analysis, show_plan: bool = True) -> str:
     if plan.tier.surcharge_cny > 0:
         steps.append((str(n),
                       f"<b>下单时选「{plan.tier.short_name}」档</b>"
-                      f"<span>，加价 {cny(plan.tier.surcharge_cny)}，"
+                      f"<span>，加价 {money(plan.tier.surcharge_cny, plan.tier)}，"
                       f"可省掉 {v.count('resolved')} 处修改</span>",
-                      f"+{cny(plan.tier.surcharge_cny)}"))
+                      f"+{money(plan.tier.surcharge_cny, plan.tier)}"))
         n += 1
 
     if v.count("can_ignore"):
@@ -372,14 +390,16 @@ def joint_line(plan, base, lam: float) -> str:
     所以 λ=0 时不报加权值，直接把两本账摊开写。
     """
     if lam <= 0:
-        return (f"客户 {cny(plan.customer_cny)} ＋ 板厂 {cny(plan.factory_cny)}；"
-                f"「全部改版图」为 客户 {cny(base.customer_cny)} ＋ "
-                f"板厂 {cny(base.factory_cny)}（本次 λ=0，只按板厂账排序）。")
+        return (f"客户 {money(plan.customer_cny, plan.tier)} ＋ "
+                f"板厂 {money(plan.factory_cny, plan.tier)}；"
+                f"「全部改版图」为 客户 {money(base.customer_cny, base.tier)} ＋ "
+                f"板厂 {money(base.factory_cny, base.tier)}（本次 λ=0，只按板厂账排序）。")
     bj = base.joint(lam)
     if bj <= 0:
-        return f"联合代价 {cny(plan.joint(lam))}。"
+        return f"联合代价 {money(plan.joint(lam), plan.tier)}。"
     saved = 1 - plan.joint(lam) / bj
-    return f"联合代价 {cny(plan.joint(lam))}，比「全部改版图」省 {saved:.0%}。"
+    return (f"联合代价 {money(plan.joint(lam), plan.tier)}，"
+            f"比「全部改版图」省 {saved:.0%}。")
 
 
 def build_html(a: pl.Analysis, show_plan: bool = True, tiers_note: str = "") -> str:
@@ -392,23 +412,23 @@ def build_html(a: pl.Analysis, show_plan: bool = True, tiers_note: str = "") -> 
         hours = plan.hours(cost)
         delta_money = plan.customer_cny - cheapest.customer_cny
         delta_factory = cheapest.factory_cny - plan.factory_cny
-        money = f"""
+        money_block = f"""
     <div class="money">
       <div class="opt rec">
         <div class="t"><span>推荐方案</span><em>{plan.tier.short_name}</em></div>
-        <div class="v">{cny(plan.customer_cny)} <span style="font-size:12px;font-weight:400;color:var(--muted)">客户支出</span></div>
-        <div class="s">升档加价 {cny(plan.tier.surcharge_cny)} ＋ 改板工时 {hours:.1f} 小时。
+        <div class="v">{money(plan.customer_cny, plan.tier)} <span style="font-size:12px;font-weight:400;color:var(--muted)">客户支出</span></div>
+        <div class="s">升档加价 {money(plan.tier.surcharge_cny, plan.tier)} ＋ 改板工时 {hours:.1f} 小时。
         {joint_line(plan, a.baseline_a, a.lam)}</div>
       </div>
       <div class="opt">
         <div class="t"><span>客户最省的那条</span><em>不推荐</em></div>
-        <div class="v">{cny(cheapest.customer_cny)} <span style="font-size:12px;font-weight:400;color:var(--muted)">{cheapest.tier.short_name}</span></div>
-        <div class="s">{'与推荐方案同价，但板厂侧成本更高。' if abs(delta_money) < 1 else f'比推荐方案少花 {cny(delta_money)}，'}板厂侧要多付 {cny(max(delta_factory, 0))} 的换线与良率成本 ——
+        <div class="v">{money(cheapest.customer_cny, cheapest.tier)} <span style="font-size:12px;font-weight:400;color:var(--muted)">{cheapest.tier.short_name}</span></div>
+        <div class="s">{'与推荐方案同价，但板厂侧成本更高。' if abs(delta_money) < 1 else f'比推荐方案少花 {money(delta_money, plan.tier)}，'}板厂侧要多付 {money(max(delta_factory, 0), cheapest.tier)} 的换线与良率成本 ——
         这笔钱不在报价单上，却真实存在。</div>
       </div>
     </div>"""
     else:
-        money = ""
+        money_block = ""
 
     # ---- 环节分布 ----
     sc = v.stage_counts()
@@ -440,7 +460,7 @@ def build_html(a: pl.Analysis, show_plan: bool = True, tiers_note: str = "") -> 
   <div class="verdict">
     <div class="badge-big {cls}">{v.state}<small>{badge_sub}</small></div>
     <div class="verdict-text">
-      <div class="sentence">{vd.brief_sentence(v, plan if show_plan else None, cost)}</div>
+      <div class="sentence">{vd.brief_sentence(v, plan if show_plan else None, cost, label=tier_label(plan.tier))}</div>
       <div class="score-row">
         <span class="score">{v.score}<small>/100</small></span>
         <span class="grade">等级 {v.grade}</span>
@@ -457,11 +477,11 @@ def build_html(a: pl.Analysis, show_plan: bool = True, tiers_note: str = "") -> 
     <div class="cnt{' zero' if v.count('waived') == 0 else ''}"><div class="k">已签豁免</div><div class="n">{v.count('waived')}</div></div>
   </div>
 
-  {money}
+  {money_block}
 
   {render_waiver_notice(a)}
 
-  <h2{' class="mt"' if not money else ''}>最该看的这几条</h2>
+  <h2{' class="mt"' if not money_block else ''}>最该看的这几条</h2>
   {render_items(v)}
 
   {render_actions(a, show_plan)}
@@ -471,6 +491,8 @@ def build_html(a: pl.Analysis, show_plan: bool = True, tiers_note: str = "") -> 
   <div class="foot">
     <b>边界声明</b>　检测结论 100% 采信嘉立创 EDA 官方 <code>PCB_Dfm.checkDfm()</code>，本工具不新增、不删除任何违规项。
     金额与时长为量级估算，仅用于方案之间排序，实际以厂商报价为准。{tiers_note}
+    金额标签：<b>{LABEL_PRICE}</b> 已附公开价目来源 / <b>{LABEL_ASSUME}</b> 工程假设或未附来源的估算 ——
+    本页所有非零金额都带标签，<b>没有标签的金额不许进这张单子</b>。
     本单不构成可投产担保，最终判定以板厂 CAM 复核为准。完整数据分析见 <code>report.html</code> 与 <code>ledger.md</code>。
   </div>
 
@@ -531,7 +553,9 @@ def main() -> int:
 
     v = a.verdict
     print(f"{v.state}　{v.score}/100（{v.grade}）")
-    print(f"  {vd.brief_sentence(v, a.plan if not args.no_plan else None, a.cost)}")
+    sentence = vd.brief_sentence(v, a.plan if not args.no_plan else None, a.cost,
+                                 label=tier_label(a.plan.tier))
+    print(f"  {sentence}")
     print(f"  必须改 {v.count('must_fix')}　建议改 {v.count('should_fix')}　"
           f"可不改 {v.count('can_ignore')}　已覆盖 {v.count('resolved')}　"
           f"已豁免 {v.count('waived')}")

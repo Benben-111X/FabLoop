@@ -31,6 +31,12 @@ from model import power_spec as ps  # noqa: E402
 
 CST = timezone(timedelta(hours=8))
 
+# 金额来源标签（README 第六节）。报告第 10 节的数字来自案例录制的工程估算，
+# 没有公开价目可比对，所以只能标 [假设] —— 裸数字比标错更糟。
+LABEL_ASSUME = "[假设]"
+COST_LABEL_NOTE = ("本表金额与推荐语中的金额均为工程假设（[假设]），"
+                   "只用于方案之间排序，不构成报价；实际以厂商报价为准。")
+
 BADGE = {
     "T": ("实测", "#0b7a3b"),
     "C": ("计算", "#1f6feb"),
@@ -533,10 +539,15 @@ def to_markdown(c: dict) -> str:
         L.append("| 方案 | 支出 | 工时 | 说明 |")
         L.append("|---|---|---|---|")
         for o in c["cost"].get("options", []):
-            L.append(f"| {o.get('name')} | ¥{o.get('cost',0)} | {o.get('hours',0)} h | "
+            L.append(f"| {o.get('name')} | ¥{o.get('cost',0)} {LABEL_ASSUME} | "
+                     f"{o.get('hours',0)} h {LABEL_ASSUME} | "
                      f"{o.get('note','')} |")
         L.append("")
-        L.append(f"**推荐**：{c['cost'].get('recommend','—')}")
+        # 推荐语里也有金额（「比 B 省 ¥32」），来源是案例录制的工程估算，
+        # 所以在行首就把口径写死，不让读者以为那是报价。
+        L.append(f"**推荐（金额均为 {LABEL_ASSUME}）**：{c['cost'].get('recommend','—')}")
+        L.append("")
+        L.append(f"> {COST_LABEL_NOTE}")
         L.append("")
 
     L.append("## 11. 待补输入（只有人能提供）")
@@ -598,6 +609,7 @@ tr:last-child td{border-bottom:none}
 .ok{background:#eef8f1;border:1px solid #a8d8b9;border-radius:10px;padding:12px 16px;
  margin:12px 0;font-size:13.5px}
 .note{color:var(--sub);font-size:12.5px;margin-top:8px;padding-left:2px}
+.lb{font-size:11px;color:#8a93a3;font-weight:400}
 .mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
 .bar{height:7px;border-radius:4px;background:#e8ebf0;position:relative;overflow:hidden}
 .bar>i{position:absolute;left:0;top:0;bottom:0;background:var(--accent);border-radius:4px}
@@ -793,11 +805,15 @@ def to_html(c: dict, md: str) -> str:
         cost_html = ("<h2>成本决策</h2><div class='card'><table>"
                      "<tr><th>方案</th><th>支出</th><th>工时</th><th>说明</th></tr>"
                      + "".join(
-                         f"<tr><td>{o.get('name')}</td><td>¥{o.get('cost',0)}</td>"
-                         f"<td>{o.get('hours',0)} h</td><td>{o.get('note','')}</td></tr>"
+                         f"<tr><td>{o.get('name')}</td>"
+                         f"<td>¥{o.get('cost',0)} <span class='lb'>{LABEL_ASSUME}</span></td>"
+                         f"<td>{o.get('hours',0)} h <span class='lb'>{LABEL_ASSUME}</span></td>"
+                         f"<td>{o.get('note','')}</td></tr>"
                          for o in c["cost"].get("options", []))
-                     + "</table><div class='note'>推荐："
-                     + str(c["cost"].get("recommend", "—")) + "</div></div>")
+                     + "</table><div class='note'>推荐（金额均为 "
+                     + LABEL_ASSUME + "）："
+                     + str(c["cost"].get("recommend", "—")) + "</div>"
+                     + f"<div class='note'>{COST_LABEL_NOTE}</div></div>")
 
     stack_notes = "".join(f"<div class='note'>⚠ {n}</div>" for n in c["stackup"].notes)
 

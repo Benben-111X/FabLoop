@@ -120,7 +120,7 @@ N12 环宽阈值 0.020 mm 配 ±0.015 mm 的显微镜，TUR = 1.33 —— 表里
 
 已经跑通：E1 叠层 → E2 网络与几何 → E3 相识别 → E4 结构与固定接口 → E5 DFM 采信，
 外加 E6 打板对照的判定框架（设计 / 预测 / 实测三方对照 + TUR 判定）。
-476 项测试全绿，CI 在 `main` 上跑 3.12 / 3.13 双版本测试（覆盖率 ≥ 88%）+ 生成 SARIF + 棘轮门禁（只拦新增严重项）
+481 项测试全绿，CI 在 `main` 上跑 3.12 / 3.13 双版本测试（覆盖率 ≥ 88%）+ 生成 SARIF + 棘轮门禁（只拦新增严重项）
 + 复现校验（8 个案例逐个对 `expected.json`）+ 合规检查（无第三方二进制）。
 复现校验里有个细节值得说：`exit 3` 不是失败，是「官方 DFM 在本机不可执行，拒绝放行」——
 它必须**不产出报告**且原因码可复现，才算跑通。把「没测到」当「没问题」，是这类工具最容易犯的错。
@@ -140,7 +140,7 @@ N12 环宽阈值 0.020 mm 配 ±0.015 mm 的显微镜，TUR = 1.33 —— 表里
 git clone https://github.com/Benben-111X/FabLoop.git && cd FabLoop
 python -m pip install -r requirements.txt pytest
 python tools/check_env.py
-python -m pytest tests/ -q                                  # 476 项，约 25 秒
+python -m pytest tests/ -q                                  # 481 项，约 25 秒
 python tools/cli.py check cases/demo_3ph_motor --gate serious --brief
 python tools/bench.py plan --case cases/ab_asis             # 该量什么、量具够不够格
 ```

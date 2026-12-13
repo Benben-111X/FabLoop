@@ -12,6 +12,7 @@ import ast
 import collections
 import pathlib
 import subprocess
+import sys
 
 TESTS_DIR = pathlib.Path(__file__).resolve().parent
 REPO = TESTS_DIR.parent
@@ -102,3 +103,24 @@ def test_agent_skill_manifest_is_wellformed():
     assert text.startswith("---"), "Skill 文件需要 YAML frontmatter"
     head = text.split("---")[1]
     assert "name:" in head and "description:" in head
+
+
+def test_reported_money_carries_source_labels(tmp_path):
+    """报告第 10 节的金额必须带来源标签。
+
+    这条守的是一条对外承诺：README 说「没有裸数字」。承诺一旦落空，
+    评审翻开 report.md 就能看见 —— 那比不做这个承诺更难看。
+    """
+    out = tmp_path / "report"
+    proc = subprocess.run(
+        [sys.executable, str(REPO / "tools" / "report.py"),
+         "--case", "demo_3ph_motor", "--out-dir", str(out)],
+        capture_output=True, text=True, encoding="utf-8", cwd=str(REPO))
+    assert proc.returncode == 0, proc.stderr
+
+    text = (out / "demo_3ph_motor" / "report.md").read_text(encoding="utf-8")
+    money_lines = [ln for ln in text.splitlines() if "¥" in ln]
+    assert money_lines, "报告里应该有成本表，否则这条测试形同虚设"
+    bare = [ln.strip() for ln in money_lines
+            if "[假设]" not in ln and "[价目]" not in ln]
+    assert not bare, "这些金额行没有来源标签：\n" + "\n".join(bare)
