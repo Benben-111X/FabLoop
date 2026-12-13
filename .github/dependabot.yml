@@ -9,6 +9,11 @@ updates:
     open-pull-requests-limit: 3
     commit-message:
       prefix: "deps"
+    ignore:
+      # 赛事期间不接大版本：pytest 9 / jinja2 4 这类升级要单独验证，
+      # 不能靠一个自动 PR 把「干净环境能跑」变成不确定。
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: "/"
@@ -17,3 +22,7 @@ updates:
     open-pull-requests-limit: 3
     commit-message:
       prefix: "ci"
+    ignore:
+      # checkout v4 → v7 这种跨大版本会改默认行为，赛事期间不自动跟。
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
