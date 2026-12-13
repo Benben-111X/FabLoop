@@ -1,0 +1,54 @@
+{
+ "schema": "fabiloop.agentrun/1",
+ "recordedAt": "2026-12-14T01:27:28+08:00",
+ "live": false,
+ "provider": {
+  "vendor": "offline-fixture",
+  "modelRequested": "fixture",
+  "modelReturned": "fixture",
+  "baseUrl": ""
+ },
+ "request": "帮我看看 demo_3ph_motor 能不能投产，推荐方案比全改版图省多少",
+ "transcript": [
+  "{\"tool\": \"list_cases\", \"args\": {}}",
+  "{\"tool\": \"analyze\", \"args\": {\"case\": \"demo_3ph_motor\", \"gate\": \"serious\", \"lam\": 1.0, \"goal\": \"确认这块板能否投产，以及推荐方案比全改版图省多少\"}}",
+  "{\"say\": \"这块板有条件可投产，没有必须改的严重项。推荐方案先升到精细工艺，再手修剩下的两处：客户支出远低于全改版图，板厂侧代价也仍可控。若想连建议项一起消掉，按逐条处置里的局部修复做即可。\"}"
+ ],
+ "intent": {
+  "case": "demo_3ph_motor",
+  "gate": "serious",
+  "lam": 1.0,
+  "quantity": null,
+  "goal": "确认这块板能否投产，以及推荐方案比全改版图省多少",
+  "focus": []
+ },
+ "steps": [
+  {
+   "tool": "list_cases",
+   "args": {}
+  },
+  {
+   "tool": "analyze",
+   "args": {
+    "case": "demo_3ph_motor",
+    "gate": "serious",
+    "lam": 1.0,
+    "goal": "确认这块板能否投产，以及推荐方案比全改版图省多少"
+   }
+  }
+ ],
+ "result": {
+  "case": "demo_3ph_motor",
+  "state": "有条件可投产",
+  "score": 89,
+  "grade": "B",
+  "exitCode": 0,
+  "gatePassed": true,
+  "sayStatus": "ok"
+ },
+ "memoSha256": "454b2fa122d88c685a179ab7eb242e6c25dcc43a94924779ddcbf9c7a511dc8a",
+ "notes": [
+  "离线夹具：由 RecordedProvider 生成，不是厂商实测记录",
+  "用途：CI 与评审无 Key 时复算 Agent 全链路"
+ ]
+}
