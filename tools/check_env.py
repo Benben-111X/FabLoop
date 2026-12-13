@@ -1,6 +1,12 @@
-"""FabLoop 环境自检：确认能驱动嘉立创 EDA 专业版、并能定位测试工程。
+"""FabLoop 环境自检：分成「离线路径」与「在线路径」两套要求。
 
-与 PowerLoop 版本的区别：不需要 ngspice。多一项 lceda-pro doctor 的实际探测。
+这个区分是必要的，不是措辞问题：
+- **离线路径**（判定、报告、复现校验、全部单元测试）只吃 `cases/` 里的载荷，
+  不需要 EDA 客户端。评审、CI、只想看结论的人走这条。
+- **在线路径**（真实抽取、原地修复、官方 DRC）必须驱动嘉立创 EDA 专业版。
+
+早先这里把 EDA 当硬性前置，结果没装客户端的机器第一条命令就红，
+而它其实完全能跑完 428 项测试 —— 那是把人挡在门外的假门槛。
 """
 from __future__ import annotations
 
@@ -29,26 +35,32 @@ def parse_version(first_line: str) -> tuple[int, ...] | None:
     return None
 
 
-def check_lceda() -> bool:
+def check_lceda() -> str:
+    """返回 "ok" / "warn"。**不返回 fail** —— EDA 只影响在线路径。
+
+    装了但版本过低也算 warn：离线判定仍成立，只是不能真改板。
+    """
     exe = find_lceda()
     if exe is None:
-        print(f"{BAD}  lceda-pro 不在 PATH")
-        print("      本项目完全依赖该 CLI，必须先装嘉立创 EDA 专业版桌面客户端")
-        return False
+        print(f"{WARN}  lceda-pro 不在 PATH —— 离线路径不受影响")
+        print("      离线可用：check / replay / report / pytest（全部 428 项）")
+        print("      需要它才能：真实抽取工程、原地修复、官方 DRC")
+        return "warn"
     try:
         out = subprocess.run([exe, "--help"], capture_output=True, text=True, timeout=60)
         lines = [ln.strip() for ln in (out.stdout or "").splitlines() if ln.strip()]
         head = lines[0] if lines else ""
         ver = parse_version(head)
-        print(f"{OK}  {head or 'lceda-pro'}  ->  {exe}")
         if ver and ver[:3] < MIN_CLI:
-            print(f"{BAD}  版本低于 {'.'.join(map(str, MIN_CLI))}，CLI 会话/桥接功能不可用")
-            return False
-        return True
+            print(f"{WARN}  {head or 'lceda-pro'} 版本低于 {'.'.join(map(str, MIN_CLI))}，"
+                  f"在线路径不可用（离线判定仍可跑）")
+            return "warn"
+        print(f"{OK}  {head or 'lceda-pro'}  ->  {exe}")
+        return "ok"
     except Exception as exc:  # noqa: BLE001
-        print(f"{BAD}  lceda-pro --help 失败：{exc}")
+        print(f"{WARN}  lceda-pro --help 失败：{exc}")
         print("      注意：PowerShell 抓不到本程序 stdout 是已知现象，请用 bash / Git Bash 运行本脚本")
-        return False
+        return "warn"
 
 
 def check_cli_subcommands() -> bool:
@@ -81,26 +93,35 @@ def check_python() -> bool:
 
 
 def check_cases() -> bool:
+    """案例载荷是离线路径的唯一输入，缺了就是真的跑不了。"""
     root = Path(__file__).resolve().parents[1]
     cases = root / "cases"
     found = sorted(p.name for p in cases.glob("*")) if cases.is_dir() else []
     if found:
         print(f"{OK}  测试案例目录：{', '.join(found)}")
-    else:
-        print(f"{WARN}  cases/ 下没有测试案例。见 docs/tasks/T01_feasibility.md 的「准备测试工程」")
-    return True
+        return True
+    print(f"{BAD}  cases/ 下没有测试案例 —— 离线判定跑不起来，仓库可能不完整")
+    return False
 
 
 def main() -> int:
     print("FabLoop 环境自检")
     print("-" * 56)
-    results = [check_python(), check_lceda(), check_cli_subcommands(), check_cases()]
+    essential = [check_python(), check_cases()]
+    lceda = check_lceda()
+    if lceda == "ok":
+        check_cli_subcommands()
     print("-" * 56)
-    if all(results):
-        print("环境就绪。下一步：python -m pytest tests/ -q，再按 docs/ORDER_CHECKLIST.md 核对下单包。")
+
+    if not all(essential):
+        print("离线路径的前置缺失（Python 版本或 cases/），先按提示处理。")
+        return 1
+    if lceda != "ok":
+        print("离线路径就绪：判定 / 报告 / 复现校验 / 全部测试都可用。")
+        print("要真改板再装嘉立创 EDA 专业版；在那之前在线路径不可用，工具会以退出码 3 明确拒绝。")
         return 0
-    print("存在缺失项，先按提示处理。")
-    return 1
+    print("环境就绪（离线 + 在线都可用）。下一步：python -m pytest tests/ -q")
+    return 0
 
 
 if __name__ == "__main__":

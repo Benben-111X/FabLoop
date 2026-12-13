@@ -9,6 +9,7 @@
 立项名称：工程检测助手　·　赛道：AI Agent　·　赛事：嘉立创 EDA「AI 驱动硬件开发工具生态热身赛」
 
 > **只想先跑起来？** 直接跳 [七、快速开始](#七快速开始5-分钟不需要板子)——5 分钟、不需要板子、不需要开 EDA 客户端。
+> **想验证它没在骗人？** 看 [docs/VERIFY.md](docs/VERIFY.md)：三处「故意改坏输入」的测试，以及各自的预期反应。
 
 ---
 
@@ -323,6 +324,7 @@ fabiloop check ./boards/rev3 --baseline .fabiloop/base.json \
 FabLoop/
 ├── docs/
 │   ├── PLAN.md              八周计划 + 目标验收表 AC-01..AC-10
+│   ├── VERIFY.md            怎么用、怎么验：三条路径 + 三层验证 + 可证伪测试
 │   ├── REPORT_SPEC.md       体检报告字段规范（十组字段）
 │   ├── WAIVER.md            豁免设计：为什么绑指纹、要署名、要到期
 │   ├── NOTES_units.md       R0 单位体系的三条证据与边界
@@ -458,7 +460,7 @@ python tools/bench.py check --case cases/ab_asis    # 没填实测值时输出�
 python tools/bench.py pair  --a cases/ab_asis --b cases/ab_fixed   # A/B 逐字段比对，证明单一变量
 
 # 板子还下单之前就能做的一步：读导出的 Gerber，看设计值是否真的进了文件
-# 注：仓库不含 out/ 产物（.gitignore 排除）；先按 docs/ORDER_CHECKLIST.md 生成本机包
+# 注：两块 Gerber 包已入库（out/order/），sha256 由 manifest 锁定，下载即可复核
 python tools/verify_gerber.py --a out/order/FabLoop_AB_ASIS_gerber.zip \
   --b out/order/FabLoop_AB_FIXED_gerber.zip --case cases/ab_asis
 ```
