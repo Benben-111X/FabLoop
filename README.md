@@ -677,8 +677,8 @@ python -m agent.cli demo                            # 用仓库自带离线记�
 | 中文 README + 目标验收表 | 本文档 + 第九节 | ✅ |
 | 连续真实的提交记录 | 仓库 History | ✅ |
 | ≥3 个可运行测试案例（安装/命令/预期） | [docs/CASES.md](docs/CASES.md)（8 个） | ✅ |
-| 模型接入 + 可复现运行记录 | [docs/MODEL_INTEGRATION.md](docs/MODEL_INTEGRATION.md) | 🟡 机制就绪，待跑一次真实记录 |
+| 模型接入 + 可复现运行记录 | [docs/MODEL_INTEGRATION.md](docs/MODEL_INTEGRATION.md)；记录入库到 `out/agent/` | 🟡 机制就绪，待跑一次真实记录 |
 | 演示视频（场景/操作/完成情况） | 脚本见 [docs/SUBMISSION.md](docs/SUBMISSION.md) §五 | ⬜ 待录制 |
 | 统一话题 `#嘉立创EDA AI生态热身赛` | 本文首屏 + 视频简介 | ✅ |
 
-提交前的完整检查清单（含 7 条命令）见 [docs/SUBMISSION.md](docs/SUBMISSION.md) §六。
+提交前的完整检查清单（含 9 条命令 + 人工确认项）见 [docs/SUBMISSION.md](docs/SUBMISSION.md) §六。

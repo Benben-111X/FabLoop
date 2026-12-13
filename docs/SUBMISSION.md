@@ -142,6 +142,12 @@ python tools/check_docs.py
 
 # 7. 仓库里没有第三方二进制
 git ls-files | grep -Ei '\.(exe|dll|so|dylib|bin|jar|whl)$' || echo "无"
+
+# 8. 运行记录真的入库了（空输出 = 记录只在你自己硬盘上）
+git ls-files out/agent
+
+# 9. 厂商表格行由记录生成（退出码 0 = live=true，可计入厂商数）
+python -m agent.cli row out/agent/deepseek-chat.json
 ```
 
 人工确认：
@@ -149,6 +155,8 @@ git ls-files | grep -Ei '\.(exe|dll|so|dylib|bin|jar|whl)$' || echo "无"
 - [ ] README 首屏有 `#嘉立创EDA AI生态热身赛`
 - [ ] 视频简介有同一个话题（字符一个不差）
 - [ ] `docs/MODEL_INTEGRATION.md` 的厂商表已用**真实运行**填好，`live=true`
+- [ ] 表格行是 `row` 输出后粘贴的，不是手抄的 `modelRequested`
+- [ ] 记录文件 `out/agent/*.json` 已 commit（第 8 条命令不能是空的）
 - [ ] 视频里出现的是真实终端，不是 PPT
 - [ ] 报名页填的是同一个项目名，且只用本人账号
 - [ ] 仓库 Settings → Branches：`main` 已开 `Require a pull request` +
