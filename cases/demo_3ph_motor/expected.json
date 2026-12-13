@@ -1,0 +1,84 @@
+{
+ "schema": "fabiloop.expect/1",
+ "case": "demo_3ph_motor",
+ "gate": "serious",
+ "expect_exit": 0,
+ "expect_report": true,
+ "report": {
+  "schema": "fabiloop.report/1",
+  "case": "demo_3ph_motor",
+  "board": {
+   "size_mm": [
+    60.0,
+    45.0
+   ],
+   "layers": 4
+  },
+  "verdict": {
+   "stateKey": "conditional",
+   "score": 89,
+   "grade": "B",
+   "total": 5,
+   "counts": {
+    "resolved": 2,
+    "waived": 0,
+    "must_fix": 0,
+    "should_fix": 2,
+    "can_ignore": 1,
+    "needs_human": 0
+   }
+  },
+  "items": [
+   {
+    "id": "V1",
+    "fingerprint": "7e2c882d74ac2ba2",
+    "rule": "SolderMaskBridgeWidth",
+    "severity": "serious",
+    "bucket": "resolved"
+   },
+   {
+    "id": "V2",
+    "fingerprint": "7eca33bd0fee0874",
+    "rule": "PadToPadSpacing",
+    "severity": "general",
+    "bucket": "resolved"
+   },
+   {
+    "id": "V3",
+    "fingerprint": "2a9a0e6c227e01d1",
+    "rule": "SilkscreenOverPad",
+    "severity": "general",
+    "bucket": "should_fix"
+   },
+   {
+    "id": "V4",
+    "fingerprint": "eec3db4accc38978",
+    "rule": "BoardEdgeClearance",
+    "severity": "general",
+    "bucket": "should_fix"
+   },
+   {
+    "id": "V5",
+    "fingerprint": "1ad506955370c97a",
+    "rule": "AnnularRingWidth",
+    "severity": "general",
+    "bucket": "can_ignore"
+   }
+  ],
+  "recommended": "T1_fine",
+  "alternatives": [
+   "T0_standard",
+   "T1_fine",
+   "T2_advanced"
+  ],
+  "baselines": [
+   "allRepair",
+   "allUpgrade"
+  ],
+  "gate": {
+   "level": "serious",
+   "passed": true,
+   "exitCode": 0
+  }
+ }
+}

@@ -1,0 +1,8 @@
+{
+ "schema": "fabiloop.expect/1",
+ "case": "demo_e4_badholes",
+ "gate": "serious",
+ "expect_exit": 3,
+ "expect_report": false,
+ "expect_refusal_reason": "NOT_PRIVATE"
+}

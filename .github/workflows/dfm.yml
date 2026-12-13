@@ -62,3 +62,20 @@ jobs:
         run: |
           python tools/cli.py check cases/demo_3ph_motor \
             --gate serious --baseline .fabiloop/base.json --fail-on-new --quiet
+
+      - name: AC-08 复现校验（全部案例对基准）
+        # 「跑通」有两种合法形态：退出码 0 且报告与基准一致；
+        # 或退出码 3 且明确拒绝放行、不产出报告。两者都算跑通，
+        # 基准里写死了是哪一种，任何偏移都会红。
+        run: python tools/replay.py
+
+      - name: AC-10 合规（无第三方二进制）
+        # 只拦第三方/预编译二进制。自有 Gerber 产物是明文可复核的，
+        # 由 tests/test_order_package.py 校验 sha256，不在此列。
+        run: |
+          hits=$(git ls-files | grep -Ei '\.(exe|dll|so|dylib|bin|jar|whl)$' || true)
+          if [ -n "$hits" ]; then
+            echo "::error::仓库出现第三方二进制：$hits"
+            exit 1
+          fi
+          echo "无第三方二进制；自有产物由 test_order_package 校验"

@@ -26,10 +26,12 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -56,6 +58,64 @@ def quant_up(mm_value: float, grid: float = GRID_MM) -> float:
     if steps * grid < mm_value - 1e-12:
         steps += 1
     return round(steps * grid, 6)
+
+
+# ==========================================================================
+# AC-04 拓扑不变：修复前后网表指纹必须一致
+# ==========================================================================
+# 「拓扑」在这里指「谁连谁」：每个网络挂了多少引脚、有幾個过孔。
+# 线宽（min_width_mm）与孔径（via_drill_mm）**故意不进指纹** ——
+# 那正是修复要动的几何量，放进去会让每次正常修复都被判成拓扑变了。
+#
+# 只取这三个字段是有依据的：extract.json 的 nets 条目只有
+#   name / pins / min_width_mm / vias / via_drill_mm / device_limit_a
+# 其中 pins 与 vias 描述连接规模，name 描述连接身份，其余都是几何或电气假设。
+
+TOPOLOGY_FIELDS = ("name", "pins", "vias")
+
+
+def nets_topology(extract_doc: dict) -> dict[str, tuple[int, int]]:
+    """把网表压成 {网络名: (引脚数, 过孔数)}。"""
+    out: dict[str, tuple[int, int]] = {}
+    if not isinstance(extract_doc, dict):
+        return out
+    for n in (extract_doc.get("nets") or []):
+        if not isinstance(n, dict) or n.get("name") is None:
+            continue
+        out[str(n["name"])] = (int(n.get("pins") or 0), int(n.get("vias") or 0))
+    return out
+
+
+def topology_fingerprint(topology: dict[str, tuple[int, int]]) -> str:
+    """按网络名排序后序列化再哈希 —— 字典顺序不该影响结果。
+
+    规范化是必需的：同一个板子两次抽取若网络顺序不同，
+    不排序就会得到两个不同指纹，把人吓一跳。
+    """
+    rows = [[k, v[0], v[1]] for k, v in sorted(topology.items())]
+    payload = json.dumps(rows, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def compare_topology(before_doc: dict, after_doc: dict) -> dict:
+    """返回可直接落盘的比对明细。identical 才是通过。"""
+    b = nets_topology(before_doc)
+    a = nets_topology(after_doc)
+    fb, fa = topology_fingerprint(b), topology_fingerprint(a)
+    changed = sorted(k for k in (set(a) & set(b)) if a[k] != b[k])
+    return {
+        "check": "AC-04 拓扑不变",
+        "before_fingerprint": fb,
+        "after_fingerprint": fa,
+        "identical": fb == fa,
+        "nets_before": len(b),
+        "nets_after": len(a),
+        "added": sorted(set(a) - set(b)),
+        "removed": sorted(set(b) - set(a)),
+        "changed": [
+            {"net": k, "before": list(b[k]), "after": list(a[k])} for k in changed
+        ],
+    }
 
 
 def load_rules(ns, case: Path):
@@ -389,6 +449,55 @@ def cmd_apply(ns) -> int:
         return 1
 
     after = load_json(after_json)
+
+    # ---- AC-04：拓扑必须不变，这是第一道，早于任何「修好了」的说法 ----
+    # 修复只该动几何。网表指纹一旦变了，说明连「谁连谁」都被改了，
+    # 那是换设计不是修工艺，必须立刻停下并留现场，不能继续往下报达标。
+    topo = compare_topology(ex, after)
+    print()
+    print("## 拓扑校验（AC-04）")
+    print()
+    if not topo["nets_before"] and not topo["nets_after"]:
+        # 两侧都空：网表没抽到（未导入网表或抽取失败），这条校验不成立。
+        # 不成立就说「不成立」，不许当「通过」。
+        print("两侧网表都为空（板子未导入网表或抽取失败），**本次拓扑校验不成立**。")
+        print("这不等于拓扑没变，只是这一道没测到。")
+    elif topo["identical"]:
+        print(f"网表指纹一致：`{topo['before_fingerprint'][:16]}…` "
+              f"（{topo['nets_before']} 个网络，引脚数与过孔数未变）")
+    else:
+        print("**网表指纹不一致，修复已越界：**")
+        print()
+        print(f"- 修复前 `{topo['before_fingerprint'][:16]}…`，"
+              f"修复后 `{topo['after_fingerprint'][:16]}…`")
+        for k in topo["added"]:
+            print(f"- 新增网络 `{k}`")
+        for k in topo["removed"]:
+            print(f"- 消失网络 `{k}`")
+        for c in topo["changed"]:
+            print(f"- 网络 `{c['net']}`：(引脚, 过孔) "
+                  f"{tuple(c['before'])} → {tuple(c['after'])}")
+
+        fail_dir = ROOT / "out" / case.name / "failures"
+        fail_dir.mkdir(parents=True, exist_ok=True)
+        stamp = time.strftime("%Y%m%dT%H%M%S")
+        fail_path = fail_dir / f"topology_{stamp}.json"
+        record = {
+            "check": "AC-04 拓扑不变",
+            "case": case.name,
+            "detected_at": stamp,
+            "topology": topo,
+            "actions": out.get("actions"),
+            "before_extract": str(case / "extract.json"),
+            "after_extract": str(after_json),
+        }
+        fail_path.write_text(
+            json.dumps(record, ensure_ascii=False, indent=1), encoding="utf-8")
+        print()
+        print(f"现场已写入：`{fail_path}`")
+        print("这次修复**不算成功**。不要把这个结果报成「已修复」。")
+        return 1
+
     after_items = ((load_json(after_dfm).get("precheck") or {}).get("items") or [])
     before_items = (dfm.get("precheck") or {}).get("items") or []
 

@@ -218,3 +218,84 @@ def test_plan_requires_dfm_file(tmp_path, capsys):
     ns = NS()
     ns.case = str(case)
     assert repair.cmd_plan(ns) == 2
+
+
+# ==========================================================================
+# 4. AC-04 拓扑不变：只该动几何，不该动「谁连谁」
+# ==========================================================================
+
+def _doc(nets):
+    return {"nets": [dict(zip(("name", "pins", "vias"), n)) for n in nets]}
+
+
+def test_topology_ignores_geometry_that_repair_actually_changes():
+    """改线宽、改孔径是修复的**正当动作**，不能算拓扑变化。
+
+    否则每修一次就被自己的校验拦住，这道门禁会立刻变成摆样子。
+    """
+    before = {"nets": [{"name": "N12", "pins": 4, "vias": 2,
+                        "min_width_mm": 0.127, "via_drill_mm": 0.3}]}
+    after = {"nets": [{"name": "N12", "pins": 4, "vias": 2,
+                       "min_width_mm": 0.152, "via_drill_mm": 0.35}]}
+    r = repair.compare_topology(before, after)
+    assert r["identical"] is True
+    assert r["changed"] == []
+
+
+def test_topology_detects_pin_count_change():
+    """引脚数变了，就是连接关系变了 —— 这正是 AC-04 要拦的。"""
+    r = repair.compare_topology(_doc([("GND", 12, 0)]), _doc([("GND", 13, 0)]))
+    assert r["identical"] is False
+    assert r["changed"] == [{"net": "GND", "before": [12, 0], "after": [13, 0]}]
+
+
+def test_topology_detects_added_and_removed_nets():
+    """网络被删掉或凭空多出来，比引脚数变化更严重。"""
+    r = repair.compare_topology(_doc([("A", 1, 0), ("B", 2, 0)]), _doc([("A", 1, 0)]))
+    assert r["identical"] is False
+    assert r["removed"] == ["B"]
+    assert r["added"] == []
+
+    r2 = repair.compare_topology(_doc([("A", 1, 0)]), _doc([("A", 1, 0), ("C", 3, 0)]))
+    assert r2["identical"] is False
+    assert r2["added"] == ["C"]
+
+
+def test_topology_detects_via_count_change():
+    """增删过孔会改变连接路径，也算拓扑变化。"""
+    r = repair.compare_topology(_doc([("N1", 2, 5)]), _doc([("N1", 2, 6)]))
+    assert r["identical"] is False
+    assert r["changed"][0]["net"] == "N1"
+
+
+def test_topology_fingerprint_is_order_insensitive():
+    """同一块板两次抽取，网络顺序可能不同；指纹不能因此变化。"""
+    d1 = _doc([("A", 1, 0), ("B", 2, 1)])
+    d2 = _doc([("B", 2, 1), ("A", 1, 0)])
+    assert repair.topology_fingerprint(repair.nets_topology(d1)) == \
+        repair.topology_fingerprint(repair.nets_topology(d2))
+
+
+def test_topology_empty_nets_is_not_a_pass():
+    """两侧都空时指纹相同，但那是「没测到」，不是「没变化」。
+
+    上层靠 nets_before/nets_after 判「校验不成立」，所以这两个计数必须真实。
+    """
+    r = repair.compare_topology({"nets": []}, {"nets": []})
+    assert r["identical"] is True          # 指纹确实相同
+    assert r["nets_before"] == 0 and r["nets_after"] == 0   # 但没有任何网络参与比对
+
+
+def test_topology_record_is_json_serializable():
+    """失败现场要落盘，明细必须能直接 json.dumps（tuple 不允许漏出去）。"""
+    r = repair.compare_topology(_doc([("A", 1, 0)]), _doc([("A", 2, 0)]))
+    blob = json.dumps(r, ensure_ascii=False)
+    assert "AC-04" in blob and "before_fingerprint" in blob
+
+
+def test_topology_survives_malformed_net_entries():
+    """缺 name 或非 dict 的条目跳过，不能让整条校验崩掉。"""
+    before = {"nets": [None, "junk", {"pins": 3}, {"name": "OK", "pins": 1, "vias": 0}]}
+    after = {"nets": [{"name": "OK", "pins": 1, "vias": 0}]}
+    r = repair.compare_topology(before, after)
+    assert r["identical"] is True and r["nets_before"] == 1

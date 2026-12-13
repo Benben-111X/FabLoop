@@ -52,6 +52,10 @@ python tools/bench.py pair --a cases/ab_asis --b cases/ab_fixed
 全部落在 `nets[2].min_ring_mm`、`dfm.precheck`、预检说明、DFM 警告文案这 4 处，
 每一处都能用「盘径 20 → 22 mil」解释。见 `out/ab_pair_diff.md`。
 
+> 这是 **`extract.json` 的字段级比对**，不是 Gerber 字节比对。
+> 制造数据层的结论更强：两份 Gerber 的实际绘制**恰好 1 处变更**，
+> 由 `tools/verify_gerber.py` 逐字节证明（未使用的孔径定义会被剔除，否则会出现假差异）。
+
 制造数据层面也核过：两份 Gerber 的 GTL 里，孔径定义恰好是
 `%ADD20C,0.508*%` → `%ADD20C,0.5588*%`（0.508 / 0.5588 = 20 / 22 mil）。
 

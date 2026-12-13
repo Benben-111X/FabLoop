@@ -190,13 +190,18 @@ fabiloop check ./boards/rev3 --gate serious --quiet # CI 门禁，只看退出�
 fabiloop check ./boards/rev3 --sheet out/onepager.html  # 顺带出一页结论单
 ```
 
-退出码只有三个语义，不铺开：
+退出码有四个语义，刻意把「拒绝放行」单独拆出来：
 
-| 码 | 含义 |
-|---|---|
-| `0` | 通过（含「全部已豁免」） |
-| `1` | 未通过 `--gate` 门槛 |
-| `2` | 用法或输入错误（含豁免文件不可读） |
+| 码 | 含义 | 调用方该怎么做 |
+|---|---|---|
+| `0` | 通过（含「全部已豁免」） | 继续 |
+| `1` | 未通过 `--gate` 门槛 | 修板或升档 |
+| `2` | 用法或输入错误（含豁免文件不可读） | 改参数，别重试 |
+| `3` | **拒绝放行**：官方 DFM 在本机不可执行 | 换私有化构建，或去板厂下单页判 |
+
+`3` 不是「通过」，也不是「失败」——它是**没有结论**。标准（在线）构建不提供
+官方 DFM 引擎，此时工具不出报告、不给放行，避免把「没测到」说成「没问题」。
+这也是为什么 CI 里 7 个案例是 `exit 3` 却仍算跑通：拒绝本身可复现，见 `tools/replay.py`。
 
 SARIF 走标准字段，不自造格式：规则进 `tool.driver.rules`，PCB 没有源码行号所以
 坐标进 `properties`，已豁免项用**原生 `suppressions`**，指纹进 `partialFingerprints`
@@ -280,6 +285,11 @@ fabiloop check ./boards/rev3 --baseline .fabiloop/base.json \
 两条共有的约束：目标值按平台 0.1 mil 网格**向上**取整（该网格四舍五入，按 0.130 写会
 存成 0.12954 mm 而修不到位），改完**从画布重新读取**复核，再重新抽取跑一遍预检。
 实测一次完整闭环：预检 2 条 → 0 条（`cases/demo_repair/`，验证板由 `r_build_defect.js` 生成）。
+
+**改完之后还有一道拓扑校验**（AC-04）：把修复前后的网表压成指纹比对，
+只取「网络名 / 引脚数 / 过孔数」——线宽与孔径是修复本就要动的量，进指纹会让每次正常修复都误报。
+指纹不一致即中止，并把现场写到 `out/<case>/failures/topology_<时间>.json`，不以「已修复」结案。
+理由很简单：**只改几何、不动连接**这句话，得能被机器验证，不能只是注释里的承诺。
 
 **不做，且必须明确拒绝**：
 
@@ -365,10 +375,11 @@ FabLoop/
 │   ├── r_repair.js          [已实现] 原地修复执行器：只加余量、只改盘径/外径，回读自检
 │   ├── r_build_defect.js    造缺陷已知的验证板（环宽超差 + 走线过细），供修复回归
 │   ├── r_probe_modify.js    探针：改已有图元的入口在哪（反射拿不到，见 NOTES 23）
-│   └── r_probe_units.js     探针：setter 的单位与存储网格（见 NOTES 24、25）
-├── .github/workflows/       dfm.yml：SARIF 上传 + 棘轮门禁
+│   ├── r_probe_units.js     探针：setter 的单位与存储网格（见 NOTES 24、25）
+│   └── replay.py            [已实现] AC-08 复现校验：全部案例对各自 expected.json
+├── .github/workflows/       dfm.yml：SARIF 上传 + 棘轮门禁 + 复现校验
 ├── fabiloop.cmd             Windows 启动器
-├── tests/                   408 项校验，全部对业界对照表核过
+├── tests/                   428 项校验，全部对业界对照表核过
 ├── data/
 │   ├── process_tiers.json   工艺档位能力与成本参数（每项标来源与估算性质）
 │   └── rule_glossary.json   规则人话字典 15 条（人话/后果/豁免/出处/改法）
@@ -418,7 +429,7 @@ git clone https://github.com/Benben-111X/FabLoop.git && cd FabLoop
 python -m pip install -r requirements.txt pytest
 
 python tools/check_env.py          # 环境自检：Python / EDA / CLI 端点 / 案例目录
-python -m pytest tests/ -q         # 408 项，约 20 秒
+python -m pytest tests/ -q         # 428 项，约 25 秒
 ```
 
 **只要判定结果，不碰 EDA**——`cases/` 里已存好抽取载荷，纯离线可跑：
@@ -432,6 +443,9 @@ python tools/cli.py check cases/demo_3ph_motor --gate serious \
   --baseline .fabiloop/base.json --format sarif --out out/fabiloop.sarif
 python tools/cli.py check cases/demo_3ph_motor --gate serious \
   --baseline .fabiloop/base.json --fail-on-new --quiet
+
+# 复现校验：全部 8 个案例对各自 expected.json（这就是 AC-08）
+python tools/replay.py
 ```
 
 退出码：`0` 通过 / `1` 未过门槛 / `2` 用法或输入错误。

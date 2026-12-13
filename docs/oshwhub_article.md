@@ -120,10 +120,14 @@ N12 环宽阈值 0.020 mm 配 ±0.015 mm 的显微镜，TUR = 1.33 —— 表里
 
 已经跑通：E1 叠层 → E2 网络与几何 → E3 相识别 → E4 结构与固定接口 → E5 DFM 采信，
 外加 E6 打板对照的判定框架（设计 / 预测 / 实测三方对照 + TUR 判定）。
-408 项测试全绿，CI 在 `main` 上跑 3.12 / 3.13 双版本测试（覆盖率 ≥ 88%）+ 生成 SARIF + 棘轮门禁（只拦新增严重项）。
+428 项测试全绿，CI 在 `main` 上跑 3.12 / 3.13 双版本测试（覆盖率 ≥ 88%）+ 生成 SARIF + 棘轮门禁（只拦新增严重项）
++ 复现校验（8 个案例逐个对 `expected.json`）+ 合规检查（无第三方二进制）。
+复现校验里有个细节值得说：`exit 3` 不是失败，是「官方 DFM 在本机不可执行，拒绝放行」——
+它必须**不产出报告**且原因码可复现，才算跑通。把「没测到」当「没问题」，是这类工具最容易犯的错。
 
-正在做的：A/B 两块板已出 Gerber（唯一差异是 N12 盘径 20 → 22 mil，
-两份文件 534 个字段里 15 处不同，3 处身份、12 处实质），
+正在做的：A/B 两块板已出 Gerber，唯一差异是 N12 盘径 0.508 → 0.5588 mm（20 → 22 mil），
+`tools/verify_gerber.py` 对两包做文件级比对，结论是「实际绘制恰好 1 处变更」——
+单一变量不是口头声明，是被逐字节证明的（未使用的孔径定义会被剔除，否则会出现假差异）。
 流程是「上传板厂下单页 → 抄 DFM 原文 → 三方对照判定」，
 判定四态里的 `false_negative`（板厂拦、我们没拦）是最严重的一类，会当作漏洞处理。
 
@@ -136,7 +140,7 @@ N12 环宽阈值 0.020 mm 配 ±0.015 mm 的显微镜，TUR = 1.33 —— 表里
 git clone https://github.com/Benben-111X/FabLoop.git && cd FabLoop
 python -m pip install -r requirements.txt pytest
 python tools/check_env.py
-python -m pytest tests/ -q                                  # 408 项，约 20 秒
+python -m pytest tests/ -q                                  # 428 项，约 25 秒
 python tools/cli.py check cases/demo_3ph_motor --gate serious --brief
 python tools/bench.py plan --case cases/ab_asis             # 该量什么、量具够不够格
 ```
