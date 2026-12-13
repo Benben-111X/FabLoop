@@ -74,7 +74,7 @@
 | **AC-03** | 修复安全性 | 修复后重跑 DFM + DRC，并重新打开工程 | 目标违规消除、无新增违规、工程可正常打开 | 🟡 到预检层 |
 | **AC-04** | 拓扑不变 | 修复前后导出网表做哈希比对 | **哈希完全一致**（证明只做几何，未动连接关系） | 🟢 已验 |
 | **AC-05** | 档位映射有效 | 按档位表改 `IPCB_DfmRule.form` 后重跑 | 目标违规消失，且不引入新违规 | 🟡 验不了 |
-| **AC-06** | 成本可解释 | 逐项追溯每个数字 | 100% 数字带来源标签（`[价目]`/`[假设]`），无裸数字 | 🔴 未达标 |
+| **AC-06** | 成本可解释 | 逐项追溯每个数字 | 100% 数字带来源标签（`[价目]`/`[假设]`），无裸数字 | 🟡 部分达标 |
 | **AC-07** | 择优优于朴素解 | 至少 1 个案例，比较三种策略总代价 | Agent 方案总代价 **< 全改版图** 且 **< 全升档** | 🟢 已验 |
 | **AC-08** | 一键复现 | 干净环境 clone + 三条命令 | 三案例全部跑通，输出与 `cases/*/expected.json` 一致 | 🟢 已验 |
 | **AC-09** | 拒绝能力 | 喂入需重布线的违规 | 100% 标记「需人工介入」，**误改数 = 0** | 🟢 已验 |
@@ -133,7 +133,7 @@ python -m pytest tests/test_order_package.py -q
 | AC-03 | 🟡 | `pytest tests/test_repair.py -q`（复核分支）；真跑需 EDA 会话（`apply --project`） | 复核只到「重新抽取 + 重新预检」；官方 DFM 不能重跑，工程是否正常打开需 GUI 目视 |
 | AC-04 | 🟢 | `pytest tests/test_repair.py -q -k topology`（8 项）；运行时不一致写 `out/<case>/failures/` | 指纹只含 网络名/引脚数/过孔数，几何量不进 |
 | AC-05 | 🟡 | `grep -rn "DfmRule" tools/ model/` → 只命中 `getDfmRules()`（读），无任何写 `form` 的代码 | 改档后「重跑验证」依赖私有化构建，与 `exit 3` 同源 |
-| AC-06 | 🔴 | `python -c "import json;print(json.load(open('data/process_tiers.json'))['_source_policy'])"` | 自己定的规矩没执行：要求 URL+访问日期+版本，实际 3 条 `source` 都是散文；报告金额也没有 `[价目]`/`[假设]` 标签 |
+| AC-06 | 🟡 | `python tools/cli.py check cases/demo_3ph_motor` 看金额行；`python -m agent.cli demo` 看备忘单；`python -c "import json;print(json.load(open('data/process_tiers.json'))['_source_status'])"` | 已落地：text 输出与 Agent 备忘单的每笔金额带 `[假设]`；档位表加 `source_label/source_url/source_accessed/source_version`，未补 URL 前一律按 `[假设]`。**未落地**：`report.py` / `onepager.py` 里的金额行、JSON 里的裸数字字段还没带标签；三档 URL 仍未补，所以没有一项能标 `[价目]` |
 | AC-07 | 🟢 | `python tools/ledger_demo.py`（末行 `[AC-07] ... PASS`）；`pytest tests/test_factory_ledger.py -q` | 翻转点由 `test_cost_breakeven_is_4_86_hours` 钉在 4.86 h |
 | AC-08 | 🟢 | `python tools/replay.py` → 8/8；CI 同一步 | 1 个案例 exit 0，7 个 exit 3，两种形态都对齐基准 |
 | AC-09 | 🟢 | `pytest tests/test_factory_ledger.py -q -k manual`；`repair.py` 遇未知 code 报错不执行 | 决策层标 manual；执行层由拓扑指纹兜底，误改数 0 |
@@ -149,8 +149,15 @@ python -m pytest tests/test_order_package.py -q
 补法（两步，都不难，但得有一块能跑 DFM 的板）：
 `extract.py` 增 `pads[]`（id / x / y / layer）→ 录一个 ≥10 条违规的案例 → 在 GUI 里抽 10 条比对并留档。
 
-**AC-06 的补法**（不需要板子，只需贴 URL）：给 `process_tiers.json` 每个档位补
-`source: {url, accessed, version}`；报告里每个金额行加 `[价目]`（来自档位表）或 `[假设]`（换线/良率/工时估算）。
+**AC-06 的补法**（不需要板子，只需贴 URL）：
+
+1. 已完成：`process_tiers.json` 三档都加了 `source_label / source_url / source_accessed /
+   source_version` 四个字段（值暂为 `[假设]` + 空 URL）；CLI text 输出与 Agent 备忘单的每笔
+   金额都已带 `[价目]` / `[假设]` 标签。
+2. 待办：把三档的真实 URL + 检索日期 + 版本填进上面四个字段，再把 `source_label` 改成
+   `[价目]`——标签是跟着数据走的，不是手写死的。
+3. 待办：`tools/report.py` 与 `tools/onepager.py` 里的金额行还没带标签；JSON 的裸数字字段
+   （`customerCny` 等）按规范可以不带标签，但 HTML 报告里必须带。
 
 > 这四条状态与 `v0.1.0` 发布说明的「已知边界」一节口径一致；tag 已冻结，不回改。
 
