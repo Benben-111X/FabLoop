@@ -4,13 +4,16 @@
 - **离线路径**（判定、报告、复现校验、全部单元测试）只吃 `cases/` 里的载荷，
   不需要 EDA 客户端。评审、CI、只想看结论的人走这条。
 - **在线路径**（真实抽取、原地修复、官方 DRC）必须驱动嘉立创 EDA 专业版。
+- **模型路径**（Agent 层的意图解析与说明生成）额外需要一个 OpenAI 兼容端点与 API Key；
+  没有 Key 时仍可用离线回放 ``python -m agent.cli demo`` 复算全链路。
 
 早先这里把 EDA 当硬性前置，结果没装客户端的机器第一条命令就红，
-而它其实完全能跑完 428 项测试 —— 那是把人挡在门外的假门槛。
+而它其实完全能跑完全部测试 —— 那是把人挡在门外的假门槛。
 """
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -43,7 +46,7 @@ def check_lceda() -> str:
     exe = find_lceda()
     if exe is None:
         print(f"{WARN}  lceda-pro 不在 PATH —— 离线路径不受影响")
-        print("      离线可用：check / replay / report / pytest（全部 428 项）")
+        print("      离线可用：check / replay / report / pytest（全部测试）")
         print("      需要它才能：真实抽取工程、原地修复、官方 DRC")
         return "warn"
     try:
@@ -104,6 +107,25 @@ def check_cases() -> bool:
     return False
 
 
+def check_model() -> str:
+    """模型路径的 Key 是否存在。**只报 warn**：没有 Key 也能跑离线回放。
+
+    刻意不在这里发一次真实请求：自检要能在评审的机器上 3 秒跑完，
+    不能因为某个厂商此刻不可用就判红。连通性用 ``python -m agent.cli probe``。
+    """
+    try:
+        from agent.provider import API_KEY_ENVS  # 延迟导入：离线路径不依赖 agent 包
+    except Exception:  # pragma: no cover - 仓库不完整时
+        return "warn"
+    for name in API_KEY_ENVS:
+        if (os.environ.get(name) or "").strip():
+            print(f"{OK}  模型 Key：{name} 已设置（值不打印）")
+            return "ok"
+    print(f"{WARN}  未设置模型 Key（{' / '.join(API_KEY_ENVS)}）—— Agent 真跑不可用")
+    print("      无 Key 仍可复算整条 Agent 链路：python -m agent.cli demo")
+    return "warn"
+
+
 def main() -> int:
     print("FabLoop 环境自检")
     print("-" * 56)
@@ -111,6 +133,7 @@ def main() -> int:
     lceda = check_lceda()
     if lceda == "ok":
         check_cli_subcommands()
+    check_model()
     print("-" * 56)
 
     if not all(essential):

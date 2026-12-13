@@ -1,7 +1,8 @@
 {
   "_comment": "工艺档位能力与成本参数。capability 单位统一为 mm，键名与 Violation.capability_key 对应。",
   "_honesty": "surcharge_cny 来自公开工艺能力表与社区报价经验区间的量级取整；changeover/unit_penalty/yield_delta 为工程成本量级估算，非厂商内部数据。全部仅用于方案相对排序，不用于报价。抓取/整理日期：2026-12-12。",
-  "_source_policy": "上架前每一项必须补 source 字段（URL + 访问日期 + 版本号），否则视为不可引用",
+  "_source_policy": "每一项补齐 source_url + source_accessed + source_version 之后，才允许把 source_label 写成 [价目]；未补齐前一律按 [假设] 计，报告里也必须标 [假设]。",
+  "_source_status": "2026-12-14 核对：三档均未补 URL，source_label 全部为 [假设]。补法见 docs/PLAN.md 的 AC-06。",
 
   "tiers": [
     {
@@ -22,7 +23,11 @@
       "scrap_value_cny": 50,
       "lead_time_days": 0,
       "is_baseline": true,
-      "source": "基准档，无加价；能力值取通用双层/多层标准工艺下限"
+      "source": "基准档，无加价；能力值取通用双层/多层标准工艺下限",
+      "source_label": "[假设]",
+      "source_url": "",
+      "source_accessed": "",
+      "source_version": ""
     },
     {
       "id": "T1_fine",
@@ -42,7 +47,11 @@
       "scrap_value_cny": 50,
       "lead_time_days": 0.5,
       "is_baseline": false,
-      "source": "0.075mm 线距为常见加价档；换线/单位成本/良率为量级估算"
+      "source": "0.075mm 线距为常见加价档；换线/单位成本/良率为量级估算",
+      "source_label": "[假设]",
+      "source_url": "",
+      "source_accessed": "",
+      "source_version": ""
     },
     {
       "id": "T2_advanced",
@@ -62,7 +71,11 @@
       "scrap_value_cny": 50,
       "lead_time_days": 1.5,
       "is_baseline": false,
-      "source": "高精档需专用产线；换线与良率代价显著高于精细档，仍为量级估算"
+      "source": "高精档需专用产线；换线与良率代价显著高于精细档，仍为量级估算",
+      "source_label": "[假设]",
+      "source_url": "",
+      "source_accessed": "",
+      "source_version": ""
     }
   ]
 }

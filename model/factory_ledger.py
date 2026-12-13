@@ -156,6 +156,9 @@ class ProcessTier:
     lead_time_days: float = 0.0
     is_baseline: bool = False
     source: str = ""
+    # 来源标签：[价目] 需要 URL+检索日期+版本；补齐前一律 [假设]。
+    # 空字符串按 [假设] 处理，避免「忘了标」变成「看起来有出处」。
+    source_label: str = ""
 
     def factory_cost(self, quantity: int) -> float:
         """板厂侧为这一档位付出的额外成本。"""
@@ -426,6 +429,7 @@ def load_tiers(path: str | Path) -> list[ProcessTier]:
             lead_time_days=float(t.get("lead_time_days", 0)),
             is_baseline=bool(t.get("is_baseline", False)),
             source=t.get("source", ""),
+            source_label=t.get("source_label", ""),
         ))
     return tiers
 

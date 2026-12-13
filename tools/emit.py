@@ -11,7 +11,9 @@ FabLoop 输出层 / Emitters
 SARIF 映射约定（对接 GitHub Code Scanning / GitLab）：
   - 每条规则 -> runs[0].tool.driver.rules[]
   - 每条违例 -> results[]，坐标进 properties（PCB 没有源码行号）
-  - 已豁免项 -> results[].suppressions[]（SARIF 原生字段，不用自定义）
+  - 已豁免项 -> results[].suppressions[]（kind=external，SARIF 原生字段）
+  - 判定已解决 -> results[].suppressions[]（kind=inSource；不用 baselineState=absent，
+    那是「这条已不存在」的意思，present 的结果配 absent 会自相矛盾）
   - 稳定指纹 -> partialFingerprints，让平台能跨次扫描去重
 """
 
@@ -32,6 +34,10 @@ SARIF_SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json"
 SEVERITY_TO_SARIF = {"serious": "error", "general": "warning", "notice": "note"}
 
 ACTION_ORDER = ("covered", "repair", "accept", "manual")
+
+# 金额来源标签（README 第六节）。没有这两个标签的数字不允许进报告。
+LABEL_PRICE = "[价目]"
+LABEL_ASSUME = "[假设]"
 
 
 # --------------------------------------------------------------------------
@@ -96,7 +102,9 @@ def _plan_dict(p: fl.Plan, cost: fl.CostModel) -> dict:
         "title": p.title,
         "tier": {"id": p.tier.id, "name": p.tier.name,
                  "shortName": p.tier.short_name,
-                 "surchargeCny": p.tier.surcharge_cny},
+                 "surchargeCny": p.tier.surcharge_cny,
+                 # 金额来源标签：档位没补 URL 之前一律 [假设]，见 data/process_tiers.json
+                 "costLabel": p.tier.source_label or LABEL_ASSUME},
         "customerCny": round(p.customer_cny, 2),
         "factoryCny": round(p.factory_cny, 2),
         "jointCny": round(p.joint(), 2),
@@ -268,7 +276,14 @@ def emit_sarif(payload: dict, *, uri: str = "") -> str:
                                   + "）"),
             }]
         elif it["bucket"] == "resolved":
-            res["baselineState"] = "absent"
+            # SARIF 里没有「已解决」状态。此前这里写 baselineState="absent"，
+            # 但 absent 的语义是「这条结果已经不存在」，而它仍躺在 results[] 里，
+            # 平台会把它当 open alert 展示。正确表达是：工具自己判定无需处理。
+            res["suppressions"] = [{
+                "kind": "inSource",
+                "status": "accepted",
+                "justification": "FabLoop 判定已解决（档位覆盖或已修复），无需处理",
+            }]
         results.append(res)
 
     run = {
@@ -276,7 +291,7 @@ def emit_sarif(payload: dict, *, uri: str = "") -> str:
             "driver": {
                 "name": "FabLoop",
                 "version": payload["tool"]["version"],
-                "informationUri": "https://github.com/",
+                "informationUri": "https://github.com/Benben-111X/FabLoop",
                 "rules": rules,
             }
         },
@@ -420,14 +435,16 @@ def emit_text(payload: dict, *, brief: bool = False, width: int = 78) -> str:
     # ---- 决策 ----
     if not brief:
         p = payload["recommended"]
+        lab = (p.get("tier") or {}).get("costLabel") or LABEL_ASSUME
         L.append("")
         L.append(f"推荐  {p['title']}")
-        L.append(f"      客户 {cny(p['customerCny'])} + 板厂 {cny(p['factoryCny'])} "
-                 f"= 联合 {cny(p['jointCny'])}"
-                 + (f" · 动手 {p['hours']:.1f} h" if p["hours"] else ""))
+        L.append(f"      客户 {cny(p['customerCny'])} {lab} + 板厂 {cny(p['factoryCny'])} {lab} "
+                 f"= 联合 {cny(p['jointCny'])} {lab}"
+                 + (f" · 动手 {p['hours']:.1f} h {LABEL_ASSUME}" if p["hours"] else ""))
         ba, bb = payload["baselines"]["allRepair"], payload["baselines"]["allUpgrade"]
-        L.append(f"      对比：全改版图 {cny(ba['jointCny'])} / "
-                 f"全升最高档 {cny(bb['jointCny'])}")
+        L.append(f"      对比：全改版图 {cny(ba['jointCny'])} {LABEL_ASSUME} / "
+                 f"全升最高档 {cny(bb['jointCny'])} "
+                 f"{(bb.get('tier') or {}).get('costLabel') or LABEL_ASSUME}")
 
     # ---- 门槛 ----
     g = payload.get("gate")
@@ -451,6 +468,8 @@ def emit_text(payload: dict, *, brief: bool = False, width: int = 78) -> str:
     L.append("")
     L.append("—" * min(width, 60))
     L.append("检测采信官方 DFM；金额为量级估算，仅供方案排序。")
+    L.append(f"金额标签：{LABEL_PRICE} 已附来源的价目 / "
+             f"{LABEL_ASSUME} 工程假设或未附 URL 的估算。")
     return "\n".join(L)
 
 
@@ -469,7 +488,7 @@ def _item_lines(it: dict) -> list[str]:
         label = {"covered": "档位覆盖", "repair": "局部修复",
                  "accept": "接受风险", "manual": "人工介入"}.get(it["action"], it["action"])
         money = it["cost"]["customer"]
-        extra = f" {cny(money)}" if money else ""
+        extra = f" {cny(money)} {LABEL_ASSUME}" if money else ""
         out.append(f"      处置 {label}{extra}")
 
     if it["ifIgnored"]:

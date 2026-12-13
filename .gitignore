@@ -8,10 +8,13 @@ out/*
 # 旧包是「板框镜像」那次事故的证据，入库供复核；文件本身禁止下单
 !out/order_superseded/
 !out/order_superseded/**
+# 测试从别的 cwd 跑时会把产物写到 tests/out/，别让它污染工作区
+tests/out/
 
 # 测试工程：除非许可明确，绝不入库
-cases/**/*.eprj3/
-*.eprj3/
+# 注意：结尾不能带 /，带了就只匹配「以 .eprj3 结尾的目录」，规则等于没写。
+cases/**/*.eprj3
+*.eprj3
 
 # 厂商文档与价格页截图：只引数值，不入库
 *.pdf

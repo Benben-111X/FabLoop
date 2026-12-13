@@ -11,8 +11,10 @@
 import ast
 import collections
 import pathlib
+import subprocess
 
 TESTS_DIR = pathlib.Path(__file__).resolve().parent
+REPO = TESTS_DIR.parent
 
 
 def _test_function_names(path: pathlib.Path) -> list[str]:
@@ -49,3 +51,54 @@ def test_every_test_file_has_tests():
         if not _test_function_names(p)
     ]
     assert not empty, f"这些测试文件里没有任何 test_*：{empty}"
+
+
+# --------------------------------------------------------------------------
+# 仓库约定：这些规则写错过一次，就会一直被当成「已经写了」
+# --------------------------------------------------------------------------
+
+def _ignored(path: str) -> bool:
+    """``git check-ignore -q`` 退出 0 表示被忽略。用 --no-index 以便检查不存在的路径。"""
+    proc = subprocess.run(["git", "check-ignore", "-q", "--no-index", path], cwd=REPO)
+    return proc.returncode == 0
+
+
+def test_gitignore_really_ignores_eprj3():
+    """``*.eprj3/`` 只匹配目录，等于没写。这条测试就是防它复发。"""
+    assert _ignored("cases/demo_fab/some_board.eprj3"), "cases/ 下的 .eprj3 必须被忽略"
+    assert _ignored("some_board.eprj3"), "仓库任意位置的 .eprj3 必须被忽略"
+    assert _ignored("tests/out/bench/report.md"), "tests/out 是测试产物，必须被忽略"
+    assert not _ignored("cases/demo_fab/design.json"), "案例载荷必须能入库"
+
+
+def test_gitignore_keeps_deliverables_tracked():
+    """下单包与占位文件是刻意入库的，别被 out/* 一起吞掉。"""
+    assert not _ignored("out/.gitkeep")
+    assert not _ignored("out/order/FabLoop_AB_ASIS_gerber.zip")
+
+
+def test_readme_keeps_competition_hashtag():
+    readme = (REPO / "README.md").read_text(encoding="utf-8")
+    assert "#嘉立创EDA AI生态热身赛" in readme
+
+
+def test_readme_has_acceptance_table():
+    """赛事要求 README 里必须有目标验收表，10 条一条都不能少。"""
+    readme = (REPO / "README.md").read_text(encoding="utf-8")
+    missing = [f"AC-{n:02d}" for n in range(1, 11) if f"AC-{n:02d}" not in readme]
+    assert not missing, f"README 的验收表缺这些条目：{missing}"
+
+
+def test_cli_help_documents_exit_code_3():
+    """退出码 3 是产品语义的一部分，--help 里不能漏。"""
+    from tools import cli
+
+    text = cli.build_parser().format_help()
+    assert "3 官方 DFM 未执行" in text
+
+
+def test_agent_skill_manifest_is_wellformed():
+    text = (REPO / "agent" / "skill" / "SKILL.md").read_text(encoding="utf-8")
+    assert text.startswith("---"), "Skill 文件需要 YAML frontmatter"
+    head = text.split("---")[1]
+    assert "name:" in head and "description:" in head

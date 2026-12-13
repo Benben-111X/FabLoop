@@ -238,8 +238,9 @@ def test_sarif_marks_waiver_as_native_suppression(case):
     r = run("check", str(case), "--lam", "0", "--format", "sarif")
     d = json.loads(r.stdout)
     sup = [x for x in d["runs"][0]["results"] if x.get("suppressions")]
-    assert len(sup) == 1
-    s = sup[0]["suppressions"][0]
+    waived = [x for x in sup if x["suppressions"][0]["kind"] == "external"]
+    assert len(waived) == 1
+    s = waived[0]["suppressions"][0]
     assert s["kind"] == "external"
     assert "王瑾瑞" in s["justification"]
 

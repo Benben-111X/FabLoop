@@ -300,7 +300,8 @@ def classify(violations: Sequence, plan=None, glossary: Glossary | None = None,
         elif d is not None and d.action == "accept":
             bucket = "can_ignore"
             # 接受风险的项目仍然计扣分：它是被「评估后接受」，不是「已消除」。
-            # 但权重减半 —— 因为期望损失已被量化并认可。
+            # 但按提示项权重计（一般项 5 → 1，约为 1/5）——
+            # 因为期望损失已被量化并认可，不该再按「没管它」的权重罚。
             open_severities.append(v.severity if v.severity == "serious" else "notice")
         else:
             # 无方案，或方案里判定为 repair

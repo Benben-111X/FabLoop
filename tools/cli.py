@@ -11,10 +11,11 @@ FabLoop 命令行 / CLI
     fabiloop check ./boards/rev3 --format sarif --out gl.sarif   # 传 GitLab/GitHub
     fabiloop check ./boards/rev3 --gate serious --quiet           # CI 门禁
 
-退出码（只有三个，不要更多）：
+退出码（四个，语义不许混）：
     0  通过（含「全部已豁免」）
     1  未通过门槛
     2  用法错误 / 输入损坏（含豁免文件不可读）
+    3  官方 DFM 未执行 —— 拒绝出结论，且不产出报告（≠ 出错，≠ 没问题）
 
 为何不把「新违规」单独给一个退出码：CI 只需要知道红不红，
 细分原因写进 JSON 和 SARIF，不占用退出码语义。
@@ -423,7 +424,7 @@ def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(
         prog="fabiloop",
         description="FabLoop：嘉立创 EDA 工程 DFM 体检 + 双账本成本决策",
-        epilog="退出码：0 通过 / 1 未通过门槛 / 2 用法或输入错误",
+        epilog="退出码：0 通过 / 1 未通过门槛 / 2 用法或输入错误 / 3 官方 DFM 未执行（拒绝出结论）",
     )
     ap.add_argument("--version", action="version", version=f"fabiloop {VERSION}")
     sub = ap.add_subparsers(dest="cmd", required=True)
