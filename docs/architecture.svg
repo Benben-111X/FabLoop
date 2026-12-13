@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="504" viewBox="0 0 760 504" role="img">
+<title>FabLoop 处理流程</title>
+<desc>从嘉立创 EDA 工程抽取数据，采信官方 DFM 判定，用双账本求出改版图与升工艺档的最优组合，写回后二次复核，最后产出四份交付物。</desc>
+<defs>
+<marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+<path d="M2 1L8 5L2 9" fill="none" stroke="#57606a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+</marker>
+</defs>
+
+<rect x="0" y="0" width="760" height="504" fill="#ffffff"/>
+
+<text x="24" y="20" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" fill="#57606a">灰 = 平台官方能力，只采信　·　蓝 = 本项目增量</text>
+
+<g font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
+<rect x="70" y="28" width="620" height="42" rx="6" fill="#f6f8fa" stroke="#d0d7de"/>
+<text x="98" y="46" font-size="13" fill="#57606a">1</text>
+<text x="118" y="46" font-size="13" font-weight="600" fill="#1f2328">嘉立创 EDA 工程（.eprj3）</text>
+<text x="118" y="62" font-size="11" fill="#57606a">只经 lceda-pro CLI 读写，绝不直接改磁盘上的工程文件</text>
+
+<rect x="70" y="90" width="620" height="42" rx="6" fill="#f6f8fa" stroke="#d0d7de"/>
+<text x="98" y="108" font-size="13" fill="#57606a">2</text>
+<text x="118" y="108" font-size="13" font-weight="600" fill="#1f2328">抽取（只读）</text>
+<text x="118" y="124" font-size="11" fill="#57606a">叠层 · 网络 · 器件 · 结构 · 板框 · BOM · 贴装坐标</text>
+
+<rect x="70" y="152" width="620" height="42" rx="6" fill="#f6f8fa" stroke="#d0d7de"/>
+<text x="98" y="170" font-size="13" fill="#57606a">3</text>
+<text x="118" y="170" font-size="13" font-weight="600" fill="#1f2328">官方 DFM / DRC 判定</text>
+<text x="118" y="186" font-size="11" fill="#57606a">采信，不重写规则引擎 —— 保证与产线判定一致</text>
+
+<rect x="70" y="214" width="620" height="42" rx="6" fill="#ddf4ff" stroke="#54aeff"/>
+<text x="98" y="232" font-size="13" fill="#57606a">4</text>
+<text x="118" y="232" font-size="13" font-weight="600" fill="#1f2328">双账本决策 · 覆盖矩阵</text>
+<text x="118" y="248" font-size="11" fill="#57606a">min λ·客户账 + 板厂账，枚举工艺档位后联合求解</text>
+
+<rect x="70" y="276" width="620" height="42" rx="6" fill="#ddf4ff" stroke="#54aeff"/>
+<text x="98" y="294" font-size="13" fill="#57606a">5</text>
+<text x="118" y="294" font-size="13" font-weight="600" fill="#1f2328">择优三态解</text>
+<text x="118" y="310" font-size="11" fill="#57606a">改版图 · 升工艺档 · 接受风险，三者可同时并存</text>
+
+<rect x="70" y="338" width="620" height="42" rx="6" fill="#ddf4ff" stroke="#54aeff"/>
+<text x="98" y="356" font-size="13" fill="#57606a">6</text>
+<text x="118" y="356" font-size="13" font-weight="600" fill="#1f2328">写回 + 拓扑校验 + 二次复核</text>
+<text x="118" y="372" font-size="11" fill="#57606a">只改几何、不动连接；改完重新抽取再判一次</text>
+
+<line x1="380" y1="380" x2="380" y2="398" stroke="#57606a" stroke-width="1.6" marker-end="url(#ah)"/>
+<line x1="380" y1="74" x2="380" y2="86" stroke="#57606a" stroke-width="1.6" marker-end="url(#ah)"/>
+<line x1="380" y1="136" x2="380" y2="148" stroke="#57606a" stroke-width="1.6" marker-end="url(#ah)"/>
+<line x1="380" y1="198" x2="380" y2="210" stroke="#57606a" stroke-width="1.6" marker-end="url(#ah)"/>
+<line x1="380" y1="260" x2="380" y2="272" stroke="#57606a" stroke-width="1.6" marker-end="url(#ah)"/>
+<line x1="380" y1="322" x2="380" y2="334" stroke="#57606a" stroke-width="1.6" marker-end="url(#ah)"/>
+
+<text x="24" y="416" font-size="11" fill="#57606a">交付</text>
+<rect x="70" y="402" width="145" height="46" rx="6" fill="#ffffff" stroke="#d0d7de"/>
+<text x="142" y="422" font-size="12" font-weight="600" fill="#1f2328" text-anchor="middle">对照报告</text>
+<text x="142" y="438" font-size="11" fill="#57606a" text-anchor="middle">report.html</text>
+
+<rect x="228" y="402" width="145" height="46" rx="6" fill="#ffffff" stroke="#d0d7de"/>
+<text x="300" y="422" font-size="12" font-weight="600" fill="#1f2328" text-anchor="middle">一页结论单</text>
+<text x="300" y="438" font-size="11" fill="#57606a" text-anchor="middle">onepager.html</text>
+
+<rect x="386" y="402" width="145" height="46" rx="6" fill="#ffffff" stroke="#d0d7de"/>
+<text x="458" y="422" font-size="12" font-weight="600" fill="#1f2328" text-anchor="middle">CI 告警</text>
+<text x="458" y="438" font-size="11" fill="#57606a" text-anchor="middle">gl.sarif</text>
+
+<rect x="544" y="402" width="146" height="46" rx="6" fill="#ffffff" stroke="#d0d7de"/>
+<text x="617" y="422" font-size="12" font-weight="600" fill="#1f2328" text-anchor="middle">下单包</text>
+<text x="617" y="438" font-size="11" fill="#57606a" text-anchor="middle">gerber + manifest</text>
+
+<text x="24" y="478" font-size="11" fill="#57606a">不做：自动重布线 · 重写 DFM 规则 · 外壳结构干涉 · 钢网开窗与阻抗控制</text>
+<text x="24" y="494" font-size="11" fill="#57606a">没有结论时退出码 3（官方 DFM 不可用），不把「没测到」写成「没问题」</text>
+</g>
+</svg>

@@ -85,13 +85,18 @@ python tools/cli.py check cases/<name> --gate serious \
 
 这一层用「故意破坏输入」来验证。三处破坏都做过，结论如下。
 
+> **这三处破坏已经自动化了**，不需要你手动做：`verify.cmd`（Windows 双击）或
+> `python tools/verify_all.py` 会把三处全部做一遍，并在 `try/finally` 里保证还原。
+> 下面给的是**手动单做某一条**的方法，用于你想亲眼盯着某一步的时候。
+> 命令里刻意只用了 `python`，不用 `cp` / `/tmp` —— 这样在 cmd、PowerShell、bash 里都能原样粘贴。
+
 **破坏一：把违规清空，结论应变满分**
 
 ```bash
-cp cases/demo_3ph_motor/dfm_issues.json /tmp/bak.json
+python -c "import shutil;shutil.copy('cases/demo_3ph_motor/dfm_issues.json','.bak_issues.json')"
 python -c "import json,pathlib;p=pathlib.Path('cases/demo_3ph_motor/dfm_issues.json');d=json.loads(p.read_text(encoding='utf-8'));d['issues']=[];p.write_text(json.dumps(d,ensure_ascii=False,indent=1),encoding='utf-8')"
 python tools/cli.py check cases/demo_3ph_motor --gate serious --brief
-cp /tmp/bak.json cases/demo_3ph_motor/dfm_issues.json
+python -c "import shutil;shutil.move('.bak_issues.json','cases/demo_3ph_motor/dfm_issues.json')"
 ```
 
 实测结果：`结论 可投产 100/100 A`，`必须改 0`。
@@ -101,10 +106,10 @@ cp /tmp/bak.json cases/demo_3ph_motor/dfm_issues.json
 **破坏二：改基准里的分数，复现校验应变红**
 
 ```bash
-cp cases/demo_3ph_motor/expected.json /tmp/e.json
+python -c "import shutil;shutil.copy('cases/demo_3ph_motor/expected.json','.bak_expected.json')"
 python -c "import json,pathlib;p=pathlib.Path('cases/demo_3ph_motor/expected.json');d=json.loads(p.read_text(encoding='utf-8'));d['report']['verdict']['score']=99;p.write_text(json.dumps(d,ensure_ascii=False,indent=1),encoding='utf-8')"
-python tools/replay.py; echo "exit=$?"
-cp /tmp/e.json cases/demo_3ph_motor/expected.json
+python tools/replay.py
+python -c "import shutil;shutil.move('.bak_expected.json','cases/demo_3ph_motor/expected.json')"
 ```
 
 实测结果：`[FAIL] demo_3ph_motor`，明确指出 `verdict ... ≠ 基准`，`exit=1`。
@@ -114,10 +119,10 @@ cp /tmp/e.json cases/demo_3ph_motor/expected.json
 **破坏三：改下单包的 sha256，包校验应变红**
 
 ```bash
-cp out/order/manifest.json /tmp/m.json
+python -c "import shutil;shutil.copy('out/order/manifest.json','.bak_manifest.json')"
 python -c "import json,pathlib;p=pathlib.Path('out/order/manifest.json');d=json.loads(p.read_text(encoding='utf-8'));d['boards'][0]['sha256']='0'*64;p.write_text(json.dumps(d,ensure_ascii=False,indent=1),encoding='utf-8')"
 python -m pytest tests/test_order_package.py -q
-cp /tmp/m.json out/order/manifest.json
+python -c "import shutil;shutil.move('.bak_manifest.json','out/order/manifest.json')"
 ```
 
 实测结果：`test_each_board_matches_manifest` 失败，并打印文件真实 sha256 与清单不符。
@@ -126,6 +131,7 @@ cp /tmp/m.json out/order/manifest.json
 
 > 三处破坏做完都要恢复，并确认 `git status` 干净。恢复后重跑
 > `pytest` 与 `replay` 应回到 `428 passed` / `8/8`。
+> 万一中途中断没恢复，`git checkout -- cases/ out/` 可一键还原（这三个备份文件都在这两个目录之外）。
 
 ### 第 3 层：结果能不能被别人独立复现
 

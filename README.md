@@ -11,6 +11,29 @@
 > **只想先跑起来？** 直接跳 [七、快速开始](#七快速开始5-分钟不需要板子)——5 分钟、不需要板子、不需要开 EDA 客户端。
 > **想验证它没在骗人？** 看 [docs/VERIFY.md](docs/VERIFY.md)：三处「故意改坏输入」的测试，以及各自的预期反应。
 
+<img src="docs/architecture.svg" alt="FabLoop 处理流程：只读抽取 → 采信官方 DFM 判定 → 双账本求解 → 择优三态解 → 写回并二次复核 → 四份交付物" width="760">
+
+## 30 秒速览
+
+| 你可能想问 | 一句话回答 | 证据在哪 |
+|---|---|---|
+| 这东西到底做什么 | 把「板子能不能过」换算成一道成本题：**改版图**还是**加钱升工艺档** | [1.3 实测对照](#13-实测推荐解同时打败两条直觉路线) |
+| 我凭什么信它 | 三处「故意改坏输入」，它每次都报警；改坏基准、改坏下单包也一样 | [docs/VERIFY.md](docs/VERIFY.md) |
+| 有没有在吹牛 | 平台已有的能力全部标注「官方」，创新点只有双账本与闭环 | [第零节](#零先读这一节我们不重写检测) |
+| 怎么最快看到结果 | 双击 `verify.cmd`，11 项自动检查，看完 `ALL PASSED` 即可 | [第七节](#七快速开始5-分钟不需要板子) |
+| 它不能做什么 | 不自动重布线、不重写 DFM 规则、不做外壳干涉、本轮不打板实测 | [第二节](#二能力边界主动划死不做的事明确写出来) |
+
+## 目录
+
+- [零、先读这一节：我们不重写检测](#零先读这一节我们不重写检测)
+- [一、核心创新：双账本 + 集合覆盖](#一核心创新双账本--集合覆盖)
+- [二、能力边界（主动划死，不做的事明确写出来）](#二能力边界主动划死不做的事明确写出来)
+- [三、技术依赖（实测版本）](#三技术依赖实测版本)
+- [四、目录结构](#四目录结构)
+- [五、协议与合规](#五协议与合规)
+- [六、所有结论的标注规则](#六所有结论的标注规则)
+- [七、快速开始（5 分钟，不需要板子）](#七快速开始5-分钟不需要板子)
+
 ---
 
 ## 零、先读这一节：我们不重写检测
@@ -310,7 +333,7 @@ fabiloop check ./boards/rev3 --baseline .fabiloop/base.json \
 |---|---|---|
 | 嘉立创 EDA 专业版 | 4.1.100（CLI 门槛 4.1.70） | 文档操作、DFM/DRC、图元读写 |
 | `lceda-pro` CLI | 已装，`invoke` + `doc api` 可用 | 所有编辑器操作的唯一通道 |
-| Python | 3.13 | 宿主侧编排、成本求解、报告 |
+| Python | 3.12 / 3.13（CI 双版本矩阵） | 宿主侧编排、成本求解、报告 |
 | ngspice | 不需要 | 本项目不涉及仿真 |
 
 **关键约束**：`.eprj3` 是文件夹化格式且与编辑器双向同步，
@@ -323,10 +346,15 @@ fabiloop check ./boards/rev3 --baseline .fabiloop/base.json \
 ```
 FabLoop/
 ├── docs/
-│   ├── PLAN.md              八周计划 + 目标验收表 AC-01..AC-10
+│   ├── PLAN.md              七周计划 + 目标验收表 AC-01..AC-10
 │   ├── VERIFY.md            怎么用、怎么验：三条路径 + 三层验证 + 可证伪测试
 │   ├── REPORT_SPEC.md       体检报告字段规范（十组字段）
 │   ├── WAIVER.md            豁免设计：为什么绑指纹、要署名、要到期
+│   ├── BENCH_PLAN.md        打板实测对照：A/B 两块板要怎么量
+│   ├── ORDER_CHECKLIST.md   板厂对照速查卡（零成本，30 分钟）
+│   ├── FEEDBACK_dfm_availability.md  DFM 接口错误语义不一致的反馈（给平台）
+│   ├── oshwhub_article.md   立创开源硬件平台投稿稿
+│   ├── architecture.svg     上面那张流程图（本文档引用）
 │   ├── NOTES_units.md       R0 单位体系的三条证据与边界
 │   ├── NOTES_platform.md    ⚠️ 平台陷阱清单（含「复制工程会写回原件」）
 │   └── tasks/               给 CodeBuddy 的任务卡
@@ -380,7 +408,8 @@ FabLoop/
 │   ├── r_probe_units.js     探针：setter 的单位与存储网格（见 NOTES 24、25）
 │   └── replay.py            [已实现] AC-08 复现校验：全部案例对各自 expected.json
 ├── .github/workflows/       dfm.yml：SARIF 上传 + 棘轮门禁 + 复现校验
-├── fabiloop.cmd             Windows 启动器
+├── fabiloop.cmd             Windows 启动器（交互式菜单）
+├── verify.cmd               Windows 双击自检：11 项、三关，输出 ALL PASSED
 ├── tests/                   428 项校验，全部对业界对照表核过
 ├── data/
 │   ├── process_tiers.json   工艺档位能力与成本参数（每项标来源与估算性质）
@@ -429,14 +458,14 @@ FabLoop/
 跑完自动还原，可反复运行。
 
 前置：Windows + 嘉立创 EDA 专业版 4.1.70 以上（实测 4.1.100）+ Python 3.11~3.13
-（本机 3.13.14，CI 用 3.12，两者都跑过全绿）。
+（本机 3.12.10，CI 跑 3.12 / 3.13 双版本矩阵，三处都全绿）。**第 1、3 关和第 2 关的大部分不需要 EDA**，只有 `extract.js` 那类编辑器内载荷才要求客户端开着。
 
 ```bash
 git clone https://github.com/Benben-111X/FabLoop.git && cd FabLoop
 python -m pip install -r requirements.txt pytest
 
 python tools/check_env.py          # 环境自检：Python / EDA / CLI 端点 / 案例目录
-python -m pytest tests/ -q         # 428 项，约 25 秒
+python -m pytest tests/ -q         # 428 项，约 15 秒
 ```
 
 **只要判定结果，不碰 EDA**——`cases/` 里已存好抽取载荷，纯离线可跑：
