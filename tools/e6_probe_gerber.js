@@ -2,7 +2,8 @@
 // 只读工程（导出不改设计），但会往 out/order 落文件。
 const out = { steps: [], probes: {} };
 
-const OUT_DIR = 'C:/Users/王瑾瑞/WorkBuddy/2026-12-12-12-06-39/FabLoop/out/order';
+// 执行前由调用方注入绝对路径（EDA 内 cwd 不保证）；未注入时退回相对路径仅作兜底。
+const OUT_DIR = (typeof globalThis !== 'undefined' && globalThis.FABLOOP_OUT_DIR) || 'out/order';
 const note = (k, v) => { out.steps.push({ k, v }); };
 
 try {

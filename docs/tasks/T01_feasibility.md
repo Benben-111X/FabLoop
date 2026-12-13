@@ -24,7 +24,7 @@
 2. 官方教程参考工程 `easyeda/using-easyeda-cli-to-design-pcb-with-ai` 中的 rev3-4layer
 3. 实在没有：在 GUI 里新建一块 30×30mm 双层板，放 10 个 0603 + 2 个 SOIC-8 + 5 个过孔
 
-**记录该工程的来源与许可**：写在 `docs/API_NOTES.md` 里。若许可不明，只能本地测试，
+**记录该工程的来源与许可**：写在 `docs/NOTES_platform.md` 里。若许可不明，只能本地测试，
 **不得提交进仓库**。
 
 ---
@@ -113,7 +113,7 @@ return { availability: av, mode: eda.sys_Environment.isClient(),
 
 ## 交付物
 
-1. **`docs/API_NOTES.md`** —— 四条风险的实测结论，每条含：
+1. **`docs/NOTES_platform.md`** —— 四条风险的实测结论，每条含：
    - 结论（可用 / 不可用 / 有条件可用）
    - **原始 JSON 输出**（关键字段不截断）
    - 踩到的坑与规避方法

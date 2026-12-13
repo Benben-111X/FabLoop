@@ -8,6 +8,10 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+  security-events: write   # upload-sarif 需要；未开 Code Scanning 时仍由 continue-on-error 兜住
+
 jobs:
   fabiloop:
     runs-on: ubuntu-latest

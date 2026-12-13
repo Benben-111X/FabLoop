@@ -89,7 +89,7 @@
 
 1. **早上**：取 `docs/tasks/` 当前任务卡交给 CodeBuddy
 2. **中午**：它交回后，**只做一件事**——按任务卡的验收标准逐条跑，不通过就打回
-3. **晚上**：通过则 `git commit`；在 `docs/API_NOTES.md` 补记今天实测到的 API 行为
+3. **晚上**：通过则 `git commit`；在 `docs/NOTES_platform.md` 补记今天实测到的 API 行为
 
 **三色状态，不许第四种**：
 

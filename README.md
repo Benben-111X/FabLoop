@@ -313,7 +313,6 @@ FabLoop/
 │   ├── PLAN.md              八周计划 + 目标验收表 AC-01..AC-10
 │   ├── REPORT_SPEC.md       体检报告字段规范（十组字段）
 │   ├── WAIVER.md            豁免设计：为什么绑指纹、要署名、要到期
-│   ├── API_NOTES.md         实测到的 API 能力与坑（T01 起持续更新）
 │   ├── NOTES_units.md       R0 单位体系的三条证据与边界
 │   ├── NOTES_platform.md    ⚠️ 平台陷阱清单（含「复制工程会写回原件」）
 │   └── tasks/               给 CodeBuddy 的任务卡
@@ -332,9 +331,7 @@ FabLoop/
 │   ├── rules.py             [已实现] 板厂规则集解析（JLCPCB 双面板实测）
 │   ├── fabcheck.py          [已实现] 用规则集自查线宽/孔径/外径/孔环
 │   ├── bom.py / centroid.py [已实现] BOM 合并、贴装坐标（含旋转规范化）
-│   ├── stencil.py           [已实现] 钢网开口与 IPC-7525 面积比（厚度是假设）
-│   ├── collect.js           在编辑器内执行的 JS：采信 DFM + 抽几何   ← 待做
-│   └── repair.js            在编辑器内执行的 JS：局部修复与写回      ← 待做
+│   └── stencil.py           [已实现] 钢网开口与 IPC-7525 面积比（厚度是假设）
 ├── tools/
 │   ├── check_env.py         环境自检
 │   ├── report.py            量化对照报告（md / html / json）
@@ -366,8 +363,7 @@ FabLoop/
 │   ├── r_repair.js          [已实现] 原地修复执行器：只加余量、只改盘径/外径，回读自检
 │   ├── r_build_defect.js    造缺陷已知的验证板（环宽超差 + 走线过细），供修复回归
 │   ├── r_probe_modify.js    探针：改已有图元的入口在哪（反射拿不到，见 NOTES 23）
-│   ├── r_probe_units.js     探针：setter 的单位与存储网格（见 NOTES 24、25）
-│   └── scan.py              扫描：调 DFM + 归一化 + 定位             ← 待做
+│   └── r_probe_units.js     探针：setter 的单位与存储网格（见 NOTES 24、25）
 ├── .github/workflows/       dfm.yml：SARIF 上传 + 棘轮门禁
 ├── fabiloop.cmd             Windows 启动器
 ├── tests/                   399 项校验，全部对业界对照表核过
@@ -386,7 +382,7 @@ FabLoop/
     └── demo_e4_badholes/    同板加料的反面案例（孔贴边、孔出界）
 ```
 
-**图例**：`[已实现]` 表示已跑通并有测试覆盖；`← 待做` 表示尚未落地，不做能力宣称。
+**图例**：`[已实现]` 表示已跑通并有测试覆盖；未标记者为一次性探针或造板器，不单独宣称能力。
 
 ---
 
@@ -446,6 +442,7 @@ python tools/bench.py check --case cases/ab_asis    # 没填实测值时输出�
 python tools/bench.py pair  --a cases/ab_asis --b cases/ab_fixed   # A/B 逐字段比对，证明单一变量
 
 # 板子还下单之前就能做的一步：读导出的 Gerber，看设计值是否真的进了文件
+# 注：仓库不含 out/ 产物（.gitignore 排除）；先按 docs/ORDER_CHECKLIST.md 生成本机包
 python tools/verify_gerber.py --a out/order/FabLoop_AB_ASIS_gerber.zip \
   --b out/order/FabLoop_AB_FIXED_gerber.zip --case cases/ab_asis
 ```

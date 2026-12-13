@@ -97,7 +97,7 @@ def main() -> int:
     results = [check_python(), check_lceda(), check_cli_subcommands(), check_cases()]
     print("-" * 56)
     if all(results):
-        print("环境就绪。下一步：按 docs/tasks/T01_feasibility.md 验四条技术风险。")
+        print("环境就绪。下一步：python -m pytest tests/ -q，再按 docs/ORDER_CHECKLIST.md 核对下单包。")
         return 0
     print("存在缺失项，先按提示处理。")
     return 1

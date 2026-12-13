@@ -2,6 +2,9 @@
 
 **阶段**：P1　**预计**：3 天　**负责人**：CodeBuddy　**验收**：AC-01 AC-02
 
+> **状态：已完成。** 实际交付为 `tools/extract.js`（编辑器内）与 `tools/extract.py`（宿主侧）；
+> 下文 `collect.js` / `scan.py` 是规划期命名，落地时未采用。
+
 ---
 
 ## 目标
