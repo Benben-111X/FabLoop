@@ -119,15 +119,15 @@
     {
       "name": "N12",
       "pins": 0,
-      "min_width_mm": 0.1016,
+      "min_width_mm": 0.127,
       "vias": 1,
-      "via_drill_mm": 0.29972,
-      "min_ring_mm": 0.14986,
+      "via_drill_mm": 0.3048,
+      "min_ring_mm": 0.14732,
       "is_plane": false,
       "_lines": 1,
       "_pours": 0,
       "_rings": [
-        0.14986
+        0.14732
       ]
     }
   ],
@@ -159,7 +159,7 @@
       "layer": 11,
       "bbox_mm": {
         "x_min": 0.0,
-        "y_min": -0.0,
+        "y_min": 0.0,
         "x_max": 60.0,
         "y_max": 50.0
       },
@@ -169,7 +169,7 @@
       "vertex_count": 4,
       "origin_mm": {
         "x": 0.0,
-        "y": -0.0
+        "y": 0.0
       }
     },
     "holes": [],

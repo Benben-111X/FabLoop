@@ -328,6 +328,11 @@ FabLoop/
 │   ├── mech.py              [已实现] 结构层：板框拼接/面积、孔分类、板边距（纯函数）
 │   ├── dfm.py               [已实现] E5：官方采信通道 + 本地预检（线宽/孔环，非官方判定）
 │   ├── bench.py             [已实现] E6：设计/预测/实测三方对照 + 量具能力判定（TUR）
+│   ├── drc.py               [已实现] 官方 DRC 执行与违例归一化（可独立查板）
+│   ├── rules.py             [已实现] 板厂规则集解析（JLCPCB 双面板实测）
+│   ├── fabcheck.py          [已实现] 用规则集自查线宽/孔径/外径/孔环
+│   ├── bom.py / centroid.py [已实现] BOM 合并、贴装坐标（含旋转规范化）
+│   ├── stencil.py           [已实现] 钢网开口与 IPC-7525 面积比（厚度是假设）
 │   ├── collect.js           在编辑器内执行的 JS：采信 DFM + 抽几何   ← 待做
 │   └── repair.js            在编辑器内执行的 JS：局部修复与写回      ← 待做
 ├── tools/
@@ -351,8 +356,11 @@ FabLoop/
 │   ├── e6_export_gerber.js  导出当前板 Gerber 并以 base64 带回（独立脚本无写盘权限）
 │   ├── export_gerber.py     批量导出每块板的 Gerber zip + manifest（含三重自检）
 │   ├── bench.py             [已实现] 打板实测对照 CLI：plan / check / pair
-│   ├── verify_gerber.py     [已实现] Gerber 文件级反算：孔径/钻孔实读 + 单一变量比对
+│   ├── verify_gerber.py     [已实现] Gerber 反算：孔径/钻孔 + 板框包含 + 单一变量比对
 │   │                        （来源标注 [文件]，不是实测，不能填进实测列）
+│   ├── drc.py / rules.py    [已实现] 官方 DRC 查板 + 板厂规则集读取 CLI
+│   ├── components.py        [已实现] BOM / 贴装坐标 / 钢网开口导出 CLI
+│   ├── fix_outline.py       [已实现] 镜像板框还原（默认只出计划，--apply 才动板）
 │   ├── ab_cost.py           A/B 两条路线的成本对照（调用 factory_ledger，不手写数字）
 │   ├── repair.py            [已实现] 原地修复 CLI：plan / apply（含二次复核与网格取整）
 │   ├── r_repair.js          [已实现] 原地修复执行器：只加余量、只改盘径/外径，回读自检
@@ -362,7 +370,7 @@ FabLoop/
 │   └── scan.py              扫描：调 DFM + 归一化 + 定位             ← 待做
 ├── .github/workflows/       dfm.yml：SARIF 上传 + 棘轮门禁
 ├── fabiloop.cmd             Windows 启动器
-├── tests/                   342 项校验，全部对业界对照表核过
+├── tests/                   399 项校验，全部对业界对照表核过
 ├── data/
 │   ├── process_tiers.json   工艺档位能力与成本参数（每项标来源与估算性质）
 │   └── rule_glossary.json   规则人话字典 15 条（人话/后果/豁免/出处/改法）
@@ -412,7 +420,7 @@ git clone <repo> && cd FabLoop
 python -m pip install -r requirements.txt pytest
 
 python tools/check_env.py          # 环境自检：Python / EDA / CLI 端点 / 案例目录
-python -m pytest tests/ -q         # 342 项，约 17 秒
+python -m pytest tests/ -q         # 399 项，约 20 秒
 ```
 
 **只要判定结果，不碰 EDA**——`cases/` 里已存好抽取载荷，纯离线可跑：
@@ -462,12 +470,33 @@ python tools/repair.py apply --case cases/demo_repair --session <会话uuid>
 | N12 ring_below_baseline  | 0.127   | 0.13208 | 0.13 | 达标 |
 ```
 
-修复只做**加余量**方向的改动：孔环不足只加过孔外径（孔径是机械约束，不动），
-线宽不足只加宽（不挪走线）。目标值一律按平台的 0.1 mil 存储网格**向上**取整 ——
+修复只做**加余量**方向的改动：孔径只在低于板厂最小机械钻孔时放大（元件焊盘的孔是机械约束，不动），
+孔环与外径只增不减，线宽不足只加宽（不挪走线）。目标值还要把「取整后的孔」往前传递，
+否则孔与外径各自取整后，环宽会差 0.00046 mm 而不达标。目标值一律按平台的 0.1 mil 存储网格**向上**取整 ——
 这个网格是四舍五入的，按 0.130 直接写会存成 0.12954 mm，修完仍不达标
 （见 `docs/NOTES_platform.md` 第 24 条）。
 
 产物默认写 `out/bench/<case>/`、`out/repair/<case>/`，不污染 `cases/`。
+
+**二次复核与规则自查**——修复前后都能独立跑，不依赖修复命令的自报值：
+
+```bash
+python tools/drc.py  check --project <*.eprj3> [--precheck cases/<case>/dfm_issues.json]
+python tools/rules.py show  --project <*.eprj3> --out out/rules.json
+```
+
+`drc.py` 读的是官方 `PCB_Drc.checkDetailed()`，输出 `passed/failed` 与逐条违例；
+`rules.py` 读板厂规则集，供 `repair.py plan` 一起收要求。实测发现：预检 0 条也可能
+官方 DRC 1 条（线宽 0.1016 < 板厂 0.127），所以两者不能互相替代。
+
+**贴装交付物**——BOM、贴装坐标、钢网开口一次导出；坐标会与板框 bbox 核对：
+
+```bash
+python tools/components.py export --project <*.eprj3> --out out/components
+```
+
+555 原板实测：10 个 BOM 行、9 个贴片件、24 个钢网开口，9/9 贴片坐标落在板框内；
+钢网厚度 0.12 mm 是**假设**（平台无此字段），面积比结论随厚度变化，报告里已标注。
 
 ### 什么时候必须开着 EDA 客户端
 

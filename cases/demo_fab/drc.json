@@ -6,7 +6,7 @@
  "gateZh": "通过",
  "totalCount": 0,
  "failedItems": 0,
- "checkedAt": 1797086414607.0,
+ "checkedAt": 1797089743006.0,
  "groups": [
   {
    "name": "Clearance Error",
@@ -53,14 +53,5 @@
   "uuid": "3bc99cbcc0d195ef",
   "name": "PCB1"
  },
- "durationMs": 894,
- "fileFingerprint": {
-  "before": {
-   "PCB1.epcb2": "61498cc536292a199182f1d5f440959e"
-  },
-  "after": {
-   "PCB1.epcb2": "61498cc536292a199182f1d5f440959e"
-  },
-  "changed": []
- }
+ "durationMs": 817
 }

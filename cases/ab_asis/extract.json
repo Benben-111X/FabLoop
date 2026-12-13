@@ -12,33 +12,37 @@
     "_note": "R0 实测：PCB 图元与叠层内部单位均为 mil，见 docs/NOTES_units.md；本文件里所有 *_mm 字段已换算完毕，可直接用于计算"
   },
   "project": {
-    "name": "FLE4_MECH_1797070454451",
+    "name": "FLR_AB_1797130621403_0",
     "revision": null,
     "eda_version": null
   },
   "stackup": {
     "unit": "mm",
-    "totalThickness": 1.60003,
+    "totalThickness": 1.60005,
     "layers": [
       {
         "zIndex": 1,
         "layerName": "Top Silkscreen Layer",
         "kind": "other",
         "thickness": 0.0,
-        "material": null
+        "material": null,
+        "permittivity": 0,
+        "lossTangent": 0
       },
       {
         "zIndex": 2,
         "layerName": "Top Paste Mask Layer",
         "kind": "other",
         "thickness": 0.0,
-        "material": null
+        "material": null,
+        "permittivity": 0,
+        "lossTangent": 0
       },
       {
         "zIndex": 3,
         "layerName": "Top Solder Mask Layer",
         "kind": "other",
-        "thickness": 0.01,
+        "thickness": 0.01001,
         "material": null,
         "permittivity": 3.3,
         "lossTangent": 0.02
@@ -48,7 +52,9 @@
         "layerName": "Top Layer",
         "kind": "copper",
         "thickness": 0.03503,
-        "material": null
+        "material": null,
+        "permittivity": 0,
+        "lossTangent": 0
       },
       {
         "zIndex": 1001,
@@ -64,13 +70,15 @@
         "layerName": "Bottom Layer",
         "kind": "copper",
         "thickness": 0.035,
-        "material": null
+        "material": null,
+        "permittivity": 0,
+        "lossTangent": 0
       },
       {
         "zIndex": 10000,
         "layerName": "Bottom Solder Mask Layer",
         "kind": "other",
-        "thickness": 0.01,
+        "thickness": 0.01001,
         "material": null,
         "permittivity": 3.3,
         "lossTangent": 0.02
@@ -80,14 +88,18 @@
         "layerName": "Bottom Paste Mask Layer",
         "kind": "other",
         "thickness": 0.0,
-        "material": null
+        "material": null,
+        "permittivity": 0,
+        "lossTangent": 0
       },
       {
         "zIndex": 10002,
         "layerName": "Bottom Silkscreen Layer",
         "kind": "other",
         "thickness": 0.0,
-        "material": null
+        "material": null,
+        "permittivity": 0,
+        "lossTangent": 0
       }
     ],
     "_summary": {
@@ -97,8 +109,8 @@
       "zero_thickness_layers": 4
     },
     "_check": {
-      "sum_mm": 1.60003,
-      "total_mm": 1.60003,
+      "sum_mm": 1.60005,
+      "total_mm": 1.60005,
       "delta_pct": 0.0,
       "tolerance": 0.01,
       "self_consistent": true
@@ -609,7 +621,7 @@
       "layer": 11,
       "bbox_mm": {
         "x_min": 0.0,
-        "y_min": -0.0,
+        "y_min": 0.0,
         "x_max": 60.0,
         "y_max": 50.0
       },
@@ -619,7 +631,7 @@
       "vertex_count": 4,
       "origin_mm": {
         "x": 0.0,
-        "y": -0.0
+        "y": 0.0
       }
     },
     "holes": [
@@ -691,9 +703,9 @@
           "VBUS_IN"
         ],
         "x_mm": 12.6238,
-        "y_mm": 45.339,
+        "y_mm": 42.799,
         "rotation": 0,
-        "center_to_edge_mm": 4.661
+        "center_to_edge_mm": 7.201
       },
       {
         "designator": "CN2",
@@ -705,9 +717,9 @@
           "MOT_V"
         ],
         "x_mm": 20.2438,
-        "y_mm": 45.339,
+        "y_mm": 42.799,
         "rotation": 0,
-        "center_to_edge_mm": 4.661
+        "center_to_edge_mm": 7.201
       }
     ],
     "_counts": {
@@ -766,7 +778,7 @@
   },
   "board": {
     "boardName": "AB_ASIS",
-    "pcbUuid": "640e2a8c50af67e4",
+    "pcbUuid": "c9fb3ee84f743005",
     "pcbName": "PCB1"
   },
   "_missing": [

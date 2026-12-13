@@ -58,9 +58,13 @@ python tools/bench.py pair --a cases/ab_asis --b cases/ab_fixed
 ### 文件（已生成，可直接上传）
 
 ```
-out/order/FabLoop_AB_ASIS_gerber.zip    30,939 B  15 个成员  crc OK
-out/order/FabLoop_AB_FIXED_gerber.zip   30,983 B  15 个成员  crc OK
+out/order/FabLoop_AB_ASIS_gerber.zip    30,887 B  15 个成员  crc OK
+out/order/FabLoop_AB_FIXED_gerber.zip   30,944 B  15 个成员  crc OK
 out/order/manifest.json                 sha256 / 成员清单 / 下单参数
+
+注意：以上是修正板框坐标系后**重建**的版本。旧包板框与焊盘互为镜像，
+已移到 out/order_superseded/，不得下单。重建版经 `verify_gerber.py` 板框包含检查：
+60 个铜点、10 个孔全部落在板框内，单一变量仍恰好 1 处。
 ```
 
 每个 zip 是一块板的**全套**制板文件：GTL/GBL/GTO/GBO/GTS/GBS/GTP/GKO +

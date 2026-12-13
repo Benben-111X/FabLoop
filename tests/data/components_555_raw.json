@@ -1,0 +1,1264 @@
+{
+ "project": {
+  "name": "555_Breathing_LiPo",
+  "uuid": "16aa5438b5aae2480041b6706d2b6986bd922164025ba4268d384318a4af404e"
+ },
+ "pcb": {
+  "uuid": "007934045aefb363",
+  "name": "PCB1"
+ },
+ "components": [
+  {
+   "id": "fc5847d407cdf103",
+   "designator": "C1",
+   "nameExpr": "={Value}",
+   "layer": 1,
+   "x_mil": 1248.6286,
+   "y_mil": -416.4878,
+   "rotation": 0,
+   "lock": false,
+   "addIntoBom": true,
+   "manufacturer": "FOJAN(富捷)",
+   "manufacturerId": "FCC0603B104K500CT",
+   "supplier": "LCSC",
+   "supplierId": "C5137636",
+   "footprint": {
+    "uuid": "b97e2b88d1145a08",
+    "name": "C0603"
+   },
+   "uniqueId": "gge7",
+   "props": {
+    "value": "100nF",
+    "lcscPartName": "100nF ±10% 50V",
+    "supplierFootprint": "0603",
+    "partClass": "Extended Part",
+    "datasheet": true
+   }
+  },
+  {
+   "id": "f566a0aa84bf027a",
+   "designator": "C2",
+   "nameExpr": "={Manufacturer Part}",
+   "layer": 1,
+   "x_mil": 1444.7911,
+   "y_mil": -582.9255,
+   "rotation": 90,
+   "lock": false,
+   "addIntoBom": true,
+   "manufacturer": "",
+   "manufacturerId": "CAP-SMD 4*5 10uF ±10% 16V",
+   "supplier": "LCSC",
+   "supplierId": "C9900020910",
+   "footprint": {
+    "uuid": "eea0a11ea5f7c8b0",
+    "name": "CAP-SMD_BD4.0-L4.3-W4.3-LS5.3-FD"
+   },
+   "uniqueId": "gge9",
+   "props": {
+    "value": "10uF",
+    "lcscPartName": "CAP-SMD 4*5 10uF ±10% 16V",
+    "supplierFootprint": "CAP-SMD 4*5 10uF ±10% 16V",
+    "partClass": "Extended Part",
+    "datasheet": false
+   }
+  },
+  {
+   "id": "f28abba5756cc766",
+   "designator": "C3",
+   "nameExpr": "={Value}",
+   "layer": 1,
+   "x_mil": 1175.8036,
+   "y_mil": -975.2459,
+   "rotation": 180,
+   "lock": false,
+   "addIntoBom": true,
+   "manufacturer": "FOJAN(富捷)",
+   "manufacturerId": "FCC0603B104K500CT",
+   "supplier": "LCSC",
+   "supplierId": "C5137636",
+   "footprint": {
+    "uuid": "b97e2b88d1145a08",
+    "name": "C0603"
+   },
+   "uniqueId": "gge3",
+   "props": {
+    "value": "100nF",
+    "lcscPartName": "100nF ±10% 50V",
+    "supplierFootprint": "0603",
+    "partClass": "Extended Part",
+    "datasheet": true
+   }
+  },
+  {
+   "id": "92e5ae82cdc4cf08",
+   "designator": "D1",
+   "nameExpr": "={Manufacturer Part}",
+   "layer": 1,
+   "x_mil": 965.8976,
+   "y_mil": -612.6736,
+   "rotation": -90.00000000000001,
+   "lock": false,
+   "addIntoBom": true,
+   "manufacturer": "KENTO",
+   "manufacturerId": "KT-0603R",
+   "supplier": "LCSC",
+   "supplierId": "C2286",
+   "footprint": {
+    "uuid": "8e0677976a17b904",
+    "name": "LED-SMD_L1.6-W0.8-R-RD"
+   },
+   "uniqueId": "gge11",
+   "props": {
+    "value": "RED",
+    "lcscPartName": "0603 红灯 高亮",
+    "supplierFootprint": "0603",
+    "partClass": "Basic Part",
+    "datasheet": true
+   }
+  },
+  {
+   "id": "20def28fd8757624",
+   "designator": "J1",
+   "nameExpr": "={Manufacturer Part}",
+   "layer": 1,
+   "x_mil": 1400.531,
+   "y_mil": -961.8336,
+   "rotation": 0,
+   "lock": false,
+   "addIntoBom": true,
+   "manufacturer": "",
+   "manufacturerId": "PH2.0-2P",
+   "supplier": "LCSC",
+   "supplierId": "C9900095162",
+   "footprint": {
+    "uuid": "de28919c4dbafd62",
+    "name": "CONN-TH_2P-P2.00_BOSSIE_BX-PH2.0-2PZZ"
+   },
+   "uniqueId": "gge1",
+   "props": {
+    "value": "LiPo 3.7V",
+    "lcscPartName": "PH2.0-2P",
+    "supplierFootprint": "CONN-TH_2P-P2.00_BOSSIE_BX-PH2.0-2PZZ",
+    "partClass": "Extended Part",
+    "datasheet": false
+   }
+  },
+  {
+   "id": "db779b877de82b29",
+   "designator": "R1",
+   "nameExpr": "={Value}",
+   "layer": 1,
+   "x_mil": 1411.6770999999999,
+   "y_mil": -759.5735,
+   "rotation": 180,
+   "lock": false,
+   "addIntoBom": true,
+   "manufacturer": "FOJAN(富捷)",
+   "manufacturerId": "FRC0603F1001TS",
+   "supplier": "LCSC",
+   "supplierId": "C2907002",
+   "footprint": {
+    "uuid": "be80aa66058df50e",
+    "name": "R0603"
+   },
+   "uniqueId": "gge5",
+   "props": {
+    "value": "1kΩ",
+    "lcscPartName": "1kΩ ±1% 100mW 厚膜电阻",
+    "supplierFootprint": "0603",
+    "partClass": "Extended Part",
+    "datasheet": true
+   }
+  },
+  {
+   "id": "625d0a9d34e8ff22",
+   "designator": "R2",
+   "nameExpr": "={Value}",
+   "layer": 1,
+   "x_mil": 1411.6770999999999,
+   "y_mil": -837.2746,
+   "rotation": 180,
+   "lock": false,
+   "addIntoBom": true,
+   "manufacturer": "FOJAN(富捷)",
+   "manufacturerId": "FRC0603F1002TS",
+   "supplier": "LCSC",
+   "supplierId": "C2906982",
+   "footprint": {
+    "uuid": "be80aa66058df50e",
+    "name": "R0603"
+   },
+   "uniqueId": "gge6",
+   "props": {
+    "value": "10kΩ",
+    "lcscPartName": "10kΩ ±1% 100mW 厚膜电阻",
+    "supplierFootprint": "0603",
+    "partClass": "Extended Part",
+    "datasheet": true
+   }
+  },
+  {
+   "id": "ccdf46a517c78763",
+   "designator": "R3",
+   "nameExpr": "={Manufacturer Part}",
+   "layer": 1,
+   "x_mil": 1057.2876,
+   "y_mil": -603.2386,
+   "rotation": -90.00000000000001,
+   "lock": false,
+   "addIntoBom": true,
+   "manufacturer": "",
+   "manufacturerId": "CR0805-JW-104ELF",
+   "supplier": "LCSC",
+   "supplierId": "C9900011175",
+   "footprint": {
+    "uuid": "0bf0237c55109b9c",
+    "name": "R0805"
+   },
+   "uniqueId": "gge8",
+   "props": {
+    "value": "100k",
+    "lcscPartName": "CR0805-JW-104ELF",
+    "supplierFootprint": "RES SMD 100K OHM 5% 1/8W 0805",
+    "partClass": "Extended Part",
+    "datasheet": false
+   }
+  },
+  {
+   "id": "8ab276cd79101ce6",
+   "designator": "R4",
+   "nameExpr": "={Value}",
+   "layer": 1,
+   "x_mil": 1038.8626,
+   "y_mil": -482.2096,
+   "rotation": 0,
+   "lock": false,
+   "addIntoBom": true,
+   "manufacturer": "TE Connectivity(泰科电子)",
+   "manufacturerId": "CRG0603F330R",
+   "supplier": "LCSC",
+   "supplierId": "C3955875",
+   "footprint": {
+    "uuid": "be80aa66058df50e",
+    "name": "R0603"
+   },
+   "uniqueId": "gge10",
+   "props": {
+    "value": "330Ω",
+    "lcscPartName": "厚膜电阻 330Ω ±1% 100mW",
+    "supplierFootprint": "0603",
+    "partClass": "Extended Part",
+    "datasheet": true
+   }
+  },
+  {
+   "id": "27d227e58612861c",
+   "designator": "SW1",
+   "nameExpr": "={Manufacturer Part}",
+   "layer": 1,
+   "x_mil": 915.2916,
+   "y_mil": -810.2556,
+   "rotation": 0,
+   "lock": false,
+   "addIntoBom": true,
+   "manufacturer": "",
+   "manufacturerId": "SWSPST",
+   "supplier": "LCSC",
+   "supplierId": "C9900003175",
+   "footprint": {
+    "uuid": "5f0eff002833c3db",
+    "name": "SW-TH_TC-1102N-C-QL-B"
+   },
+   "uniqueId": "gge2",
+   "props": {
+    "value": "SW",
+    "lcscPartName": "SWSPST",
+    "supplierFootprint": "插件",
+    "partClass": "Extended Part",
+    "datasheet": false
+   }
+  },
+  {
+   "id": "5182046bfaf5206d",
+   "designator": "U1",
+   "nameExpr": "={Manufacturer Part}",
+   "layer": 1,
+   "x_mil": 1218.5356,
+   "y_mil": -618.1658,
+   "rotation": 180,
+   "lock": false,
+   "addIntoBom": true,
+   "manufacturer": "",
+   "manufacturerId": "NE555",
+   "supplier": "LCSC",
+   "supplierId": "C504549",
+   "footprint": {
+    "uuid": "32721b8fed297319",
+    "name": "SOP-8_L5.0-W4.0-P1.27-LS6.0-BL"
+   },
+   "uniqueId": "gge4",
+   "props": {
+    "value": "NE555",
+    "lcscPartName": "NE555",
+    "supplierFootprint": "SOP-8-4.0mm",
+    "partClass": "Extended Part",
+    "datasheet": false
+   }
+  }
+ ],
+ "pads": [
+  {
+   "id": "fc5847d407cdf103e14",
+   "layer": 1,
+   "padNumber": "2",
+   "net": "GND",
+   "x_mil": 1276.2,
+   "y_mil": -416.5,
+   "rotation": 0,
+   "pad": [
+    "RECT",
+    31.5,
+    35.4,
+    0
+   ],
+   "hole": null,
+   "metallization": true,
+   "mask": {
+    "topSolderMask": 2,
+    "bottomSolderMask": 2,
+    "topPasteMask": 0,
+    "bottomPasteMask": 0
+   }
+  },
+  {
+   "id": "fc5847d407cdf103e15",
+   "layer": 1,
+   "padNumber": "1",
+   "net": "TIMING",
+   "x_mil": 1221.1,
+   "y_mil": -416.5,
+   "rotation": 0,
+   "pad": [
+    "RECT",
+    31.5,
+    35.4,
+    0
+   ],
+   "hole": null,
+   "metallization": true,
+   "mask": {
+    "topSolderMask": 2,
+    "bottomSolderMask": 2,
+    "topPasteMask": 0,
+    "bottomPasteMask": 0
+   }
+  },
+  {
+   "id": "f566a0aa84bf027ae8",
+   "layer": 1,
+   "padNumber": "1",
+   "net": "CONT",
+   "x_mil": 1444.8,
+   "y_mil": -662.5,
+   "rotation": 90,
+   "pad": [
+    "RECT",
+    96.9,
+    38.6,
+    0
+   ],
+   "hole": null,
+   "metallization": true,
+   "mask": {
+    "topSolderMask": 2,
+    "bottomSolderMask": 2,
+    "topPasteMask": 0,
+    "bottomPasteMask": 0
+   }
+  },
+  {
+   "id": "f566a0aa84bf027ae9",
+   "layer": 1,
+   "padNumber": "2",
+   "net": "GND",
+   "x_mil": 1444.8,
+   "y_mil": -503.4,
+   "rotation": 90,
+   "pad": [
+    "RECT",
+    96.9,
+    38.6,
+    0
+   ],
+   "hole": null,
+   "metallization": true,
+   "mask": {
+    "topSolderMask": 2,
+    "bottomSolderMask": 2,
+    "topPasteMask": 0,
+    "bottomPasteMask": 0
+   }
+  },
+  {
+   "id": "f28abba5756cc766e14",
+   "layer": 1,
+   "padNumber": "2",
+   "net": "GND",
+   "x_mil": 1148.2,
+   "y_mil": -975.2,
+   "rotation": 180,
+   "pad": [
+    "RECT",
+    31.5,
+    35.4,
+    0
+   ],
+   "hole": null,
+   "metallization": true,
+   "mask": {
+    "topSolderMask": 2,
+    "bottomSolderMask": 2,
+    "topPasteMask": 0,
+    "bottomPasteMask": 0
+   }
+  },
+  {
+   "id": "f28abba5756cc766e15",
+   "layer": 1,
+   "padNumber": "1",
+   "net": "VCC",
+   "x_mil": 1203.4,
+   "y_mil": -975.2,
+   "rotation": 180,
+   "pad": [
+    "RECT",
+    31.5,
+    35.4,
+    0
+   ],
+   "hole": null,
+   "metallization": true,
+   "mask": {
+    "topSolderMask": 2,
+    "bottomSolderMask": 2,
+    "topPasteMask": 0,
+    "bottomPasteMask": 0
+   }
+  },
+  {
+   "id": "92e5ae82cdc4cf08e15",
+   "layer": 1,
+   "padNumber": "2",
+   "net": "GND",
+   "x_mil": 965.9,
+   "y_mil": -583.1,
+   "rotation": -90,
+   "pad": [
+    "RECT",
+    31.5,
+    31.5,
+    0
+   ],
+   "hole": null,
+   "metallization": true,
+   "mask": {
+    "topSolderMask": 2,
+    "bottomSolderMask": 2,
+    "topPasteMask": 0,
+    "bottomPasteMask": 0
+   }
+  },
+  {
+   "id": "92e5ae82cdc4cf08e16",
+   "layer": 1,
+   "padNumber": "1",
+   "net": "LED_A",
+   "x_mil": 965.9,
+   "y_mil": -642.2,
+   "rotation": -90,
+   "pad": [
+    "RECT",
+    31.5,
+    31.5,
+    0
+   ],
+   "hole": null,
+   "metallization": true,
+   "mask": {
+    "topSolderMask": 2,
+    "bottomSolderMask": 2,
+    "topPasteMask": 0,
+    "bottomPasteMask": 0
+   }
+  },
+  {
+   "id": "20def28fd8757624e23",
+   "layer": 12,
+   "padNumber": "1",
+   "net": "VBAT",
+   "x_mil": 1361.2,
+   "y_mil": -961.8,
+   "rotation": 0,
+   "pad": [
+    "RECT",
+    59.1,
+    59.1,
+    0
+   ],
+   "hole": [
+    "ROUND",
+    35.434
+   ],
+   "metallization": true,
+   "mask": {
+    "topSolderMask": 2,
+    "bottomSolderMask": 2,
+    "topPasteMask": 0,
+    "bottomPasteMask": 0
+   }
+  },
+  {
+   "id": "20def28fd8757624e24",
+   "layer": 12,
+   "padNumber": "2",
+   "net": "GND",
+   "x_mil": 1439.9,
+   "y_mil": -961.8,
+   "rotation": 0,
+   "pad": [
+    "ELLIPSE",
+    59.1,
+    59.1
+   ],
+   "hole": [
+    "ROUND",
+    35.434
+   ],
+   "metallization": true,
+   "mask": {
+    "topSolderMask": 2,
+    "bottomSolderMask": 2,
+    "topPasteMask": 0,
+    "bottomPasteMask": 0
+   }
+  },
+  {
+   "id": "db779b877de82b29e7",
+   "layer": 1,
+   "padNumber": "2",
+   "net": "DISCH",
+   "x_mil": 1382,
+   "y_mil": -759.6,
+   "rotation": 180,
+   "pad": [
+    "RECT",
+    31.8,
+    34,
+    0
+   ],
+   "hole": null,
+   "metallization": true,
+   "mask": {
+    "topSolderMask": 2,
+    "bottomSolderMask": 2,
+    "topPasteMask": -3937,
+    "bottomPasteMask": -3937
+   }
+  },
+  {
+   "id": "db779b877de82b29e8",
+   "layer": 1,
+   "padNumber": "1",
+   "net": "VCC",
+   "x_mil": 1441.3,
+   "y_mil": -759.6,
+   "rotation": 180,
+   "pad": [
+    "RECT",
+    31.8,
+    34,
+    0
+   ],
+   "hole": null,
+   "metallization": true,
+   "mask": {
+    "topSolderMask": 2,
+    "bottomSolderMask": 2,
+    "topPasteMask": -3937,
+    "bottomPasteMask": -3937
+   }
+  },
+  {
+   "id": "625d0a9d34e8ff22e7",
+   "layer": 1,
+   "padNumber": "2",
+   "net": "TIMING",
+   "x_mil": 1382,
+   "y_mil": -837.3,
+   "rotation": 180,
+   "pad": [
+    "RECT",
+    31.8,
+    34,
+    0
+   ],
+   "hole": null,
+   "metallization": true,
+   "mask": {
+    "topSolderMask": 2,
+    "bottomSolderMask": 2,
+    "topPasteMask": -3937,
+    "bottomPasteMask": -3937
+   }
+  },
+  {
+   "id": "625d0a9d34e8ff22e8",
+   "layer": 1,
+   "padNumber": "1",
+   "net": "DISCH",
+   "x_mil": 1441.3,
+   "y_mil": -837.3,
+   "rotation": 180,
+   "pad": [
+    "RECT",
+    31.8,
+    34,
+    0
+   ],
+   "hole": null,
+   "metallization": true,
+   "mask": {
+    "topSolderMask": 2,
+    "bottomSolderMask": 2,
+    "topPasteMask": -3937,
+    "bottomPasteMask": -3937
+   }
+  },
+  {
+   "id": "ccdf46a517c78763e10",
+   "layer": 1,
+   "padNumber": "2",
+   "net": "CONT",
+   "x_mil": 1057.3,
+   "y_mil": -642.6,
+   "rotation": -90,
+   "pad": [
+    "RECT",
+    44.6,
+    54.2,
+    0
+   ],
+   "hole": null,
+   "metallization": true,
+   "mask": {
+    "topSolderMask": 2,
+    "bottomSolderMask": 2,
+    "topPasteMask": -3937,
+    "bottomPasteMask": -3937
+   }
+  },
+  {
+   "id": "ccdf46a517c78763e11",
+   "layer": 1,
+   "padNumber": "1",
+   "net": "OUT",
+   "x_mil": 1057.3,
+   "y_mil": -563.9,
+   "rotation": -90,
+   "pad": [
+    "RECT",
+    44.6,
+    54.2,
+    0
+   ],
+   "hole": null,
+   "metallization": true,
+   "mask": {
+    "topSolderMask": 2,
+    "bottomSolderMask": 2,
+    "topPasteMask": -3937,
+    "bottomPasteMask": -3937
+   }
+  },
+  {
+   "id": "8ab276cd79101ce6e7",
+   "layer": 1,
+   "padNumber": "2",
+   "net": "OUT",
+   "x_mil": 1068.5,
+   "y_mil": -482.2,
+   "rotation": 0,
+   "pad": [
+    "RECT",
+    31.8,
+    34,
+    0
+   ],
+   "hole": null,
+   "metallization": true,
+   "mask": {
+    "topSolderMask": 2,
+    "bottomSolderMask": 2,
+    "topPasteMask": -3937,
+    "bottomPasteMask": -3937
+   }
+  },
+  {
+   "id": "8ab276cd79101ce6e8",
+   "layer": 1,
+   "padNumber": "1",
+   "net": "LED_A",
+   "x_mil": 1009.2,
+   "y_mil": -482.2,
+   "rotation": 0,
+   "pad": [
+    "RECT",
+    31.8,
+    34,
+    0
+   ],
+   "hole": null,
+   "metallization": true,
+   "mask": {
+    "topSolderMask": 2,
+    "bottomSolderMask": 2,
+    "topPasteMask": -3937,
+    "bottomPasteMask": -3937
+   }
+  },
+  {
+   "id": "27d227e58612861ce22",
+   "layer": 12,
+   "padNumber": "4",
+   "net": "",
+   "x_mil": 1053.1,
+   "y_mil": -757.1,
+   "rotation": 0,
+   "pad": [
+    "ELLIPSE",
+    86.6,
+    86.6
+   ],
+   "hole": [
+    "ROUND",
+    59.056
+   ],
+   "metallization": true,
+   "mask": {
+    "topSolderMask": 2,
+    "bottomSolderMask": 2,
+    "topPasteMask": 0,
+    "bottomPasteMask": 0
+   }
+  },
+  {
+   "id": "27d227e58612861ce23",
+   "layer": 12,
+   "padNumber": "3",
+   "net": "",
+   "x_mil": 777.5,
+   "y_mil": -757.1,
+   "rotation": 0,
+   "pad": [
+    "ELLIPSE",
+    86.6,
+    86.6
+   ],
+   "hole": [
+    "ROUND",
+    59.056
+   ],
+   "metallization": true,
+   "mask": {
+    "topSolderMask": 2,
+    "bottomSolderMask": 2,
+    "topPasteMask": 0,
+    "bottomPasteMask": 0
+   }
+  },
+  {
+   "id": "27d227e58612861ce24",
+   "layer": 12,
+   "padNumber": "2",
+   "net": "VCC",
+   "x_mil": 1003.9,
+   "y_mil": -863.4,
+   "rotation": 0,
+   "pad": [
+    "ELLIPSE",
+    70.9,
+    70.9
+   ],
+   "hole": [
+    "ROUND",
+    47.244
+   ],
+   "metallization": true,
+   "mask": {
+    "topSolderMask": 2,
+    "bottomSolderMask": 2,
+    "topPasteMask": 0,
+    "bottomPasteMask": 0
+   }
+  },
+  {
+   "id": "27d227e58612861ce25",
+   "layer": 12,
+   "padNumber": "1",
+   "net": "VBAT",
+   "x_mil": 826.7,
+   "y_mil": -863.4,
+   "rotation": 0,
+   "pad": [
+    "ELLIPSE",
+    70.9,
+    70.9
+   ],
+   "hole": [
+    "ROUND",
+    47.244
+   ],
+   "metallization": true,
+   "mask": {
+    "topSolderMask": 2,
+    "bottomSolderMask": 2,
+    "topPasteMask": 0,
+    "bottomPasteMask": 0
+   }
+  },
+  {
+   "id": "5182046bfaf5206de25",
+   "layer": 1,
+   "padNumber": "1",
+   "net": "GND",
+   "x_mil": 1293.5,
+   "y_mil": -509.2,
+   "rotation": 180,
+   "pad": [
+    "OVAL",
+    22.6,
+    80.1
+   ],
+   "hole": null,
+   "metallization": true,
+   "mask": {
+    "topSolderMask": 2,
+    "bottomSolderMask": 2,
+    "topPasteMask": 0,
+    "bottomPasteMask": 0
+   }
+  },
+  {
+   "id": "5182046bfaf5206de26",
+   "layer": 1,
+   "padNumber": "2",
+   "net": "TIMING",
+   "x_mil": 1243.5,
+   "y_mil": -509.2,
+   "rotation": 180,
+   "pad": [
+    "OVAL",
+    22.6,
+    80.1
+   ],
+   "hole": null,
+   "metallization": true,
+   "mask": {
+    "topSolderMask": 2,
+    "bottomSolderMask": 2,
+    "topPasteMask": 0,
+    "bottomPasteMask": 0
+   }
+  },
+  {
+   "id": "5182046bfaf5206de27",
+   "layer": 1,
+   "padNumber": "3",
+   "net": "OUT",
+   "x_mil": 1193.5,
+   "y_mil": -509.2,
+   "rotation": 180,
+   "pad": [
+    "OVAL",
+    22.6,
+    80.1
+   ],
+   "hole": null,
+   "metallization": true,
+   "mask": {
+    "topSolderMask": 2,
+    "bottomSolderMask": 2,
+    "topPasteMask": 0,
+    "bottomPasteMask": 0
+   }
+  },
+  {
+   "id": "5182046bfaf5206de28",
+   "layer": 1,
+   "padNumber": "4",
+   "net": "VCC",
+   "x_mil": 1143.5,
+   "y_mil": -509.2,
+   "rotation": 180,
+   "pad": [
+    "OVAL",
+    22.6,
+    80.1
+   ],
+   "hole": null,
+   "metallization": true,
+   "mask": {
+    "topSolderMask": 2,
+    "bottomSolderMask": 2,
+    "topPasteMask": 0,
+    "bottomPasteMask": 0
+   }
+  },
+  {
+   "id": "5182046bfaf5206de29",
+   "layer": 1,
+   "padNumber": "8",
+   "net": "VCC",
+   "x_mil": 1293.5,
+   "y_mil": -727.1,
+   "rotation": 180,
+   "pad": [
+    "OVAL",
+    22.6,
+    80.1
+   ],
+   "hole": null,
+   "metallization": true,
+   "mask": {
+    "topSolderMask": 2,
+    "bottomSolderMask": 2,
+    "topPasteMask": 0,
+    "bottomPasteMask": 0
+   }
+  },
+  {
+   "id": "5182046bfaf5206de30",
+   "layer": 1,
+   "padNumber": "7",
+   "net": "DISCH",
+   "x_mil": 1243.5,
+   "y_mil": -727.1,
+   "rotation": 180,
+   "pad": [
+    "OVAL",
+    22.6,
+    80.1
+   ],
+   "hole": null,
+   "metallization": true,
+   "mask": {
+    "topSolderMask": 2,
+    "bottomSolderMask": 2,
+    "topPasteMask": 0,
+    "bottomPasteMask": 0
+   }
+  },
+  {
+   "id": "5182046bfaf5206de31",
+   "layer": 1,
+   "padNumber": "6",
+   "net": "TIMING",
+   "x_mil": 1193.5,
+   "y_mil": -727.1,
+   "rotation": 180,
+   "pad": [
+    "OVAL",
+    22.6,
+    80.1
+   ],
+   "hole": null,
+   "metallization": true,
+   "mask": {
+    "topSolderMask": 2,
+    "bottomSolderMask": 2,
+    "topPasteMask": 0,
+    "bottomPasteMask": 0
+   }
+  },
+  {
+   "id": "5182046bfaf5206de32",
+   "layer": 1,
+   "padNumber": "5",
+   "net": "CONT",
+   "x_mil": 1143.5,
+   "y_mil": -727.1,
+   "rotation": 180,
+   "pad": [
+    "OVAL",
+    22.6,
+    80.1
+   ],
+   "hole": null,
+   "metallization": true,
+   "mask": {
+    "topSolderMask": 2,
+    "bottomSolderMask": 2,
+    "topPasteMask": 0,
+    "bottomPasteMask": 0
+   }
+  }
+ ],
+ "pinsByComponent": {
+  "C1": [
+   {
+    "id": "fc5847d407cdf103e14",
+    "padNumber": "2",
+    "net": "GND",
+    "layer": 1,
+    "hole": null
+   },
+   {
+    "id": "fc5847d407cdf103e15",
+    "padNumber": "1",
+    "net": "TIMING",
+    "layer": 1,
+    "hole": null
+   }
+  ],
+  "C2": [
+   {
+    "id": "f566a0aa84bf027ae8",
+    "padNumber": "1",
+    "net": "CONT",
+    "layer": 1,
+    "hole": null
+   },
+   {
+    "id": "f566a0aa84bf027ae9",
+    "padNumber": "2",
+    "net": "GND",
+    "layer": 1,
+    "hole": null
+   }
+  ],
+  "C3": [
+   {
+    "id": "f28abba5756cc766e14",
+    "padNumber": "2",
+    "net": "GND",
+    "layer": 1,
+    "hole": null
+   },
+   {
+    "id": "f28abba5756cc766e15",
+    "padNumber": "1",
+    "net": "VCC",
+    "layer": 1,
+    "hole": null
+   }
+  ],
+  "D1": [
+   {
+    "id": "92e5ae82cdc4cf08e15",
+    "padNumber": "2",
+    "net": "GND",
+    "layer": 1,
+    "hole": null
+   },
+   {
+    "id": "92e5ae82cdc4cf08e16",
+    "padNumber": "1",
+    "net": "LED_A",
+    "layer": 1,
+    "hole": null
+   }
+  ],
+  "J1": [
+   {
+    "id": "20def28fd8757624e23",
+    "padNumber": "1",
+    "net": "VBAT",
+    "layer": 12,
+    "hole": [
+     "ROUND",
+     3.5433999999999997,
+     3.5433999999999997
+    ]
+   },
+   {
+    "id": "20def28fd8757624e24",
+    "padNumber": "2",
+    "net": "GND",
+    "layer": 12,
+    "hole": [
+     "ROUND",
+     3.5433999999999997,
+     3.5433999999999997
+    ]
+   }
+  ],
+  "R1": [
+   {
+    "id": "db779b877de82b29e7",
+    "padNumber": "2",
+    "net": "DISCH",
+    "layer": 1,
+    "hole": null
+   },
+   {
+    "id": "db779b877de82b29e8",
+    "padNumber": "1",
+    "net": "VCC",
+    "layer": 1,
+    "hole": null
+   }
+  ],
+  "R2": [
+   {
+    "id": "625d0a9d34e8ff22e7",
+    "padNumber": "2",
+    "net": "TIMING",
+    "layer": 1,
+    "hole": null
+   },
+   {
+    "id": "625d0a9d34e8ff22e8",
+    "padNumber": "1",
+    "net": "DISCH",
+    "layer": 1,
+    "hole": null
+   }
+  ],
+  "R3": [
+   {
+    "id": "ccdf46a517c78763e10",
+    "padNumber": "2",
+    "net": "CONT",
+    "layer": 1,
+    "hole": null
+   },
+   {
+    "id": "ccdf46a517c78763e11",
+    "padNumber": "1",
+    "net": "OUT",
+    "layer": 1,
+    "hole": null
+   }
+  ],
+  "R4": [
+   {
+    "id": "8ab276cd79101ce6e7",
+    "padNumber": "2",
+    "net": "OUT",
+    "layer": 1,
+    "hole": null
+   },
+   {
+    "id": "8ab276cd79101ce6e8",
+    "padNumber": "1",
+    "net": "LED_A",
+    "layer": 1,
+    "hole": null
+   }
+  ],
+  "SW1": [
+   {
+    "id": "27d227e58612861ce22",
+    "padNumber": "4",
+    "net": "",
+    "layer": 12,
+    "hole": [
+     "ROUND",
+     5.9056,
+     5.9056
+    ]
+   },
+   {
+    "id": "27d227e58612861ce23",
+    "padNumber": "3",
+    "net": "",
+    "layer": 12,
+    "hole": [
+     "ROUND",
+     5.9056,
+     5.9056
+    ]
+   },
+   {
+    "id": "27d227e58612861ce24",
+    "padNumber": "2",
+    "net": "VCC",
+    "layer": 12,
+    "hole": [
+     "ROUND",
+     4.7244,
+     4.7244
+    ]
+   },
+   {
+    "id": "27d227e58612861ce25",
+    "padNumber": "1",
+    "net": "VBAT",
+    "layer": 12,
+    "hole": [
+     "ROUND",
+     4.7244,
+     4.7244
+    ]
+   }
+  ],
+  "U1": [
+   {
+    "id": "5182046bfaf5206de25",
+    "padNumber": "1",
+    "net": "GND",
+    "layer": 1,
+    "hole": null
+   },
+   {
+    "id": "5182046bfaf5206de26",
+    "padNumber": "2",
+    "net": "TIMING",
+    "layer": 1,
+    "hole": null
+   },
+   {
+    "id": "5182046bfaf5206de27",
+    "padNumber": "3",
+    "net": "OUT",
+    "layer": 1,
+    "hole": null
+   },
+   {
+    "id": "5182046bfaf5206de28",
+    "padNumber": "4",
+    "net": "VCC",
+    "layer": 1,
+    "hole": null
+   },
+   {
+    "id": "5182046bfaf5206de29",
+    "padNumber": "8",
+    "net": "VCC",
+    "layer": 1,
+    "hole": null
+   },
+   {
+    "id": "5182046bfaf5206de30",
+    "padNumber": "7",
+    "net": "DISCH",
+    "layer": 1,
+    "hole": null
+   },
+   {
+    "id": "5182046bfaf5206de31",
+    "padNumber": "6",
+    "net": "TIMING",
+    "layer": 1,
+    "hole": null
+   },
+   {
+    "id": "5182046bfaf5206de32",
+    "padNumber": "5",
+    "net": "CONT",
+    "layer": 1,
+    "hole": null
+   }
+  ]
+ }
+}

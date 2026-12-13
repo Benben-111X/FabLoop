@@ -1,0 +1,13 @@
+{
+ "_source": "555 原板，开新会话只读抽取（tools/extract.py），坐标为 mm；md5 f199717815dc0b6eeaee5b8391593352",
+ "project": "555_Breathing_LiPo",
+ "bbox_mm": {
+  "x_min": 16.51,
+  "y_min": -28.448,
+  "x_max": 41.91,
+  "y_max": -9.271
+ },
+ "closed": true,
+ "width_mm": 25.4,
+ "height_mm": 19.177
+}
