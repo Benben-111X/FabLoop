@@ -148,4 +148,9 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    try:
+        from tools.console import ensure_utf8
+    except ImportError:                       # python tools/check_env.py
+        from console import ensure_utf8
+    ensure_utf8()
     sys.exit(main())

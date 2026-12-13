@@ -9,6 +9,7 @@ CI 只认退出码，平台只认 SARIF/JSON。所以这里断言的不是「跑
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -25,6 +26,21 @@ def run(*args: str, cwd: Path | None = None) -> subprocess.CompletedProcess:
     return subprocess.run([sys.executable, str(CLI), *args],
                           capture_output=True, text=True, encoding="utf-8",
                           cwd=str(cwd or ROOT))
+
+
+def test_stdout_is_utf8_even_when_locale_is_cp1252():
+    """非中文 Windows 上系统代码页是 cp1252，写不出「：」。
+
+    入口必须把 stdout 切到 UTF-8，否则子进程直接 UnicodeEncodeError，
+    整个工具在英文 Windows 上是「一跑就崩」——GitHub 的 windows-latest 就是这种环境。
+    """
+    env = {**os.environ, "PYTHONIOENCODING": "cp1252"}
+    proc = subprocess.run([sys.executable, str(CLI), "check", str(DEMO),
+                           "--gate", "serious", "--format", "json"],
+                          capture_output=True, env=env, cwd=str(ROOT))
+    assert proc.returncode == 0, proc.stderr.decode("utf-8", errors="replace")
+    payload = json.loads(proc.stdout.decode("utf-8"))
+    assert payload["verdict"]["stateKey"] == "conditional"
 
 
 @pytest.fixture

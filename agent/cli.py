@@ -171,4 +171,9 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    try:
+        from tools.console import ensure_utf8
+    except ImportError:                       # python -m agent.cli 之外的调用方式
+        from console import ensure_utf8
+    ensure_utf8()
     raise SystemExit(main())

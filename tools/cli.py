@@ -495,4 +495,9 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    try:
+        from tools.console import ensure_utf8
+    except ImportError:                       # python tools/cli.py
+        from console import ensure_utf8
+    ensure_utf8()
     raise SystemExit(main())
