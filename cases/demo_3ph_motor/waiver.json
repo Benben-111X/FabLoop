@@ -1,16 +1,5 @@
 {
   "schema": "fabiloop.waiver/1",
   "_comment": "豁免 = 人工签署的风险接受。每条必须有 fingerprint / reason / signer / date；严重项还必须有 expires。fingerprint 由规则名+层+量化坐标算出，与序号无关。",
-  "waivers": [
-    {
-      "fingerprint": "7e2c882d74ac2ba2",
-      "reason": "试产批次客户书面指定接受该处桥宽，量测确认无连桥，量产前必改",
-      "signer": "王瑾瑞",
-      "date": "2026-12-12",
-      "expires": "2027-03-31",
-      "rule": "SolderMaskBridgeWidth",
-      "severity_hint": "serious",
-      "note": "严重项豁免：风险由签署人明确承担，需在到期日前复核"
-    }
-  ]
+  "waivers": []
 }

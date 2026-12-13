@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import json
+import math
 import pathlib
 import sys
 
@@ -130,3 +131,51 @@ def test_unsupported_shape_is_flagged_not_silently_accepted():
     """多边形焊盘给保守值，但必须标出来，不能让读者以为面积是准的。"""
     m = stencil_mod.shape_metrics(["POLYGON", 20, 20])
     assert m and m["supported"] is False
+
+
+# --------------------------------------------------------------------------
+# 形状几何：面积比的分母，错一点就会把「不达标」算成「达标」
+
+def test_circle_input_is_not_treated_as_polygon():
+    """CIRCLE 必须走圆面积；落到外接矩形会偏大 27%，等于放过不合格开口。"""
+    m = stencil_mod.shape_metrics(["CIRCLE", 100])          # 100 mil -> 2.54 mm
+    assert m is not None and m["supported"] is True
+    assert m["kind"] == "CIRCLE"
+    assert m["area"] == pytest.approx(math.pi * 1.27 ** 2, rel=1e-9)
+
+
+def test_square_ellipse_is_reported_as_circle():
+    m = stencil_mod.shape_metrics(["ELLIPSE", 100, 100])
+    assert m["kind"] == "CIRCLE"
+    assert m["area"] == pytest.approx(math.pi * 1.27 ** 2, rel=1e-9)
+
+
+def test_ellipse_area_uses_both_axes():
+    m = stencil_mod.shape_metrics(["ELLIPSE", 100, 200])    # 2.54 x 5.08 mm
+    assert m["kind"] == "ELLIPSE"
+    assert m["area"] == pytest.approx(math.pi * 1.27 * 2.54, rel=1e-9)
+    assert m["short"] == pytest.approx(2.54)
+
+
+def test_capsule_area_is_not_rectangle():
+    """胶囊形 = 矩形 + 两个半圆；按矩形算会高估。"""
+    m = stencil_mod.shape_metrics(["OVAL", 100, 200])
+    short, long_ = 2.54, 5.08
+    expect = (long_ - short) * short + math.pi * (short / 2) ** 2
+    assert m["kind"] == "OVAL"
+    assert m["area"] == pytest.approx(expect, rel=1e-9)
+
+
+def test_rounded_rect_corner_is_deducted():
+    m = stencil_mod.shape_metrics(["RECT", 100, 100, 10])   # 圆角 0.254 mm
+    r = 0.254
+    expect = 2.54 * 2.54 - (4 - math.pi) * r * r
+    assert m["area"] == pytest.approx(expect, rel=1e-9)
+
+
+def test_ngon_and_bad_input_are_explicit():
+    assert stencil_mod.shape_metrics(["NGON", 100, 100])["supported"] is False
+    assert stencil_mod.shape_metrics(None) is None
+    assert stencil_mod.shape_metrics([]) is None
+    assert stencil_mod.shape_metrics(["RECT", "not-a-number", 1]) is None
+    assert stencil_mod.shape_metrics(["RECT", 100, 100], expand_mil=-200) is None

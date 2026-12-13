@@ -1,0 +1,57 @@
+{
+ "_what": "工程内各板的制板文件。由 PCB_ManufactureData.getGerberFile 生成，经 base64 转出后本地落盘（独立脚本无写盘权限）。",
+ "_generated_at": "2026-12-13 10:59:57",
+ "_regenerate": "python tools/export_gerber.py --project <路径.eprj3> --out-dir out/order",
+ "boards": [
+  {
+   "board": "AB_ASIS",
+   "pcb": "PCB1",
+   "file": "FabLoop_AB_ASIS_gerber.zip",
+   "bytes": 30887,
+   "sha256": "9462bd28165921419c27c194478cecd81050e0abbd054379d775a7b9d2b9779e",
+   "entries": 15,
+   "members": [
+    "Gerber_TopLayer.GTL",
+    "Gerber_BottomLayer.GBL",
+    "Gerber_TopSilkscreenLayer.GTO",
+    "Gerber_BottomSilkscreenLayer.GBO",
+    "Gerber_TopSolderMaskLayer.GTS",
+    "Gerber_BottomSolderMaskLayer.GBS",
+    "Gerber_TopPasteMaskLayer.GTP",
+    "Gerber_BoardOutlineLayer.GKO",
+    "Gerber_DocumentLayer.GDL",
+    "Gerber_DrillDrawingLayer.GDD",
+    "Drill_PTH_Through.DRL",
+    "Drill_NPTH_Through.DRL",
+    "Drill_PTH_Through_Via.DRL",
+    "FlyingProbeTesting.json",
+    "PCB下单必读.txt"
+   ]
+  },
+  {
+   "board": "AB_FIXED",
+   "pcb": "PCB2",
+   "file": "FabLoop_AB_FIXED_gerber.zip",
+   "bytes": 30944,
+   "sha256": "61cc32ce152f7fb487c8cf8bd6e507b15903971dbd1ddfcb49c82a8a4cddabda",
+   "entries": 15,
+   "members": [
+    "Gerber_TopLayer.GTL",
+    "Gerber_BottomLayer.GBL",
+    "Gerber_TopSilkscreenLayer.GTO",
+    "Gerber_BottomSilkscreenLayer.GBO",
+    "Gerber_TopSolderMaskLayer.GTS",
+    "Gerber_BottomSolderMaskLayer.GBS",
+    "Gerber_TopPasteMaskLayer.GTP",
+    "Gerber_BoardOutlineLayer.GKO",
+    "Gerber_DocumentLayer.GDL",
+    "Gerber_DrillDrawingLayer.GDD",
+    "Drill_PTH_Through.DRL",
+    "Drill_NPTH_Through.DRL",
+    "Drill_PTH_Through_Via.DRL",
+    "FlyingProbeTesting.json",
+    "PCB下单必读.txt"
+   ]
+  }
+ ]
+}

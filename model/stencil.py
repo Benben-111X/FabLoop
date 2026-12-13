@@ -93,7 +93,9 @@ def shape_metrics(shape: list | None, expand_mil: float = 0.0) -> dict | None:
         return {"kind": "RECT", "w": w, "h": h, "area": area, "perimeter": perim,
                 "short": short, "supported": True}
 
-    if kind == "ELLIPSE":
+    if kind in ("ELLIPSE", "CIRCLE"):
+        # 平台目前用 ELLIPSE 表达圆/椭圆；CIRCLE 一并接住，
+        # 否则会掉到末尾的「多边形按外接矩形估」分支，面积偏大约 27%。
         if abs(w - h) < 1e-9:                       # 正圆
             area = math.pi * (w / 2) ** 2
             perim = math.pi * w

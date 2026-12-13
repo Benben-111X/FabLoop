@@ -51,9 +51,26 @@ def onepager_html(case: str, *extra: str, out: Path | None = None) -> tuple[str,
 
 @pytest.fixture
 def case(tmp_path: Path) -> Path:
-    """复制一份 demo 案例，测试改豁免文件时不污染仓库。"""
+    """复制一份 demo 案例，并写入一条**测试自备**的豁免。
+
+    不在仓库的 waiver.json 上做测试：那份文件是给 CLI/评审用的数据，
+    不该同时承担 fixture 职责 —— 否则「删掉多余豁免」会连带弄红 4 项测试。
+    """
     dst = tmp_path / "demo_3ph_motor"
     shutil.copytree(DEMO, dst)
+    (dst / "waiver.json").write_text(json.dumps({
+        "schema": "fabiloop.waiver/1",
+        "waivers": [{
+            "fingerprint": "7e2c882d74ac2ba2",
+            "reason": "测试夹具：已知桥宽接受，用于验证豁免渲染与失效路径",
+            "signer": "王瑾瑞",
+            "date": "2026-12-12",
+            "expires": "2027-03-31",
+            "rule": "SolderMaskBridgeWidth",
+            "severity_hint": "serious",
+            "note": "fixture",
+        }],
+    }, ensure_ascii=False), encoding="utf-8")
     return dst
 
 

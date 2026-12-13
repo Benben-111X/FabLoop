@@ -2,6 +2,12 @@
 out/*
 !out/.gitkeep
 !out/baseline/
+# 下单包是交付物：体积小、可由工程复算，入库便于评审直接核对 sha256
+!out/order/
+!out/order/**
+# 旧包是「板框镜像」那次事故的证据，入库供复核；文件本身禁止下单
+!out/order_superseded/
+!out/order_superseded/**
 
 # 测试工程：除非许可明确，绝不入库
 cases/**/*.eprj3/
@@ -18,6 +24,8 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .venv/
+.coverage
+htmlcov/
 
 # editors
 .vscode/

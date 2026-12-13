@@ -120,14 +120,14 @@ N12 环宽阈值 0.020 mm 配 ±0.015 mm 的显微镜，TUR = 1.33 —— 表里
 
 已经跑通：E1 叠层 → E2 网络与几何 → E3 相识别 → E4 结构与固定接口 → E5 DFM 采信，
 外加 E6 打板对照的判定框架（设计 / 预测 / 实测三方对照 + TUR 判定）。
-399 项测试全绿，CI 在 `main` 上跑测试 + 生成 SARIF + 棘轮门禁（只拦新增严重项）。
+408 项测试全绿，CI 在 `main` 上跑 3.12 / 3.13 双版本测试（覆盖率 ≥ 88%）+ 生成 SARIF + 棘轮门禁（只拦新增严重项）。
 
 正在做的：A/B 两块板已出 Gerber（唯一差异是 N12 盘径 20 → 22 mil，
 两份文件 534 个字段里 15 处不同，3 处身份、12 处实质），
 流程是「上传板厂下单页 → 抄 DFM 原文 → 三方对照判定」，
 判定四态里的 `false_negative`（板厂拦、我们没拦）是最严重的一类，会当作漏洞处理。
 
-还没做的：**板子还没到货**，所以 14 项实测值全是「未测」。
+还没做的：**本轮不计划下单打板**，所以 14 项实测值全是「未测」。
 这一栏我不会先填一个好看的数——那正是这个项目想反对的做法。
 
 ## 七、自己跑一遍
@@ -136,7 +136,7 @@ N12 环宽阈值 0.020 mm 配 ±0.015 mm 的显微镜，TUR = 1.33 —— 表里
 git clone https://github.com/Benben-111X/FabLoop.git && cd FabLoop
 python -m pip install -r requirements.txt pytest
 python tools/check_env.py
-python -m pytest tests/ -q                                  # 399 项，约 20 秒
+python -m pytest tests/ -q                                  # 408 项，约 20 秒
 python tools/cli.py check cases/demo_3ph_motor --gate serious --brief
 python tools/bench.py plan --case cases/ab_asis             # 该量什么、量具够不够格
 ```
