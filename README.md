@@ -411,7 +411,7 @@ FabLoop/
 ├── .github/workflows/       dfm.yml：SARIF 上传 + 棘轮门禁 + 复现校验
 ├── fabiloop.cmd             CLI 包装：等价于 python tools\cli.py，同样先探活 Python
 ├── verify.cmd               Windows 双击自检：11 项、三关，输出 ALL PASSED
-├── tests/                   428 项校验，全部对业界对照表核过
+├── tests/                   433 项校验，全部对业界对照表核过
 ├── data/
 │   ├── process_tiers.json   工艺档位能力与成本参数（每项标来源与估算性质）
 │   └── rule_glossary.json   规则人话字典 15 条（人话/后果/豁免/出处/改法）
@@ -466,7 +466,7 @@ git clone https://github.com/Benben-111X/FabLoop.git && cd FabLoop
 python -m pip install -r requirements.txt pytest
 
 python tools/check_env.py          # 环境自检：Python / EDA / CLI 端点 / 案例目录
-python -m pytest tests/ -q         # 428 项，约 15 秒
+python -m pytest tests/ -q         # 433 项，约 15 秒
 ```
 
 **只要判定结果，不碰 EDA**——`cases/` 里已存好抽取载荷，纯离线可跑：

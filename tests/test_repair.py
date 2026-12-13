@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 
@@ -299,3 +300,87 @@ def test_topology_survives_malformed_net_entries():
     after = {"nets": [{"name": "OK", "pins": 1, "vias": 0}]}
     r = repair.compare_topology(before, after)
     assert r["identical"] is True and r["nets_before"] == 1
+
+
+# ==========================================================================
+# 8. --project：写在帮助里、文档里、docstring 里的参数，必须真的能用
+#
+# 这里守的是一个已经发生过的事故：`--project` 在 argparse、docstring、用法示例
+# 里都存在，唯独 `cmd_apply` 从来没读过它。用户按文档传了 --project，仍然掉进
+# 「需要 --session」的分支 —— 文档承诺了一个不存在的功能，而且报错信息还在
+# 反过来建议他用 --project。参数存在却无效，比参数不存在更伤人。
+# ==========================================================================
+
+def _apply_ns(**over):
+    """造一个 cmd_apply 能吃的 namespace，默认指向有可修条目的案例。"""
+    ns = argparse.Namespace(
+        case=str(ROOT / "cases" / "demo_repair"),
+        dry_run=False,
+        plan_only=False,
+        session=None,
+        project=None,
+        recheck_out=None,
+        no_recheck=False,
+        drc_before=None,
+        no_drc=False,
+        rules=None,
+    )
+    for k, v in over.items():
+        setattr(ns, k, v)
+    return ns
+
+
+def test_ensure_session_prefers_explicit_session(monkeypatch):
+    """给了 --session 就不许再开会话 —— 否则会多出一个谁也没关的无头进程。"""
+    def boom(*_a, **_k):
+        raise AssertionError("已有 --session 时不该再去 open_session")
+
+    monkeypatch.setattr("tools.extract.open_session", boom)
+    assert repair._ensure_session(_apply_ns(session="abc-123")) == "abc-123"
+
+
+def test_ensure_session_opens_from_project(monkeypatch):
+    """只给 --project 时，应当真的去开一个会话，并把 uuid 传下去。"""
+    seen = {}
+
+    def fake_open(binary, project):
+        seen["args"] = (binary, project)
+        return "opened-uuid"
+
+    monkeypatch.setattr(repair, "lceda_bin", lambda: "C:/fake/lceda-pro.exe")
+    monkeypatch.setattr("tools.extract.open_session", fake_open)
+
+    got = repair._ensure_session(_apply_ns(project="C:/boards/x.eprj3"))
+    assert got == "opened-uuid"
+    assert seen["args"] == ("C:/fake/lceda-pro.exe", "C:/boards/x.eprj3")
+
+
+def test_ensure_session_without_both_is_none():
+    """两个都没给就返回 None，让调用方去报错，不要在这里静默编一个。"""
+    assert repair._ensure_session(_apply_ns()) is None
+
+
+def test_apply_refuses_without_session_and_says_project(capsys):
+    """既没会话也没工程时必须拒跑，且报错信息要指出两条路都行。"""
+    assert repair.cmd_apply(_apply_ns()) == 2
+    err = capsys.readouterr().err
+    assert "--session" in err and "--project" in err
+
+
+def test_apply_with_project_reaches_the_repair_call(monkeypatch):
+    """这是回归本体：传 --project 必须真的走到 invoke_repair，而不是返回 2。"""
+    monkeypatch.setattr(repair, "lceda_bin", lambda: "C:/fake/lceda-pro.exe")
+    monkeypatch.setattr("tools.extract.open_session", lambda _b, _p: "uuid-from-project")
+
+    seen = {}
+
+    def fake_invoke(session, _payload):
+        seen["session"] = session
+        return {"ok": True, "changed": 0}
+
+    monkeypatch.setattr(repair, "invoke_repair", fake_invoke)
+
+    rc = repair.cmd_apply(_apply_ns(project="C:/boards/x.eprj3", dry_run=True))
+    assert rc == 0
+    assert seen.get("session") == "uuid-from-project", \
+        "--project 没有被解析成会话，又退回「需要 --session」了"

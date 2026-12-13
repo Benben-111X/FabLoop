@@ -404,6 +404,30 @@ def cmd_plan(ns) -> int:
     return 0
 
 
+def _ensure_session(ns) -> str | None:
+    """把 `--session` / `--project` 解析成一个真正可用的会话 id。
+
+    `--project` 以前只活在帮助文本和 docstring 里，代码里从没读过它：
+    传进去仍然会掉进「需要 --session」那个分支，等于告诉你用一个不存在的功能。
+    现在它真的会起一个无头会话，实现复用 extract.py 的同名函数，不另写一份。
+    """
+    if ns.session:
+        return str(ns.session)
+    if ns.project:
+        from tools.extract import open_session
+        try:
+            return open_session(lceda_bin(), str(ns.project))
+        except SystemExit:
+            raise                      # extract 已经把原因说清楚了，别再包一层
+        except Exception as e:         # noqa: BLE001
+            # 没装 EDA、路径写错、客户端没响应都会落到这里。要的是「为什么」，
+            # 不是一段 traceback —— 用户下一步该做什么，比异常类型有用。
+            print(f"--project 自动起会话失败：{e}", file=sys.stderr)
+            print("可改为先手动打开工程，再用 --session <uuid>。", file=sys.stderr)
+            return None
+    return None
+
+
 def cmd_apply(ns) -> int:
     case = Path(ns.case)
     ex = load_json(case / "extract.json")
@@ -423,12 +447,18 @@ def cmd_apply(ns) -> int:
         print(json.dumps(out, ensure_ascii=False, indent=1))
         return 0
 
-    if not ns.session:
+    if not ns.session and not ns.project:
         print("需要 --session（已打开的会话 uuid）或 --project（自动起会话）。", file=sys.stderr)
         return 2
 
-    res = invoke_repair(ns.session, {"dry_run": bool(ns.dry_run),
-                                     "actions": payload_actions(actions)})
+    session = _ensure_session(ns)
+    if not session:
+        # 走到这里说明给了 --project 但没起成。原因 _ensure_session 已经说过了，
+        # 不再补一句「需要 --project」—— 那读起来像在建议他重试同一个动作。
+        return 2
+
+    res = invoke_repair(session, {"dry_run": bool(ns.dry_run),
+                                  "actions": payload_actions(actions)})
     out["result"] = res
     print(json.dumps(out, ensure_ascii=False, indent=1))
 
@@ -441,7 +471,7 @@ def cmd_apply(ns) -> int:
     after_dir.mkdir(parents=True, exist_ok=True)
     after_json = after_dir / "after.json"
     after_dfm = after_dir / "after_dfm.json"
-    cmd = [sys.executable, str(EXTRACT), "--session", str(ns.session),
+    cmd = [sys.executable, str(EXTRACT), "--session", str(session),
            "--out", str(after_json), "--dfm-out", str(after_dfm)]
     proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8")
     if proc.returncode != 0:
@@ -564,7 +594,7 @@ def cmd_apply(ns) -> int:
     from tools import drc as drc_cli
     from model import drc as drc_mod
     try:
-        rep, _raw, _cross = drc_cli.run_drc(str(ns.session))
+        rep, _raw, _cross = drc_cli.run_drc(str(session))
     except Exception as e:                                  # noqa: BLE001
         print(f"DRC 复核未能执行：{e}", file=sys.stderr)
         print("这不等于通过 —— 只是这一道没测到。", file=sys.stderr)
@@ -613,7 +643,8 @@ def main() -> int:
     a = sub.add_parser("apply", help="执行修复")
     a.add_argument("--case", required=True)
     a.add_argument("--session", default=None, help="已打开的 lceda-pro 会话 uuid")
-    a.add_argument("--project", default=None, help="本地 .eprj3，自动起会话（未实现）")
+    a.add_argument("--project", default=None,
+                   help="本地 .eprj3，自动起无头会话（等价于先 open 再用 --session）")
     a.add_argument("--dry-run", action="store_true", help="只报会改什么，不落盘")
     a.add_argument("--plan-only", action="store_true", help="只打印动作，不调用平台")
     a.add_argument("--no-recheck", action="store_true", help="跳过二次复核（不建议）")
