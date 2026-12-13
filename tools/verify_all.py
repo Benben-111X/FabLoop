@@ -47,13 +47,18 @@ def record(name: str, ok: bool, detail: str) -> None:
     print()
 
 
-def mangle(rel: str, mutate) -> str | None:
-    """改一个文件，返回原始文本；调用方必须在 finally 里用原文本写回。"""
+def mangle(rel: str, mutate) -> bytes | None:
+    """改一个文件，返回原始字节；调用方必须在 finally 里用原字节写回。
+
+    按字节备份，不用 read_text/write_text：后者在 Windows 上会把 LF 翻成 CRLF，
+    自检跑一次就在仓库里留下三处行尾漂移（git 归一化后看不出 diff，但
+    工作区跟 HEAD 不再逐字节一致）。字节进出才能原样还原。
+    """
     p = ROOT / rel
-    original = p.read_text(encoding="utf-8")
-    data = json.loads(original)
+    original = p.read_bytes()
+    data = json.loads(original.decode("utf-8"))
     mutate(data)
-    p.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    p.write_bytes(json.dumps(data, ensure_ascii=False, indent=1).encode("utf-8"))
     return original
 
 
@@ -109,7 +114,7 @@ def main() -> int:
                bool(hit), hit[0] if hit else "没有出现 100/100：分数可能是写死的")
     finally:
         if saved is not None:
-            (ROOT / rel_issues).write_text(saved, encoding="utf-8")
+            (ROOT / rel_issues).write_bytes(saved)
 
     # 2b：改坏基准分数，复现校验必须报错
     rel_exp = "cases/demo_3ph_motor/expected.json"
@@ -121,7 +126,7 @@ def main() -> int:
                code != 0, f"退出码={code}" + ("，符合预期（非 0）" if code else "，但它没报错"))
     finally:
         if saved is not None:
-            (ROOT / rel_exp).write_text(saved, encoding="utf-8")
+            (ROOT / rel_exp).write_bytes(saved)
 
     # 2c：改坏下单包校验值，包校验必须失败
     rel_man = "out/order/manifest.json"
@@ -133,7 +138,7 @@ def main() -> int:
                code != 0, f"退出码={code}" + ("，符合预期（非 0）" if code else "，但它通过了"))
     finally:
         if saved is not None:
-            (ROOT / rel_man).write_text(saved, encoding="utf-8")
+            (ROOT / rel_man).write_bytes(saved)
 
     # ---------------- 第 3 关 ----------------
     print("第 3 关  文件本身对不对（直接解压 Gerber 反算）")
