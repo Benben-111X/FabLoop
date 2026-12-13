@@ -152,6 +152,26 @@ python -m pytest tests/test_agent.py -q -k fabricated
 
 **做法**：换 `--model` / `--base-url` / Key 环境变量，跑同一句需求，各留一份记录。
 
+已在代码里认得的 OpenAI 兼容端点（`agent/provider.py::_guess_vendor` 会自动填 `vendor`，
+所以 `--vendor` 可以省；非 DeepSeek 的 Key 放 `FABILOOP_API_KEY` 即可）：
+
+| 厂商 | base_url | 模型名举例 | Key 环境变量 | 地址来源 |
+|---|---|---|---|---|
+| DeepSeek | `https://api.deepseek.com/v1` | `deepseek-chat` | `DEEPSEEK_API_KEY` | 官方 API 文档 |
+| 阿里云百炼（千问） | `https://dashscope.aliyuncs.com/compatible-mode/v1` | `qwen-plus` | `FABILOOP_API_KEY` | 百炼「OpenAI 兼容」文档，访问 2026-12-13 |
+| 智谱（GLM） | `https://open.bigmodel.cn/api/paas/v4` | `glm-4-plus` | `FABILOOP_API_KEY` | 智谱「OpenAI API 兼容」文档，访问 2026-12-13 |
+
+> 这张表只说明**地址怎么填**，不代表已经跑通。厂商会改端点与模型名，跑之前先 `probe`；
+> 表格里最终那一行必须由 `row` 从真实记录生成。
+
+```bash
+python -m agent.cli probe --model qwen-plus \
+  --base-url https://dashscope.aliyuncs.com/compatible-mode/v1   # 先确认通不通
+python -m agent.cli run "这块板能不能直接下单？…" --model qwen-plus \
+  --base-url https://dashscope.aliyuncs.com/compatible-mode/v1 \
+  --record out/agent/qwen-plus.json --note "阿里云百炼，2027-01-xx"
+```
+
 ```bash
 python -m agent.cli run "这块板能不能直接下单？…" --vendor deepseek \
   --model deepseek-chat --base-url https://api.deepseek.com/v1 \

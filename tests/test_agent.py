@@ -177,6 +177,23 @@ def test_provider_without_key_fails_loudly(monkeypatch):
     assert "DEEPSEEK_API_KEY" in msg and "agent.cli demo" in msg
 
 
+@pytest.mark.parametrize(("base_url", "vendor"), [
+    ("https://api.deepseek.com/v1", "deepseek"),
+    ("https://dashscope.aliyuncs.com/compatible-mode/v1", "qwen"),
+    ("https://open.bigmodel.cn/api/paas/v4", "zhipu"),
+    ("https://api.moonshot.cn/v1", "moonshot"),
+    ("http://127.0.0.1:8000/v1", "local"),
+    ("https://some-proxy.example.com/v1", "openai-compatible"),
+])
+def test_vendor_is_guessed_from_base_url(base_url, vendor):
+    """MODEL_INTEGRATION §五 承诺「换个 base_url 就认得出厂商、不用手填 --vendor」。
+
+    这条把承诺钉在代码上：多厂商表格里的 vendor 列由它自动填，
+    写错就等于把 A 家的记录算到 B 家头上。
+    """
+    assert prov._guess_vendor(base_url) == vendor
+
+
 def test_provider_retries_without_response_format(fake_endpoint):
     """有些兼容端点不认 response_format：降级重试，而不是直接失败。"""
     _Handler.responses = [
