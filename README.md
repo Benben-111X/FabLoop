@@ -203,7 +203,8 @@ fabiloop check ./boards/rev3 --sheet out/rev3/onepager.html
 
 ### 1.6 老手要的不是界面，是能塞进流水线的东西
 
-硬件老手不会为了体检打开一个 GUI。他要的是不打断工作流的接口：
+硬件老手不会为了体检打开一个 GUI。他要的是不打断工作流的接口（`fabiloop` 即仓库根目录的
+`fabiloop.cmd`，在 cmd 里可直接省略后缀；bash / Linux 下用 `python tools/cli.py` 等价替换）：
 
 ```bash
 fabiloop check ./boards/rev3                       # 人看
@@ -408,7 +409,7 @@ FabLoop/
 │   ├── r_probe_units.js     探针：setter 的单位与存储网格（见 NOTES 24、25）
 │   └── replay.py            [已实现] AC-08 复现校验：全部案例对各自 expected.json
 ├── .github/workflows/       dfm.yml：SARIF 上传 + 棘轮门禁 + 复现校验
-├── fabiloop.cmd             Windows 启动器（交互式菜单）
+├── fabiloop.cmd             CLI 包装：等价于 python tools\cli.py，同样先探活 Python
 ├── verify.cmd               Windows 双击自检：11 项、三关，输出 ALL PASSED
 ├── tests/                   428 项校验，全部对业界对照表核过
 ├── data/
