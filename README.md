@@ -2,6 +2,10 @@
 
 [![DFM](https://github.com/Benben-111X/FabLoop/actions/workflows/dfm.yml/badge.svg)](https://github.com/Benben-111X/FabLoop/actions/workflows/dfm.yml)
 
+> **参赛信息**：嘉立创 EDA「AI 驱动硬件开发 — 工具生态热身赛」· **AI Agent 赛道**
+> · 统一话题 **#嘉立创EDA AI生态热身赛**
+> · 提交材料与自查清单见 [docs/SUBMISSION.md](docs/SUBMISSION.md)
+
 > 采信嘉立创 EDA 官方 DFM 判定，把每一条违规同时交给两条出路——
 > **改版图**（花工时）与**升工艺档**（花钱），用一张覆盖矩阵和成本目标函数求出
 > 总代价最低的组合，原地写回可编辑工程，再跑 DRC/DFM 二次复核，交付量化对照报告。
@@ -22,6 +26,8 @@
 | 有没有在吹牛 | 平台已有的能力全部标注「官方」，创新点只有双账本与闭环 | [第零节](#零先读这一节我们不重写检测) |
 | 验收表填了几分 | 10 条里 6 条现在就能当场复算，2 条**验证手段不存在**，2 条**该做没做**——逐条写了证据与补法 | [docs/PLAN.md](docs/PLAN.md#验收状态2026-12-14-核对) |
 | 怎么最快看到结果 | 双击 `verify.cmd`，11 项自动检查，看完 `ALL PASSED` 即可 | [第七节](#七快速开始5-分钟不需要板子) |
+| AI 到底在哪 | 模型只做两件事：把中文需求翻成工具调用、把结果讲成人话；**判定与金额一行都不经过它** | [第八节](#八ai-agent-层模型做什么不做什么) |
+| 怎么复现模型那段 | 无 Key：`python -m agent.cli demo`；有 Key：`run --record` 再 `replay` | [docs/MODEL_INTEGRATION.md](docs/MODEL_INTEGRATION.md) |
 | 它不能做什么 | 不自动重布线、不重写 DFM 规则、不做外壳干涉、本轮不打板实测 | [第二节](#二能力边界主动划死不做的事明确写出来) |
 
 ## 目录
@@ -34,6 +40,9 @@
 - [五、协议与合规](#五协议与合规)
 - [六、所有结论的标注规则](#六所有结论的标注规则)
 - [七、快速开始（5 分钟，不需要板子）](#七快速开始5-分钟不需要板子)
+- [八、AI Agent 层：模型做什么、不做什么](#八ai-agent-层模型做什么不做什么)
+- [九、目标验收表（AC-01 ~ AC-10）](#九目标验收表ac-01--ac-10)
+- [十、参赛提交材料](#十参赛提交材料)
 
 ---
 
@@ -359,7 +368,18 @@ FabLoop/
 │   ├── architecture.svg     上面那张流程图（本文档引用）
 │   ├── NOTES_units.md       R0 单位体系的三条证据与边界
 │   ├── NOTES_platform.md    ⚠️ 平台陷阱清单（含「复制工程会写回原件」）
+│   ├── SUBMISSION.md        参赛提交材料对照表 + 视频脚本 + 自查清单
+│   ├── MODEL_INTEGRATION.md 模型接入与可复现运行记录（怎么跑、怎么验）
+│   ├── CASES.md             8 个可运行测试案例：安装/运行/预期
 │   └── tasks/               给 CodeBuddy 的任务卡
+├── agent/                   AI Agent 层：模型只解析意图与组织说明
+│   ├── provider.py          OpenAI 兼容端点 + 录制回放（标准库，不装 SDK）
+│   ├── intent.py            模型输出解析与校验：案例名/门槛/λ 越界即拒
+│   ├── runtime.py           工具循环 + 数字审计 + 可回放运行记录
+│   ├── memo.py              确定性备忘单：金额带 [价目]/[假设] 标签
+│   ├── cli.py               run / replay / probe / demo
+│   ├── skill/SKILL.md       Agent Skill 形态（WorkBuddy / Claude Code 可加载）
+│   └── recordings/          离线运行记录（live=false，CI 与评审复算用）
 ├── model/
 │   ├── power_spec.py        [已实现] 电气规格推定：载流/过孔/间距/峰值 双方法互校
 │   ├── factory_ledger.py    [已实现] 双账本成本决策：覆盖矩阵 + 帕累托 + 联合推荐
@@ -377,7 +397,8 @@ FabLoop/
 │   ├── bom.py / centroid.py [已实现] BOM 合并、贴装坐标（含旋转规范化）
 │   └── stencil.py           [已实现] 钢网开口与 IPC-7525 面积比（厚度是假设）
 ├── tools/
-│   ├── check_env.py         环境自检
+│   ├── check_env.py         环境自检（离线/在线/模型三套要求分开报）
+│   ├── check_docs.py        文档一致性：测试数/话题/退出码/忽略规则/链接
 │   ├── report.py            量化对照报告（md / html / json）
 │   ├── ledger_demo.py       双账本决策 demo（含 AC-07 自检）
 │   ├── onepager.py          一页结论单（纯渲染层，判断复用 pipeline）
@@ -409,10 +430,13 @@ FabLoop/
 │   ├── r_probe_modify.js    探针：改已有图元的入口在哪（反射拿不到，见 NOTES 23）
 │   ├── r_probe_units.js     探针：setter 的单位与存储网格（见 NOTES 24、25）
 │   └── replay.py            [已实现] AC-08 复现校验：全部案例对各自 expected.json
-├── .github/workflows/       dfm.yml：SARIF 上传 + 棘轮门禁 + 复现校验
+├── .github/
+│   ├── workflows/dfm.yml    SARIF 上传 + 棘轮门禁 + 复现校验 + 文档一致性 + Windows 冒烟
+│   ├── CODEOWNERS           门禁文件（豁免/基线/档位表）需 owner 复核
+│   └── dependabot.yml       依赖与 Actions 的周更 PR（不自动合并）
 ├── fabiloop.cmd             CLI 包装：等价于 python tools\cli.py，同样先探活 Python
 ├── verify.cmd               Windows 双击自检：11 项、三关，输出 ALL PASSED
-├── tests/                   433 项校验，全部对业界对照表核过
+├── tests/                   475 项校验，全部对业界对照表核过
 ├── data/
 │   ├── process_tiers.json   工艺档位能力与成本参数（每项标来源与估算性质）
 │   └── rule_glossary.json   规则人话字典 15 条（人话/后果/豁免/出处/改法）
@@ -467,7 +491,7 @@ git clone https://github.com/Benben-111X/FabLoop.git && cd FabLoop
 python -m pip install -r requirements.txt pytest
 
 python tools/check_env.py          # 环境自检：Python / EDA / CLI 端点 / 案例目录
-python -m pytest tests/ -q         # 433 项，约 15 秒
+python -m pytest tests/ -q         # 475 项，约 15 秒
 ```
 
 **只要判定结果，不碰 EDA**——`cases/` 里已存好抽取载荷，纯离线可跑：
@@ -486,7 +510,22 @@ python tools/cli.py check cases/demo_3ph_motor --gate serious \
 python tools/replay.py
 ```
 
-退出码：`0` 通过 / `1` 未过门槛 / `2` 用法或输入错误。
+退出码：`0` 通过 / `1` 未过门槛 / `2` 用法或输入错误 / `3` 官方 DFM 不可用（**拒绝放行，不产出报告**）。
+
+`3` 不是失败：没有官方判定就不许给「能不能投产」的结论。CI 里应当把它当「拒绝」，而不是「出错」。
+
+**AI Agent 路径**——一句话需求进去，确定性备忘单出来：
+
+```bash
+# 不需要 Key：用仓库自带的离线记录复算全链路（CI 跑的就是这条）
+python -m agent.cli demo
+
+# 有 Key：真跑一次，并留下可回放的运行记录（详见 docs/MODEL_INTEGRATION.md）
+python -m agent.cli probe --model deepseek-chat
+python -m agent.cli run "这块板能不能直接下单？改板还是升档更划算？" \
+  --model deepseek-chat --record out/agent/deepseek-chat.json
+python -m agent.cli replay out/agent/deepseek-chat.json
+```
 
 **打板对照（E6）**——先看该量什么，再填实测值：
 
@@ -565,3 +604,79 @@ python tools/components.py export --project <*.eprj3> --out out/components
 | `dfm 数据缺失：拒绝给出放行结论` | `cases/<case>/dfm_issues.json` 不存在 | 这是**有意设计**，没有 DFM 数据不许放行。先跑 `e5_probe_dfm.js` 采信，或用 `--dfm-replay` 回放 |
 | `getDfmRules()` 抛「仅在私有化构建可用」 | 官方 DFM 判定在非私有化构建下不可用 | 属平台限制，非本项目缺陷；见 `docs/FEEDBACK_dfm_availability.md` |
 | 打开工程超时 / 恒返回 `notLoaded` | `getDocumentReadyState()` 必须传 tabId，无参恒为未加载 | 先 `openDocument()` 取 tabId，再 `waitForDocumentReady(tabId, 30000)` |
+
+---
+
+## 八、AI Agent 层：模型做什么、不做什么
+
+赛道要求「须接入大模型」。这句话很容易变成贴标签，所以先把边界划死：
+
+| 环节 | 谁做 | 说明 |
+|---|---|---|
+| 把中文需求翻成结构化调用 | **模型** | 选案例、选门槛、给 λ 与片数 |
+| 把结果讲成三句人话 | **模型** | 写出的数字必须在工具输出里，否则整段丢弃 |
+| DFM 判定 / 评分 / 金额 / 门槛 | **确定性代码** | `model/` 与 `tools/`，一行都不经过模型 |
+| 写回与二次复核 | **确定性代码** | 只做加余量方向，改完比拓扑指纹 |
+
+```
+用户需求 → 模型挑工具(list_cases → analyze) → 管线算出结论 → 模型写说明
+        → 数字审计 → 模板渲染备忘单 → 落运行记录(可回放)
+```
+
+**为什么值得这样拆**：模型转述数字会变形，而本项目的全部价值就是「数字站得住」。
+所以模型只出现在两端，中间那段是可复算的代码。模型若编数（例如「能省 37%」），
+`agent/runtime.py` 的数字审计会整段丢弃说明，并在备忘单里写明原因——
+这条有测试钉住：`python -m pytest tests/test_agent.py -q -k fabricated`。
+
+四个命令：
+
+```bash
+python -m agent.cli probe   --model deepseek-chat   # 端点与 Key 是否通
+python -m agent.cli run     "这块板能不能直接下单？"  # 真跑一次（需 Key）
+python -m agent.cli run     "…" --record out/run.json  # 留下可回放记录
+python -m agent.cli replay  out/run.json            # 无 Key 复算，比对备忘单指纹
+python -m agent.cli demo                            # 用仓库自带离线记录复算
+```
+
+`replay` 会重跑整条确定性管线，把新备忘单的 sha256 与记录里的比对：
+**案例数据或代码任何一处变了都会不一致**。这就是「可复现运行记录」的机器定义。
+
+> 仓库自带的 `agent/recordings/demo_3ph_motor.json` 是 `live=false` 的**离线夹具**，
+> 只用于 CI 与无 Key 复算，**不是厂商实测记录**。真实记录必须自己跑一次 `--record` 生成。
+> 详见 [docs/MODEL_INTEGRATION.md](docs/MODEL_INTEGRATION.md)。
+
+`agent/skill/SKILL.md` 是同一套能力的 Agent Skill 形态，可被 WorkBuddy / Claude Code 这类宿主直接加载。
+
+## 九、目标验收表（AC-01 ~ AC-10）
+
+完整版（含每条的证据命令与补法）在 [docs/PLAN.md](docs/PLAN.md) §三。这里给结论：
+
+| 编号 | 验收项 | 通过标准 | 状态 | 证据 |
+|---|---|---|---|---|
+| AC-01 | 采信一致性 | 违规数量与内容 100% 一致，只增标签 | 🟢 | `pytest tests/test_dfm.py -q` |
+| AC-02 | 定位精度 | 抽查 10 条，误差 ≤ 1 mil | 🔴 未做 | 样本不足 + 抽取产物无焊盘级 ID，见 PLAN §三 |
+| AC-03 | 修复安全性 | 目标消除、无新增、工程可开 | 🟡 到预检层 | `pytest tests/test_repair.py -q` |
+| AC-04 | 拓扑不变 | 修复前后网表指纹一致 | 🟢 | `pytest tests/test_repair.py -q -k topology` |
+| AC-05 | 档位映射有效 | 改档后重跑，目标消失且无新增 | 🟡 验不了 | 依赖私有化构建，同 `exit 3` |
+| AC-06 | 成本可解释 | 100% 数字带来源标签 | 🟡 标签已落地，档位 URL 未补 | 输出里每笔金额带 `[假设]`；`data/process_tiers.json` 的 `source_*` 仍为空 |
+| AC-07 | 择优优于朴素解 | 优于全改版图且优于全升档 | 🟢 | `python tools/ledger_demo.py` |
+| AC-08 | 一键复现 | 三案例跑通，输出与基准一致 | 🟢 | `python tools/replay.py` → 8/8 |
+| AC-09 | 拒绝能力 | 需重布线的 100% 标人工，误改 0 | 🟢 | `pytest tests/test_factory_ledger.py -q -k manual` |
+| AC-10 | 合规 | 无第三方二进制/代码，来源齐全 | 🟢 | CI 的二进制 grep + `tests/test_order_package.py` |
+
+状态只有三种：🟢 现在就能当场复算 / 🟡 代码在但验证手段不完整 / 🔴 该做没做。
+**不许把「没测」写成「通过」**——这张表难看的地方，正是它可信的原因。
+
+## 十、参赛提交材料
+
+| 材料 | 位置 | 状态 |
+|---|---|---|
+| 开源仓库（公开） | https://github.com/Benben-111X/FabLoop | ✅ |
+| 中文 README + 目标验收表 | 本文档 + 第九节 | ✅ |
+| 连续真实的提交记录 | 仓库 History | ✅ |
+| ≥3 个可运行测试案例（安装/命令/预期） | [docs/CASES.md](docs/CASES.md)（8 个） | ✅ |
+| 模型接入 + 可复现运行记录 | [docs/MODEL_INTEGRATION.md](docs/MODEL_INTEGRATION.md) | 🟡 机制就绪，待跑一次真实记录 |
+| 演示视频（场景/操作/完成情况） | 脚本见 [docs/SUBMISSION.md](docs/SUBMISSION.md) §五 | ⬜ 待录制 |
+| 统一话题 `#嘉立创EDA AI生态热身赛` | 本文首屏 + 视频简介 | ✅ |
+
+提交前的完整检查清单（含 7 条命令）见 [docs/SUBMISSION.md](docs/SUBMISSION.md) §六。
