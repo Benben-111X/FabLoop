@@ -76,6 +76,10 @@ def test_gitignore_keeps_deliverables_tracked():
     """下单包与占位文件是刻意入库的，别被 out/* 一起吞掉。"""
     assert not _ignored("out/.gitkeep")
     assert not _ignored("out/order/FabLoop_AB_ASIS_gerber.zip")
+    # 运行记录是「可复现」的全部依据：文档让用户把 --record 写进 out/agent/，
+    # 若这里被忽略，用户跑完就 commit 不上去，评审也就无从复算。
+    assert not _ignored("out/agent/deepseek-chat.json")
+    assert _ignored("out/scratch/tmp.json"), "out/ 其余内容仍应被忽略"
 
 
 def test_readme_keeps_competition_hashtag():

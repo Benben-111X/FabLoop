@@ -34,7 +34,7 @@
 | 4 | 从项目启动起连续真实的 Commit / PR 记录 | ✅ | 仓库提交历史；本赛事期间新立项 |
 | 5 | 至少 3 个可运行测试案例（安装步骤 / 运行命令 / 预期结果） | ✅ | `docs/CASES.md`（8 个案例，逐个写明三项） |
 | 6 | 演示视频：使用场景 / 操作演示 / 完成情况 | ⬜ 待录制 | 脚本见 §五 |
-| 7 | 模型接入 + 可复现运行记录（至少一家厂商，注明模型与版本） | 🟡 机制就绪，待跑一次真实记录 | `docs/MODEL_INTEGRATION.md` |
+| 7 | 模型接入 + 可复现运行记录（至少一家厂商，注明模型与版本） | 🟡 机制就绪，待跑一次真实记录 | `docs/MODEL_INTEGRATION.md`；记录文件入库到 `out/agent/`（`.gitignore` 已放行） |
 | 8 | README 保留统一话题 | ✅ | README 首屏 |
 | 9 | 视频简介保留统一话题 | ⬜ 录制时填 | 本文档顶部 |
 
@@ -43,6 +43,8 @@
 > 跑一次 `--record` 之后，用 `python -m agent.cli row out/agent/deepseek-chat.json` 生成
 > `docs/MODEL_INTEGRATION.md` §五 的表格行（**不要手抄 `modelReturned`**，抄成请求名等于自证），
 > 再改成 ✅。`row` 对 `live=false` 的记录会告警并返回退出码 1 —— 这条退出码就是「这行不能计入厂商数」。
+> 最后**把记录文件 commit 进仓库**（`out/agent/` 已在 `.gitignore` 放行，不需要 `git add -f`）：
+> 记录不入库，评审就只能看到一句「我跑过了」，那不是可复现记录。
 
 ---
 

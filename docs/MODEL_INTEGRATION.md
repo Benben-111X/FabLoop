@@ -74,9 +74,14 @@ python -m agent.cli probe --model deepseek-chat --base-url https://api.deepseek.
 ```bash
 python -m agent.cli run "这块板能不能直接下单？如果不行，改板还是升档更划算？" \
   --model deepseek-chat \
-  --record out/agent/deepseek-chat-run.json \
+  --record out/agent/deepseek-chat.json \
   --note "DeepSeek 官方 API，2027-01-xx"
 ```
+
+> **记录必须入库。** `out/*` 默认被忽略，但 `.gitignore` 已单独放行 `out/agent/`
+> （`python tools/check_docs.py` 会检查这条规则还在）——因为「可复现运行记录」
+> 如果只留在录制者的硬盘上，评审就没有任何东西可复算。跑完直接
+> `git add out/agent/deepseek-chat.json`，不要用 `git add -f`。
 
 预期（与 `cases/demo_3ph_motor` 当前数据一致时）：
 
@@ -89,7 +94,7 @@ python -m agent.cli run "这块板能不能直接下单？如果不行，改板�
 ### 5. 让别人无 Key 复算
 
 ```bash
-python -m agent.cli replay out/agent/deepseek-chat-run.json
+python -m agent.cli replay out/agent/deepseek-chat.json
 ```
 
 预期最后一行：`[PASS] memo 指纹一致 …`

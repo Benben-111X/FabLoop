@@ -1,6 +1,9 @@
 # generated
 out/*
 !out/.gitkeep
+# 模型运行记录是赛事提交材料：被忽略 = 评审没有复算依据，必须放行
+!out/agent/
+!out/agent/**
 !out/baseline/
 # 下单包是交付物：体积小、可由工程复算，入库便于评审直接核对 sha256
 !out/order/

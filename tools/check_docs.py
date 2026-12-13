@@ -6,7 +6,7 @@
 1. 测试数量：README / VERIFY / 投稿稿里写的「NNN 项」必须等于 pytest 实际收集数
 2. 参赛话题：README 必须完整保留 ``#嘉立创EDA AI生态热身赛``
 3. 退出码：``--help`` 必须列出 3（官方 DFM 未执行）
-4. 忽略规则：``.eprj3`` 与 ``tests/out`` 真被忽略，``out/order`` 真没被忽略
+4. 忽略规则：``.eprj3`` 与 ``tests/out`` 真被忽略，``out/order`` 与 ``out/agent`` 真没被忽略
 5. 相对链接：README 里指向 docs/、agent/ 的链接必须存在
 
 用法::
@@ -105,6 +105,8 @@ def main() -> int:
     c.report(git_ignored("cases/demo_fab/probe.eprj3"), ".gitignore 忽略 .eprj3")
     c.report(git_ignored("tests/out/bench/report.md"), ".gitignore 忽略 tests/out")
     c.report(not git_ignored("out/order/x.zip"), ".gitignore 不误伤 out/order")
+    # 运行记录是「可复现」的唯一依据：被 out/* 吞掉的话，文档里那条命令写完就找不到了
+    c.report(not git_ignored("out/agent/run.json"), ".gitignore 放行 out/agent（运行记录可入库）")
 
     # 5) README 里的相对链接
     missing: list[str] = []
