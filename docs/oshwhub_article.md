@@ -133,7 +133,7 @@ N12 环宽阈值 0.020 mm 配 ±0.015 mm 的显微镜，TUR = 1.33 —— 表里
 ## 七、自己跑一遍
 
 ```bash
-git clone <repo> && cd FabLoop
+git clone https://github.com/Benben-111X/FabLoop.git && cd FabLoop
 python -m pip install -r requirements.txt pytest
 python tools/check_env.py
 python -m pytest tests/ -q                                  # 399 项，约 20 秒
@@ -153,6 +153,6 @@ python tools/bench.py plan --case cases/ab_asis             # 该量什么、量
 
 **话题标签**：#嘉立创EDA #AI硬件 #DFM #开源项目 #PCB设计 #AI驱动硬件开发工具生态热身赛
 
-**仓库**：`<填 GitHub 地址>` · **许可**：MIT · **不含**任何第三方二进制、厂商图表或他人代码
+**仓库**：https://github.com/Benben-111X/FabLoop · **许可**：MIT · **不含**任何第三方二进制、厂商图表或他人代码
 
 *文中所有数值均可在仓库内复算：成本 → `python tools/ab_cost.py`，测试 → `python -m pytest tests/ -q`，平台陷阱 → `docs/NOTES_platform.md`。*

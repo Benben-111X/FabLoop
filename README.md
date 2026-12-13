@@ -1,5 +1,7 @@
 # FabLoop · 制造闭环 Agent
 
+[![DFM](https://github.com/Benben-111X/FabLoop/actions/workflows/dfm.yml/badge.svg)](https://github.com/Benben-111X/FabLoop/actions/workflows/dfm.yml)
+
 > 采信嘉立创 EDA 官方 DFM 判定，把每一条违规同时交给两条出路——
 > **改版图**（花工时）与**升工艺档**（花钱），用一张覆盖矩阵和成本目标函数求出
 > 总代价最低的组合，原地写回可编辑工程，再跑 DRC/DFM 二次复核，交付量化对照报告。
@@ -412,7 +414,7 @@ FabLoop/
 （本机 3.13.14，CI 用 3.12，两者都跑过全绿）。
 
 ```bash
-git clone <repo> && cd FabLoop
+git clone https://github.com/Benben-111X/FabLoop.git && cd FabLoop
 python -m pip install -r requirements.txt pytest
 
 python tools/check_env.py          # 环境自检：Python / EDA / CLI 端点 / 案例目录
