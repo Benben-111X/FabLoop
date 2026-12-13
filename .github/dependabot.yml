@@ -1,0 +1,19 @@
+version: 2
+# 依赖只增不减地漂移，会让「干净环境 clone 下来能跑」这句话慢慢失效。
+# 这里只提 PR，不自动合并：升级要先过 tests/ 与 replay。
+updates:
+  - package-ecosystem: pip
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "deps"
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "ci"

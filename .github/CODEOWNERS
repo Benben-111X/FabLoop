@@ -1,0 +1,15 @@
+# 门禁相关文件：改动需要 owner 复核。
+#
+# 为什么存在：棘轮门禁（--fail-on-new）读的是 .fabiloop/base.json，
+# 豁免门禁读的是 cases/*/waiver.json。这两个文件如果允许任何 PR 自行修改，
+# 「门禁」就变成「谁想绿谁改绿」。
+#
+# 生效前提：仓库 Settings → Branches 里对 main 开启
+#   Require a pull request before merging + Require review from Code Owners
+# 否则这个文件只是一份声明。
+
+/.github/workflows/   @Benben-111X
+/.fabiloop/           @Benben-111X
+/cases/*/waiver.json  @Benben-111X
+/data/process_tiers.json @Benben-111X
+/agent/               @Benben-111X
