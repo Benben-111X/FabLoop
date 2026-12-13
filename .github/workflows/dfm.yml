@@ -59,7 +59,7 @@ jobs:
 
       - name: 上传 SARIF
         if: always()
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v4
         continue-on-error: true     # 私有库未开 Code Scanning 时会失败，不影响构建
         with:
           sarif_file: fabiloop.sarif
