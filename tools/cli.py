@@ -230,6 +230,189 @@ def cmd_check(args: argparse.Namespace) -> int:
 
 
 # --------------------------------------------------------------------------
+# scan：一条命令跑完「判定 + 电性能报告 + 一页纸 + 二维干涉」
+# --------------------------------------------------------------------------
+
+SCAN_SCHEMA = "fabiloop.scan/1"
+
+
+def cmd_scan(args: argparse.Namespace) -> int:
+    """一次分析，四个产物。
+
+    为什么不是把 check / report / onepager 串成三个子进程：
+    `check` 与 `onepager` 必须用**同一个** Analysis，否则「一页纸放行、CLI 说必须改」
+    这类矛盾会从结构上冒出来。report.py 只算电性能（载流/热/间距），它读的是
+    extract.json，与 DFM 判定是两条互不覆盖的通道，可以独立重算。
+    """
+    case_dir = resolve_case(args.case)
+    if not case_dir.exists():
+        print(f"错误：找不到 case 目录 {case_dir}", file=sys.stderr)
+        return EXIT_USAGE
+
+    out_dir = Path(args.out) if args.out else ROOT / "out" / case_dir.name
+    out_dir.mkdir(parents=True, exist_ok=True)
+    waiver_path = None if args.no_waiver else args.waiver
+
+    written: list[tuple[str, Path]] = []
+    notes: list[str] = []
+
+    # ---- 电性能与结构（E1~E4）：不依赖官方 DFM 判定能力 ----
+    try:
+        ext = json.loads((case_dir / "extract.json").read_text(encoding="utf-8"))
+        ipath = case_dir / "intent.json"
+        intent = json.loads(ipath.read_text(encoding="utf-8")) if ipath.exists() else {}
+        from tools import report as rp          # 延迟导入：不用 scan 时不付这份开销
+        computed = rp.compute(ext, intent)
+        md = rp.to_markdown(computed)
+        (out_dir / "report.md").write_text(md, encoding="utf-8")
+        (out_dir / "report.html").write_text(rp.to_html(computed, md), encoding="utf-8")
+        written += [("电性能与结构报告", out_dir / "report.md"),
+                    ("电性能与结构报告", out_dir / "report.html")]
+    except (OSError, json.JSONDecodeError) as exc:
+        notes.append(f"没生成电性能报告：{exc}")
+
+    # ---- 判定（DFM + 决策 + 成本）：缺能力时拒答，不给「部分结论」 ----
+    try:
+        a = pl.analyze(case_dir, lam=args.lam, waiver_path=waiver_path,
+                       use_waivers=not args.no_waiver,
+                       labor_rate_cny_h=args.labor_rate, quantity=args.quantity)
+    except pl.DfmUnavailable as exc:
+        summary = [
+            "# FabLoop 扫描摘要",
+            "",
+            f"- 案例：`{case_dir.name}`",
+            "- 结论：**拒绝给出**（官方 DFM 未执行，不冒充通过）",
+            f"- 原因：{exc}",
+            "",
+            "## 已产出",
+            "",
+            "- `report.md` / `report.html`：电性能与结构结论不受影响（第 1~9 节）",
+            "",
+            "## 口径",
+            "",
+            "没有官方判定时，「放不放行」这句话不给。这就是退出码 3 的含义。",
+        ]
+        (out_dir / "summary.md").write_text("\n".join(summary) + "\n", encoding="utf-8")
+        print(f"拒绝出结论：{exc}", file=sys.stderr)
+        for label, p in written:
+            print(f"[{label}] {p}", file=sys.stderr)
+        print(f"[摘要] {out_dir / 'summary.md'}", file=sys.stderr)
+        return EXIT_DFM_UNAVAILABLE
+    except FileNotFoundError as exc:
+        print(f"错误：{exc}", file=sys.stderr)
+        return EXIT_USAGE
+
+    g = pl.gate(a, args.gate, strict_waivers=args.strict_waivers)
+
+    board_uri = f"{a.case}.eprj3"
+    payload = emit.to_dict(a, gate_result=g, board_uri=board_uri)
+    payload["gate"]["level"] = args.gate
+    payload["tool"]["version"] = VERSION
+    (out_dir / "verdict.json").write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    written.append(("判定（与 check --format json 同源）", out_dir / "verdict.json"))
+
+    # ---- 一页纸：用同一个 Analysis 渲染，不重算 ----
+    from tools import onepager as op
+    (out_dir / "onepager.html").write_text(op.render(a), encoding="utf-8")
+    written.append(("一页结论单", out_dir / "onepager.html"))
+
+    # ---- 二维器件干涉：只在有载荷时跑，没有就说没有 ----
+    # 几何同源：只有载荷就是本案例的 components.json 时，才用本案例的孔位与板框。
+    # 用户手动 --payload 指向别的板时，坐标原点不同，套本案例板框会把所有器件判成出界。
+    asm_doc = None
+    payload_path = Path(args.payload) if args.payload else (case_dir / "components.json")
+    same_board = args.payload is None
+    if payload_path.exists():
+        from model import assembly as asm
+        try:
+            raw = json.loads(payload_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            notes.append(f"二维干涉跳过：读不了 {payload_path}（{exc}）")
+        else:
+            holes: list[dict] = []
+            outline = None
+            if same_board:
+                try:
+                    ext = json.loads((case_dir / "extract.json").read_text(encoding="utf-8"))
+                    mech = ext.get("mech") or {}
+                    holes = [h for h in (mech.get("holes") or []) if isinstance(h, dict)]
+                    w, h = mech.get("board_w"), mech.get("board_h")
+                    if isinstance(w, (int, float)) and isinstance(h, (int, float)):
+                        outline = (0.0, 0.0, float(w), float(h))
+                except (OSError, json.JSONDecodeError):
+                    notes.append("二维干涉：案例缺 extract.json，压孔与出界检查未做")
+            else:
+                notes.append("外部 --payload：只查器件互压，未套本案例板框（几何不同源）")
+            asm_doc = asm.analyze(raw, holes=holes, outline=outline)
+            (out_dir / "assembly.json").write_text(
+                json.dumps(asm_doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            written.append(("二维器件干涉", out_dir / "assembly.json"))
+    else:
+        notes.append("没有 components.json，二维器件干涉未做（不是「没有干涉」）")
+
+    v = a.verdict
+    size = list(a.board.get("size_mm") or [0, 0]) + [0, 0]
+    summary = [
+        "# FabLoop 扫描摘要",
+        "",
+        f"- 案例：`{case_dir.name}`　·　{a.board.get('layers', '?')} 层　·　"
+        f"{size[0]:.0f}×{size[1]:.0f} mm",
+        f"- 结论：**{v.state}** {v.score}/100（{v.grade}）",
+        f"- 计数：必须改 {v.count('must_fix')}　建议改 {v.count('should_fix')}　"
+        f"可不改 {v.count('can_ignore')}　已覆盖 {v.count('resolved')}　"
+        f"已豁免 {v.count('waived')}",
+        f"- 门槛：`{args.gate}` → {'通过' if g.exit_code == 0 else '未过'}（退出码 {g.exit_code}）",
+        "",
+        "## 产物",
+        "",
+    ]
+    summary += [f"- `{p.name}`：{label}" for label, p in written]
+    if asm_doc is not None:
+        summary += ["",
+                    f"- 二维干涉：{len(asm_doc['boxes'])} 个器件、"
+                    f"{len(asm_doc['conflicts'])} 处疑似（**不含三维高度干涉**）"]
+    if notes:
+        summary += ["", "## 未做或跳过", ""] + [f"- {n}" for n in notes]
+    summary += ["", "## 口径", "",
+                "判定与成本只用 `model/` 的同一次计算；电性能报告是另一条通道，"
+                "两者互不覆盖。没有官方 DFM 时不产出结论。",
+                "产物里的金额都带 `[价目]`/`[假设]` 标签，只用于方案排序，不构成报价。"]
+    (out_dir / "summary.md").write_text("\n".join(summary) + "\n", encoding="utf-8")
+    written.append(("扫描摘要", out_dir / "summary.md"))
+
+    if args.json:
+        print(json.dumps({
+            "schema": SCAN_SCHEMA,
+            "case": a.case,
+            "state": v.state,
+            "score": v.score,
+            "exitCode": g.exit_code,
+            "gate": args.gate,
+            "artifacts": {p.name: label for label, p in written},
+            "assembly": None if asm_doc is None else {
+                "available": asm_doc["available"],
+                "boxes": len(asm_doc["boxes"]),
+                "conflicts": len(asm_doc["conflicts"]),
+            },
+            "skipped": notes,
+        }, ensure_ascii=False, indent=2))
+    else:
+        print(f"{v.state}　{v.score}/100（{v.grade}）　案例 {a.case}")
+        print(f"  必须改 {v.count('must_fix')}　建议改 {v.count('should_fix')}　"
+              f"可不改 {v.count('can_ignore')}　已覆盖 {v.count('resolved')}　"
+              f"已豁免 {v.count('waived')}")
+        for label, p in written:
+            print(f"  [{label}] {p}")
+        if asm_doc is not None:
+            print(f"  [二维干涉] {len(asm_doc['boxes'])} 个器件 · "
+                  f"{len(asm_doc['conflicts'])} 处疑似（不含三维）")
+        for n in notes:
+            print(f"  [提醒] {n}")
+    return g.exit_code
+
+
+# --------------------------------------------------------------------------
 # waiver 子命令
 # --------------------------------------------------------------------------
 
@@ -453,6 +636,23 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--quantity", type=int, help="批量片数，默认取板参数")
     c.add_argument("--quiet", action="store_true", help="只给退出码，不打正文")
     c.set_defaults(func=cmd_check)
+
+    s = sub.add_parser("scan", help="一键扫描：判定 + 电性能报告 + 一页纸 + 二维干涉")
+    s.add_argument("case", help="case 目录（含 extract.json / dfm_issues.json）")
+    s.add_argument("--out", help="输出目录，默认 out/<case>")
+    s.add_argument("--payload", help="器件+焊盘载荷（默认找 <case>/components.json）")
+    s.add_argument("--gate", choices=pl.GATE_LEVELS, default="serious",
+                   help="；".join(f"{k}={v}" for k, v in pl.GATE_MEANING.items()))
+    s.add_argument("--waiver", help="豁免文件路径（默认 <case>/waiver.json）")
+    s.add_argument("--no-waiver", action="store_true", help="忽略所有豁免")
+    s.add_argument("--strict-waivers", action="store_true", help="失效豁免也阻断")
+    s.add_argument("--lam", type=float, default=pl.DEFAULT_LAM,
+                   help="客户一元 = λ 倍板厂一元；越大越替板厂省钱")
+    s.add_argument("--labor-rate", type=float, default=pl.DEFAULT_LABOR_CNY_H,
+                   help="工时费（元/小时）")
+    s.add_argument("--quantity", type=int, help="批量片数，默认取板参数")
+    s.add_argument("--json", action="store_true", help="把摘要打到 stdout（机器可读）")
+    s.set_defaults(func=cmd_scan)
 
     w = sub.add_parser("waiver", help="豁免簿维护")
     ws = w.add_subparsers(dest="wcmd", required=True)

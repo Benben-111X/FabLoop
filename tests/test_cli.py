@@ -330,3 +330,64 @@ def test_waiver_check_subcommand(case):
     r = run("waiver", "check", str(case))
     assert r.returncode == 1
     assert "签署人" in r.stdout
+
+
+# --------------------------------------------------------------------------
+# scan：一条命令跑完判定 + 电性能报告 + 一页纸（+ 二维干涉）
+# --------------------------------------------------------------------------
+
+def test_scan_writes_all_artifacts(tmp_path):
+    """四个产物都在，且 verdict.json 与 check --format json 同源。"""
+    out = tmp_path / "scan"
+    r = run("scan", str(DEMO), "--out", str(out))
+    assert r.returncode == 0, r.stderr
+
+    for name in ("report.md", "report.html", "verdict.json", "onepager.html", "summary.md"):
+        assert (out / name).exists(), f"缺产物 {name}"
+
+    verdict = json.loads((out / "verdict.json").read_text(encoding="utf-8"))
+    check = json.loads(run("check", str(DEMO), "--format", "json").stdout)
+    assert verdict["verdict"]["state"] == check["verdict"]["state"]
+    assert verdict["verdict"]["score"] == check["verdict"]["score"]
+    assert len(verdict["items"]) == len(check["items"]), "两处条目数不一致 = 不是同一次计算"
+
+    summary = (out / "summary.md").read_text(encoding="utf-8")
+    assert verdict["verdict"]["state"] in summary
+    assert "产物" in summary
+
+
+def test_scan_refuses_when_dfm_unavailable(tmp_path):
+    """官方 DFM 不可用时不出结论：没有 onepager、没有 verdict，但报告照出。"""
+    out = tmp_path / "scan"
+    r = run("scan", "demo_fab", "--out", str(out))
+    assert r.returncode == 3
+    assert (out / "report.md").exists(), "电性能报告不依赖 DFM，应该照出"
+    assert not (out / "onepager.html").exists(), "不能给一张漂亮的「放行」单"
+    assert not (out / "verdict.json").exists()
+    summary = (out / "summary.md").read_text(encoding="utf-8")
+    assert "拒绝" in summary
+
+
+def test_scan_declares_missing_payload(tmp_path):
+    """没有器件载荷时要说「未做」，不能给一张空的干涉表。"""
+    out = tmp_path / "scan"
+    run("scan", str(DEMO), "--out", str(out))
+    summary = (out / "summary.md").read_text(encoding="utf-8")
+    assert "二维器件干涉未做" in summary
+    assert not (out / "assembly.json").exists()
+
+
+def test_scan_with_external_payload_skips_case_outline(tmp_path):
+    """外部载荷 + 本案例板框 = 坐标原点不同，会全判出界。这条守的是「不混源」。"""
+    out = tmp_path / "scan"
+    payload = ROOT / "tests" / "data" / "components_555_raw.json"
+    r = run("scan", str(DEMO), "--out", str(out), "--payload", str(payload))
+    assert r.returncode == 0, r.stderr
+    doc = json.loads((out / "assembly.json").read_text(encoding="utf-8"))
+    assert doc["available"] is True
+    assert len(doc["boxes"]) == 11
+    assert not [c for c in doc["conflicts"] if c["kind"] == "outside"], \
+        "外部载荷不该被套上本案例板框"
+    assert any("不同源" in n for n in json.loads(
+        run("scan", str(DEMO), "--out", str(out), "--payload", str(payload),
+            "--json").stdout)["skipped"])

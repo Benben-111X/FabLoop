@@ -75,8 +75,10 @@ python tools/cli.py check cases/<name> --gate serious \
 | # | 命令 | 预期 | 不符合说明什么 |
 |---|---|---|---|
 | 1 | `python tools/check_env.py` | 退出码 `0`；无 EDA 时为 `[warn]` 但仍 `0` | 若为 `1`，是 Python 版本或 `cases/` 缺失，与 EDA 无关 |
-| 2 | `python -m pytest tests/ -q` | `487 passed` | 环境缺依赖，或仓库不完整 |
+| 2 | `python -m pytest tests/ -q` | `508 passed` | 环境缺依赖，或仓库不完整 |
 | 3 | `python tools/replay.py` | `8/8 个案例与基准一致` | 判定结果与入库基准不一致，属实质问题 |
+| 4 | `python tools/cli.py scan cases/demo_3ph_motor --out out/scan` | 退出码 `0`；`out/scan/` 下 5 个产物 | 少文件 = 「一条命令交付全套」这句话不成立 |
+| 5 | `python tools/assembly.py --payload tests/data/components_555_raw.json --out out/asm` | 退出码 `0`；`11 个器件 · 0 处疑似` | 载荷解析或包络几何坏了 |
 
 在第 1 层，**没装 EDA 也能全部通过**。这是刻意的：
 把 EDA 当硬性前置，会把只想看结论的人挡在门外。
@@ -130,7 +132,7 @@ python -c "import shutil;shutil.move('.bak_manifest.json','out/order/manifest.js
 若改成全 0 仍通过，说明清单校验形同虚设。
 
 > 三处破坏做完都要恢复，并确认 `git status` 干净。恢复后重跑
-> `pytest` 与 `replay` 应回到 `487 passed` / `8/8`。
+> `pytest` 与 `replay` 应回到 `508 passed` / `8/8`。
 > 万一中途中断没恢复，`git checkout -- cases/ out/` 可一键还原（这三个备份文件都在这两个目录之外）。
 
 ### 第 3 层：结果能不能被别人独立复现

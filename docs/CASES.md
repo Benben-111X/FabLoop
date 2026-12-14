@@ -35,6 +35,8 @@ Windows 用户如果 `python` 被 Microsoft Store 占位符劫持（表现为无
 | 6 | `demo_e4_board` | `python tools/cli.py check cases/demo_e4_board --brief` | 退出码 **3**，`reason=NOT_PRIVATE` | 结构与固定接口（E4）案例 |
 | 7 | `demo_e4_badholes` | `python tools/cli.py check cases/demo_e4_badholes --brief` | 退出码 **3**，`reason=NOT_PRIVATE` | 反面案例：孔贴边/出界 |
 | 8 | `demo_repair` | `python tools/cli.py check cases/demo_repair --brief` | 退出码 **3**，`reason=NOT_PRIVATE` | 修复回归案例的判定仍然拒绝放行 |
+| 9 | `demo_3ph_motor`（一键扫描） | `python tools/cli.py scan cases/demo_3ph_motor --out out/scan` | 退出码 **0**；`out/scan/` 下 5 个产物；`summary.md` 里 `有条件可投产 89/100（B）`；`verdict.json` 与 `check --format json` 同源 | 一条命令出全套交付物，且判定只算一次 |
+| 10 | 二维器件干涉（载荷） | `python tools/assembly.py --payload tests/data/components_555_raw.json --out out/asm` | 退出码 **0**；`11 个器件 · 0 处疑似`；提醒里写明「未提供板框，出板框检查已跳过」 | 焊盘包络能算；缺几何时明说跳过，不冒充「无干涉」 |
 
 一条命令跑完全部 8 个：
 

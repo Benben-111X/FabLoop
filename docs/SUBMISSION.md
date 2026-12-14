@@ -192,3 +192,34 @@ python -m agent.cli row out/agent/deepseek-chat.json
 | 会不会把板子改坏？ | 修复只做加余量方向；改动前后比拓扑指纹，不一致就中止并留现场 | `tools/repair.py`、AC-04 |
 | 数据是真的吗？ | 8 个案例 + 2 个 Gerber 包入库；每个金额带 `[假设]/[价目]` 标签，档位来源未补齐就标假设 | `docs/VERIFY.md`、`data/process_tiers.json` |
 | 没打板，凭什么信？ | 不打板也能证的部分（Gerber 反算、复现校验、破坏测试）全做了；要实物的部分明确标未做 | `docs/VERIFY.md` §四 |
+
+---
+
+## 九、交付物：评审点开仓库能看到什么
+
+一条命令产出的全套文件（`out/` 下的产物不入库，但**生成命令与预期结果都在这里**）：
+
+```bash
+python tools/cli.py scan cases/demo_3ph_motor --out out/scan
+```
+
+| 文件 | 内容 | 谁用 |
+|---|---|---|
+| `verdict.json` | 判定、评分、每条处置、两条出路与成本 | 流水线 / 二次开发 |
+| `report.md` / `report.html` | 电性能与结构：载流、峰值、间距、叠层、热、成本（第 1~9 节） | 硬件工程师 |
+| `onepager.html` | 一页结论单：放不放行、改几处、花多少钱、先改哪条 | 采购 / 项目负责人 |
+| `summary.md` | 本次扫描的索引：结论、产物清单、跳过了什么、口径 | 存档 / 自查 |
+| `assembly.json` | 二维器件干涉：焊盘包络互压、压孔、出界（**不含三维**） | 结构 / 贴装 |
+| `report.sarif` | `check --format sarif` 产出，GitHub Code Scanning 可直接吃 | CI |
+
+**关于「可编辑的 PCB 工程」**，必须说准确：
+
+- 仓库里**没有** `.eprj3`。规则规定工程文件不入库（体积大、含第三方资源），
+  且 `tests/test_meta.py` 会验证这条忽略规则还在；
+- 可编辑工程由 `python tools/repair.py apply --case <case> --project <*.eprj3>` 写回，
+  改完回读实际值并重新抽取复核，**在你本机产生**；
+- 仓库交付的是「可复算的输入 + 生成命令 + 校验脚本」（`cases/` 载荷、`out/order/` 的
+  Gerber 包与 `manifest.json` 的 sha256），评审据此可以复现同一块板与同一份结论。
+
+> 把这句话换一种写法（「交付可编辑 PCB 工程」）会更好听，但那不准确：
+> 拿到仓库的人不会凭空得到一块能打开的板。技术文档里，准确比好听值钱。

@@ -370,6 +370,7 @@ FabLoop/
 │   ├── NOTES_platform.md    ⚠️ 平台陷阱清单（含「复制工程会写回原件」）
 │   ├── SUBMISSION.md        参赛提交材料对照表 + 视频脚本 + 自查清单
 │   ├── MODEL_INTEGRATION.md 模型接入与可复现运行记录（怎么跑、怎么验）
+│   ├── CAPABILITY.md        能力对照：五条产品条件逐条「做到了/没做到」
 │   ├── CASES.md             8 个可运行测试案例：安装/运行/预期
 │   └── tasks/               给 CodeBuddy 的任务卡
 ├── agent/                   AI Agent 层：模型只解析意图与组织说明
@@ -395,6 +396,7 @@ FabLoop/
 │   ├── rules.py             [已实现] 板厂规则集解析（JLCPCB 双面板实测）
 │   ├── fabcheck.py          [已实现] 用规则集自查线宽/孔径/外径/孔环
 │   ├── bom.py / centroid.py [已实现] BOM 合并、贴装坐标（含旋转规范化）
+│   ├── assembly.py          [已实现] 二维器件干涉：焊盘包络互压/压孔/出界（不含 3D）
 │   └── stencil.py           [已实现] 钢网开口与 IPC-7525 面积比（厚度是假设）
 ├── tools/
 │   ├── check_env.py         环境自检（离线/在线/模型三套要求分开报）
@@ -402,7 +404,8 @@ FabLoop/
 │   ├── report.py            量化对照报告（md / html / json）
 │   ├── ledger_demo.py       双账本决策 demo（含 AC-07 自检）
 │   ├── onepager.py          一页结论单（纯渲染层，判断复用 pipeline）
-│   ├── cli.py               [已实现] 命令行：check / waiver / 基线 / 门槛
+│   ├── cli.py               [已实现] 命令行：check / scan / waiver / 基线 / 门槛
+│   ├── assembly.py          [已实现] 二维干涉 CLI：--case 或 --payload，几何不混源
 │   ├── emit.py              [已实现] 三格式输出：text / json / sarif
 │   ├── probe_units.js       R0 单位探针（只在临时工程里跑，建板→写读→删板）
 │   ├── extract.js           [已实现] E1~E5 探针：叠层/网络/器件/结构/DFM（全只读）
@@ -436,7 +439,7 @@ FabLoop/
 │   └── dependabot.yml       依赖与 Actions 的周更 PR（不自动合并）
 ├── fabiloop.cmd             CLI 包装：等价于 python tools\cli.py，同样先探活 Python
 ├── verify.cmd               Windows 双击自检：11 项、三关，输出 ALL PASSED
-├── tests/                   487 项校验，全部对业界对照表核过
+├── tests/                   508 项校验，全部对业界对照表核过
 ├── data/
 │   ├── process_tiers.json   工艺档位能力与成本参数（每项标来源与估算性质）
 │   └── rule_glossary.json   规则人话字典 15 条（人话/后果/豁免/出处/改法）
@@ -491,7 +494,7 @@ git clone https://github.com/Benben-111X/FabLoop.git && cd FabLoop
 python -m pip install -r requirements.txt pytest
 
 python tools/check_env.py          # 环境自检：Python / EDA / CLI 端点 / 案例目录
-python -m pytest tests/ -q         # 487 项，约 15 秒
+python -m pytest tests/ -q         # 508 项，约 15 秒
 ```
 
 **只要判定结果，不碰 EDA**——`cases/` 里已存好抽取载荷，纯离线可跑：
@@ -509,6 +512,19 @@ python tools/cli.py check cases/demo_3ph_motor --gate serious \
 # 复现校验：全部 8 个案例对各自 expected.json（这就是 AC-08）
 python tools/replay.py
 ```
+
+**一条命令出全部产物**（判定 + 电性能报告 + 一页纸，有器件载荷时再加二维干涉）：
+
+```bash
+python tools/cli.py scan cases/demo_3ph_motor --out out/scan
+#   verdict.json    与 check --format json 同源（同一次 Analysis）
+#   report.md/.html 电性能与结构，第 1~9 节，不依赖官方 DFM
+#   onepager.html   一页结论单
+#   summary.md      这次扫描的索引：结论、产物、跳过了什么、口径
+```
+
+`check` 给一条结论，`scan` 给一套可交付的文件。判定只算一次 —— 一页纸与
+`verdict.json` 用的是同一个 `Analysis`，所以「一页纸说放行、CLI 说必须改」在结构上不可能。
 
 退出码：`0` 通过 / `1` 未过门槛 / `2` 用法或输入错误 / `3` 官方 DFM 不可用（**拒绝放行，不产出报告**）。
 
@@ -668,6 +684,10 @@ python -m agent.cli demo                            # 用仓库自带离线记�
 
 状态只有三种：🟢 现在就能当场复算 / 🟡 代码在但验证手段不完整 / 🔴 该做没做。
 **不许把「没测」写成「通过」**——这张表难看的地方，正是它可信的原因。
+
+> 「选定板厂与工艺边界 → 一键扫描 → 定位到焊盘/过孔 → 求最优闭环 → 原地修复与二次复核
+> → 交付工程与报告」这类产品条件的逐条对照（做到了哪几条、差在哪、怎么补），
+> 见 [docs/CAPABILITY.md](docs/CAPABILITY.md)。
 
 ## 十、参赛提交材料
 

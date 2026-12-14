@@ -107,10 +107,12 @@
 
 - **不做电气仿真**（不引入 ngspice）。载流按 IPC-2152 的双方法互校给出区间，不宣称是仿真结果。
 - **不重写 DFM 规则**。官方判定不可用时，只出本地预检并**明确标注「非官方判定」**，
-  同时拒绝给出放行结论（CLI 退出码 2）。
+  同时拒绝给出放行结论（CLI 退出码 3）。
 - **不猜测量数据**。`measurements.json` 留空就输出「未测」；
   宁可全表 14 项「未测」，也不用「看起来应该是多少」去凑一个「通过」。
 - **不做自动布线**。修复只在指定图元上做局部改动，改完必须重跑 DRC/DFM 二次复核。
+- **不做三维干涉**。二维器件干涉只算焊盘包络（互压/压孔/出界），需要器件高度与外壳
+  模型的那部分不做，产物里明写「不含三维高度干涉」。
 
 还有一条量具层面的自我约束：**TUR（阈值 ÷ 量具不确定度）小于 2 就判不了。**
 N12 环宽阈值 0.020 mm 配 ±0.015 mm 的显微镜，TUR = 1.33 —— 表里就写「判不了」，
@@ -120,7 +122,10 @@ N12 环宽阈值 0.020 mm 配 ±0.015 mm 的显微镜，TUR = 1.33 —— 表里
 
 已经跑通：E1 叠层 → E2 网络与几何 → E3 相识别 → E4 结构与固定接口 → E5 DFM 采信，
 外加 E6 打板对照的判定框架（设计 / 预测 / 实测三方对照 + TUR 判定）。
-487 项测试全绿，CI 在 `main` 上跑 3.12 / 3.13 双版本测试（覆盖率 ≥ 88%）+ 生成 SARIF + 棘轮门禁（只拦新增严重项）
+一条 `python tools/cli.py scan <case>` 出全套产物：判定（`verdict.json`）、电性能与结构报告
+（`report.md/html`）、一页结论单（`onepager.html`）、扫描摘要（`summary.md`）；
+有器件载荷时再加二维干涉（焊盘包络互压/压孔/出界，明确不含三维）。
+508 项测试全绿，CI 在 `main` 上跑 3.12 / 3.13 双版本测试（覆盖率 ≥ 88%）+ 生成 SARIF + 棘轮门禁（只拦新增严重项）
 + 复现校验（8 个案例逐个对 `expected.json`）+ 合规检查（无第三方二进制）。
 复现校验里有个细节值得说：`exit 3` 不是失败，是「官方 DFM 在本机不可执行，拒绝放行」——
 它必须**不产出报告**且原因码可复现，才算跑通。把「没测到」当「没问题」，是这类工具最容易犯的错。
@@ -140,8 +145,9 @@ N12 环宽阈值 0.020 mm 配 ±0.015 mm 的显微镜，TUR = 1.33 —— 表里
 git clone https://github.com/Benben-111X/FabLoop.git && cd FabLoop
 python -m pip install -r requirements.txt pytest
 python tools/check_env.py
-python -m pytest tests/ -q                                  # 487 项，约 25 秒
+python -m pytest tests/ -q                                  # 508 项，约 25 秒
 python tools/cli.py check cases/demo_3ph_motor --gate serious --brief
+python tools/cli.py scan  cases/demo_3ph_motor --out out/scan   # 一条命令出全套产物
 python tools/bench.py plan --case cases/ab_asis             # 该量什么、量具够不够格
 ```
 
