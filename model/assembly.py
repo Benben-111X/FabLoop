@@ -172,6 +172,28 @@ def _associate(payload: dict) -> tuple[dict[str, list[str]], str]:
     return mapping, "pad-id-prefix"
 
 
+def outline_from_mech(mech: dict) -> tuple[tuple[float, float, float, float] | None, str]:
+    """extract.json 的 ``mech`` 段 -> (板框, 说明)。
+
+    优先用平台给的 ``outline.bbox_mm``。没有 bbox 时退化成「从 (0,0) 起算」——
+    这是**假设**，不是事实：坐标若以板中心为原点，所有器件都会被判出界。
+    所以第二种情况必须返回一句说明，由调用方打进产物。
+    """
+    mech = mech or {}
+    bbox = (mech.get("outline") or {}).get("bbox_mm") or {}
+    keys = ("x_min", "y_min", "x_max", "y_max")
+    if all(isinstance(bbox.get(k), (int, float)) for k in keys):
+        return (float(bbox["x_min"]), float(bbox["y_min"]),
+                float(bbox["x_max"]), float(bbox["y_max"])), ""
+
+    w, h = mech.get("board_w"), mech.get("board_h")
+    if isinstance(w, (int, float)) and isinstance(h, (int, float)):
+        return ((0.0, 0.0, float(w), float(h)),
+                "案例没有板框 bbox，出界按原点 (0,0) 起算（假设）；"
+                "若该板坐标以板中心为原点，会误报出界")
+    return None, "案例没有板框尺寸，出板框检查已跳过"
+
+
 def boxes(payload: dict) -> tuple[list[Box], list[str], str]:
     """载荷 -> (包络列表, 警告, 关联方式)。顺序按位号排序，保证可复现。"""
     comps = [c for c in (payload.get("components") or []) if isinstance(c, dict)]

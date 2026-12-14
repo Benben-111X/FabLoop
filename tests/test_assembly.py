@@ -237,3 +237,45 @@ def test_cli_case_uses_its_own_geometry(tmp_path):
     assert r.returncode == 0, r.stderr
     doc = json.loads((case / "assembly.json").read_text(encoding="utf-8"))
     assert [c["kind"] for c in doc["conflicts"]] == ["hole"]
+
+
+# --------------------------------------------------------------------------
+# 板框从哪来：优先用平台 bbox，退化时必须承认「我假设了原点」
+# --------------------------------------------------------------------------
+
+def test_outline_prefers_platform_bbox():
+    """有 bbox 就用 bbox：这才是事实，不用猜原点。"""
+    outline, note = asm.outline_from_mech(
+        {"outline": {"bbox_mm": {"x_min": -30, "y_min": -20, "x_max": 30, "y_max": 20}}})
+    assert outline == (-30.0, -20.0, 30.0, 20.0)
+    assert note == ""
+
+
+def test_outline_fallback_declares_the_assumption():
+    """没有 bbox 时按 (0,0) 起算，必须回一句「这是假设」。"""
+    outline, note = asm.outline_from_mech({"board_w": 60, "board_h": 40})
+    assert outline == (0.0, 0.0, 60.0, 40.0)
+    assert "假设" in note and "(0,0)" in note
+
+
+def test_outline_absent_says_skipped():
+    outline, note = asm.outline_from_mech({})
+    assert outline is None
+    assert "跳过" in note
+
+
+def test_cli_case_records_origin_assumption(tmp_path):
+    """退化路径必须落进产物（warnings），不能只在终端闪一下。"""
+    case = tmp_path / "board"
+    case.mkdir()
+    (case / "extract.json").write_text(json.dumps(
+        {"mech": {"board_w": 20, "board_h": 20, "holes": []}}), encoding="utf-8")
+    (case / "components.json").write_text(json.dumps(_payload(
+        [_comp("a", "R1", from_mm(5, "mil"), from_mm(5, "mil"))],
+        [_pad("a1", from_mm(5, "mil"), from_mm(5, "mil"), 40, 40)],
+    )), encoding="utf-8")
+
+    r = _cli("--case", str(case))
+    assert r.returncode == 0, r.stderr
+    doc = json.loads((case / "assembly.json").read_text(encoding="utf-8"))
+    assert any("假设" in w and "(0,0)" in w for w in doc["warnings"])

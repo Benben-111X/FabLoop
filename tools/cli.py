@@ -287,19 +287,22 @@ def cmd_scan(args: argparse.Namespace) -> int:
         else:
             holes: list[dict] = []
             outline = None
+            geom_note = ""
             if same_board:
                 try:
                     ext = json.loads((case_dir / "extract.json").read_text(encoding="utf-8"))
                     mech = ext.get("mech") or {}
                     holes = [h for h in (mech.get("holes") or []) if isinstance(h, dict)]
-                    w, h = mech.get("board_w"), mech.get("board_h")
-                    if isinstance(w, (int, float)) and isinstance(h, (int, float)):
-                        outline = (0.0, 0.0, float(w), float(h))
+                    outline, geom_note = asm.outline_from_mech(mech)
                 except (OSError, json.JSONDecodeError):
                     notes.append("二维干涉：案例缺 extract.json，压孔与出界检查未做")
             else:
                 notes.append("外部 --payload：只查器件互压，未套本案例板框（几何不同源）")
             asm_doc = asm.analyze(raw, holes=holes, outline=outline)
+            if geom_note:
+                # 起算点是假设，不是事实：必须随产物一起交出去
+                asm_doc["warnings"].append(geom_note)
+                notes.append(f"二维干涉：{geom_note}")
             (out_dir / "assembly.json").write_text(
                 json.dumps(asm_doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             written.append(("二维器件干涉", out_dir / "assembly.json"))

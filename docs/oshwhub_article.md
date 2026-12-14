@@ -124,8 +124,9 @@ N12 环宽阈值 0.020 mm 配 ±0.015 mm 的显微镜，TUR = 1.33 —— 表里
 外加 E6 打板对照的判定框架（设计 / 预测 / 实测三方对照 + TUR 判定）。
 一条 `python tools/cli.py scan <case>` 出全套产物：判定（`verdict.json`）、电性能与结构报告
 （`report.md/html`）、一页结论单（`onepager.html`）、扫描摘要（`summary.md`）；
-有器件载荷时再加二维干涉（焊盘包络互压/压孔/出界，明确不含三维）。
-516 项测试全绿，CI 在 `main` 上跑 3.12 / 3.13 双版本测试（覆盖率 ≥ 88%）+ 生成 SARIF + 棘轮门禁（只拦新增严重项）
+有器件载荷时再加二维干涉（焊盘包络互压/压孔/出界，明确不含三维；板框优先用平台
+bbox，只有尺寸时按 (0,0) 起算并把这条假设写进产物）。
+520 项测试全绿，CI 在 `main` 上跑 3.12 / 3.13 双版本测试（覆盖率 ≥ 88%）+ 生成 SARIF + 棘轮门禁（只拦新增严重项）
 + 复现校验（8 个案例逐个对 `expected.json`）+ 合规检查（无第三方二进制）。
 复现校验里有个细节值得说：`exit 3` 不是失败，是「官方 DFM 在本机不可执行，拒绝放行」——
 它必须**不产出报告**且原因码可复现，才算跑通。把「没测到」当「没问题」，是这类工具最容易犯的错。
@@ -145,7 +146,7 @@ N12 环宽阈值 0.020 mm 配 ±0.015 mm 的显微镜，TUR = 1.33 —— 表里
 git clone https://github.com/Benben-111X/FabLoop.git && cd FabLoop
 python -m pip install -r requirements.txt pytest
 python tools/check_env.py
-python -m pytest tests/ -q                                  # 516 项，约 25 秒
+python -m pytest tests/ -q                                  # 520 项，约 25 秒
 python tools/cli.py check cases/demo_3ph_motor --gate serious --brief
 python tools/cli.py scan  cases/demo_3ph_motor --out out/scan   # 一条命令出全套产物
 python tools/bench.py plan --case cases/ab_asis             # 该量什么、量具够不够格

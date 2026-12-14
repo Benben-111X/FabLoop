@@ -43,18 +43,20 @@ from model import assembly as asm  # noqa: E402
 EXIT_OK, EXIT_GATE, EXIT_USAGE, EXIT_NO_DATA = 0, 1, 2, 3
 
 
-def _case_geometry(case_dir: Path) -> tuple[list[dict], tuple[float, float, float, float] | None]:
-    """从案例的 extract.json 取孔位与板框；读取失败就返回空，不猜。"""
+def _case_geometry(case_dir: Path) -> tuple[list[dict], tuple[float, float, float, float] | None, str]:
+    """从案例的 extract.json 取孔位与板框；读取失败就返回空，不猜。
+
+    板框的起算点交给 ``model.assembly.outline_from_mech``：没有 bbox 时它会给
+    「按 (0,0) 起算」的假设说明，由调用方打进产物 —— 悄悄假设比不查更糟。
+    """
     try:
         ext = json.loads((case_dir / "extract.json").read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
-        return [], None
+        return [], None, "案例缺 extract.json，压孔与出界检查未做"
     mech = ext.get("mech") or {}
     holes = [h for h in (mech.get("holes") or []) if isinstance(h, dict)]
-    w, h = mech.get("board_w"), mech.get("board_h")
-    outline = (0.0, 0.0, float(w), float(h)) if isinstance(w, (int, float)) \
-        and isinstance(h, (int, float)) else None
-    return holes, outline
+    outline, note = asm.outline_from_mech(mech)
+    return holes, outline, note
 
 
 def main() -> int:
@@ -72,6 +74,7 @@ def main() -> int:
     outline: tuple[float, float, float, float] | None = None
     payload_path: Path | None = None
     out_dir: Path | None = None
+    geom_note = ""
 
     if args.case:
         case_dir = Path(args.case)
@@ -91,7 +94,7 @@ def main() -> int:
                   f"先跑 python tools/components.py export --project <*.eprj3> "
                   f"--out {case_dir}", file=sys.stderr)
             return EXIT_USAGE
-        holes, outline = _case_geometry(case_dir)
+        holes, outline, geom_note = _case_geometry(case_dir)
         out_dir = case_dir
     else:
         if not args.payload:
@@ -129,6 +132,10 @@ def main() -> int:
         print(f"无法检查：{doc['reason']}", file=sys.stderr)
         print("（不写产物：空结果看起来像「没有干涉」，其实是没读到数据）", file=sys.stderr)
         return EXIT_NO_DATA
+
+    # 板框起算点是假设时，必须写进产物，而不是只打在终端上
+    if geom_note:
+        doc["warnings"].append(geom_note)
 
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / "assembly.json"

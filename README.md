@@ -57,7 +57,7 @@
 |---|---|---|
 | DFM/DRC 规则判定 | 嘉立创 EDA 官方引擎 | **采信**，不重写。保证与产线判定 100% 一致 |
 | 违规定位到图元 | 官方返回 `obj1/obj2/globalIndex` + 我们补坐标与图层 | 直接使用，只补上下文 |
-| **二维器件干涉** | **本项目** | 焊盘包络互压/压孔/出界；**不含三维高度与外壳**，产物里写死 |
+| **二维器件干涉** | **本项目** | 焊盘包络互压/压孔/出界；**不含三维高度与外壳**，产物里写死。板框优先取平台 `bbox_mm`，退化时把「按 (0,0) 起算」写进 `warnings` |
 | **该改板还是该加钱** | **本项目** | 平台没有这个能力 |
 | **改哪一处最便宜** | **本项目** | 全局组合优化 |
 | **改完是否真的变好** | **本项目** | 写回 + 二次复核 |
@@ -441,7 +441,7 @@ FabLoop/
 │   └── dependabot.yml       依赖与 Actions 的周更 PR（不自动合并）
 ├── fabiloop.cmd             CLI 包装：等价于 python tools\cli.py，同样先探活 Python
 ├── verify.cmd               Windows 双击自检：13 项、三关，输出 ALL PASSED
-├── tests/                   516 项校验，全部对业界对照表核过
+├── tests/                   520 项校验，全部对业界对照表核过
 ├── data/
 │   ├── process_tiers.json   工艺档位能力与成本参数（每项标来源与估算性质）
 │   └── rule_glossary.json   规则人话字典 15 条（人话/后果/豁免/出处/改法）
@@ -496,7 +496,7 @@ git clone https://github.com/Benben-111X/FabLoop.git && cd FabLoop
 python -m pip install -r requirements.txt pytest
 
 python tools/check_env.py          # 环境自检：Python / EDA / CLI 端点 / 案例目录
-python -m pytest tests/ -q         # 516 项，约 15 秒
+python -m pytest tests/ -q         # 520 项，约 20 秒
 ```
 
 **只要判定结果，不碰 EDA**——`cases/` 里已存好抽取载荷，纯离线可跑：
