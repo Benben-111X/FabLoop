@@ -34,17 +34,17 @@
 | 4 | 从项目启动起连续真实的 Commit / PR 记录 | ✅ | 仓库提交历史；本赛事期间新立项 |
 | 5 | 至少 3 个可运行测试案例（安装步骤 / 运行命令 / 预期结果） | ✅ | `docs/CASES.md`（8 个案例，逐个写明三项） |
 | 6 | 演示视频：使用场景 / 操作演示 / 完成情况 | ⬜ 待录制 | 脚本见 §五 |
-| 7 | 模型接入 + 可复现运行记录（至少一家厂商，注明模型与版本） | 🟡 机制就绪，待跑一次真实记录 | `docs/MODEL_INTEGRATION.md`；记录文件入库到 `out/agent/`（`.gitignore` 已放行） |
+| 7 | 模型接入 + 可复现运行记录（至少一家厂商，注明模型与版本） | ✅ DeepSeek（服务端返回 `deepseek-flash`） | `docs/MODEL_INTEGRATION.md` §五；实测记录 `out/agent/deepseek-chat.json`（`live=true`，`replay` 可复算） |
 | 8 | README 保留统一话题 | ✅ | README 首屏 |
 | 9 | 视频简介保留统一话题 | ⬜ 录制时填 | 本文档顶部 |
 
-> 第 7 项的状态必须写「🟡」而不是「✅」：仓库自带的 `agent/recordings/demo_3ph_motor.json`
-> 是离线夹具（`live=false`），只能证明链路能跑，**不能**当作厂商实测。
-> 跑一次 `--record` 之后，用 `python -m agent.cli row out/agent/deepseek-chat.json` 生成
-> `docs/MODEL_INTEGRATION.md` §五 的表格行（**不要手抄 `modelReturned`**，抄成请求名等于自证），
-> 再改成 ✅。`row` 对 `live=false` 的记录会告警并返回退出码 1 —— 这条退出码就是「这行不能计入厂商数」。
-> 最后**把记录文件 commit 进仓库**（`out/agent/` 已在 `.gitignore` 放行，不需要 `git add -f`）：
-> 记录不入库，评审就只能看到一句「我跑过了」，那不是可复现记录。
+> 第 7 项已由一次真实调用坐实（2026-12-14）：`out/agent/deepseek-chat.json` 里 `live=true`，
+> `provider.modelReturned` 是服务端返回的模型名，`memoSha256` 能在无 Key 的机器上
+> 用 `python -m agent.cli replay out/agent/deepseek-chat.json` 复算并 `[PASS]`。
+> 仓库自带的 `agent/recordings/demo_3ph_motor.json` 仍是离线夹具（`live=false`），
+> 只用于 CI 与无 Key 复算，**不能**当作厂商实测。
+> 换厂商时不要手抄表格：跑完用 `python -m agent.cli row <记录>` 生成行再粘贴——
+> `row` 对 `live=false` 的记录会告警并返回退出码 1，这条退出码就是「这行不能计入厂商数」。
 
 ---
 

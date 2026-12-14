@@ -183,7 +183,7 @@ python -m agent.cli run "这块板能不能直接下单？…" --vendor deepseek
 
 ```bash
 python -m agent.cli row out/agent/deepseek-chat.json
-# | deepseek | deepseek-chat | `https://api.deepseek.com/v1` | `out/agent/deepseek-chat.json` | 有条件可投产 · 89/100 B | 2026-12-20 |
+# | deepseek | deepseek-flash | `https://api.deepseek.com/v1` | `out/agent/deepseek-chat.json` | 有条件可投产 · 89/100 B | 2026-12-14 |
 ```
 
 手抄有两个典型事故：把 **请求名** 抄成模型名（等于自证），以及漏掉日期（无法回溯）。
@@ -196,8 +196,12 @@ python -m agent.cli row agent/recordings/demo_3ph_motor.json   # 预期：退出
 
 | 厂商 | 模型（服务端返回） | base_url | 记录文件 | 结论 | 日期 |
 |---|---|---|---|---|---|
-| DeepSeek | 待填（跑完 §2.4 后用 `row` 生成，不手抄） | `https://api.deepseek.com/v1` | `out/agent/deepseek-chat.json` | 待填 | 待填 |
+| deepseek | deepseek-flash | `https://api.deepseek.com/v1` | `out/agent/deepseek-chat.json` | 有条件可投产 · 89/100 B | 2026-12-14 |
 | 待填 | | | | | |
+
+> 第一行由 `python -m agent.cli row out/agent/deepseek-chat.json` 生成，未手改。
+> 请求名是 `deepseek-chat`，服务端返回 `deepseek-flash`（官方把该别名路由到了新模型）——
+> 表里写返回名，因为「我们请求了什么」不能当证据。
 
 > 这张表必须由**实际运行**填满，不许先写后跑。空着比编一行体面。
 
