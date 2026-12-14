@@ -129,12 +129,36 @@ def test_every_money_amount_carries_source_label() -> None:
 
 
 def test_labels_share_one_definition() -> None:
-    """标签常量在 emit 与 onepager 各有一份，值必须一致，否则同一个数字两种口径。"""
+    """四个出口的标签必须来自同一处定义。
+
+    原来每个模块各写一遍常量，靠「两处相等」兜着 —— 只能证明被发现的两处一致。
+    现在断言 ``is``：它们是同一个对象，不是四个恰好写得一样。
+    """
+    from agent import memo as memo_mod  # noqa: PLC0415
+    from model import labels as lb  # noqa: PLC0415
     from tools import emit as em  # noqa: PLC0415
     from tools import onepager as op  # noqa: PLC0415
+    from tools import report as rp  # noqa: PLC0415
 
-    assert op.LABEL_PRICE == em.LABEL_PRICE
-    assert op.LABEL_ASSUME == em.LABEL_ASSUME
+    for mod in (em, op, rp, memo_mod):
+        assert mod.LABEL_ASSUME is lb.LABEL_ASSUME, f"{mod.__name__} 的 [假设] 不是同一处定义"
+    for mod in (em, op, memo_mod):
+        assert mod.LABEL_PRICE is lb.LABEL_PRICE, f"{mod.__name__} 的 [价目] 不是同一处定义"
+
+
+def test_tier_label_defaults_to_assumption() -> None:
+    """没补来源的档位必须落回 [假设]；只有显式声明 [价目] 才升级。"""
+    from model import labels as lb  # noqa: PLC0415
+
+    class T:
+        source_label = ""
+
+    class P:
+        source_label = lb.LABEL_PRICE
+
+    assert lb.tier_label(T()) == lb.LABEL_ASSUME
+    assert lb.tier_label(P()) == lb.LABEL_PRICE
+    assert lb.tier_label(object()) == lb.LABEL_ASSUME
 
 
 # --------------------------------------------------------------------------

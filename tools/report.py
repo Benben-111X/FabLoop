@@ -28,12 +28,13 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from model import power_spec as ps  # noqa: E402
+from model.labels import LABEL_ASSUME  # noqa: E402
 
 CST = timezone(timedelta(hours=8))
 
 # 金额来源标签（README 第六节）。报告第 10 节的数字来自案例录制的工程估算，
 # 没有公开价目可比对，所以只能标 [假设] —— 裸数字比标错更糟。
-LABEL_ASSUME = "[假设]"
+# 定义住在 model/labels.py，四个出口引用同一处。
 COST_LABEL_NOTE = ("本表金额与推荐语中的金额均为工程假设（[假设]），"
                    "只用于方案之间排序，不构成报价；实际以厂商报价为准。")
 

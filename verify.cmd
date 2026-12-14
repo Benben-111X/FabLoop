@@ -58,7 +58,7 @@ echo   Interpreter : %PY%
 
 rem Missing deps are installed automatically: nobody should have to
 rem learn pip in order to run one self-check.
-%PY% -c "import pytest, pytest_cov, jinja2" >nul 2>&1
+%PY% -c "import pytest, pytest_cov" >nul 2>&1
 if errorlevel 1 (
   echo.
   echo   First run: installing dependencies, about 1 minute...

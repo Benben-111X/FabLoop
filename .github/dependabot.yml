@@ -10,7 +10,7 @@ updates:
     commit-message:
       prefix: "deps"
     ignore:
-      # 赛事期间不接大版本：pytest 9 / jinja2 4 这类升级要单独验证，
+      # 赛事期间不接大版本：pytest 9 / pytest-cov 8 这类升级要单独验证，
       # 不能靠一个自动 PR 把「干净环境能跑」变成不确定。
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]

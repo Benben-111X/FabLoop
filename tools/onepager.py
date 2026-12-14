@@ -35,6 +35,7 @@ sys.path.insert(0, str(ROOT))
 
 from model import pipeline as pl  # noqa: E402
 from model import verdict as vd  # noqa: E402
+from model.labels import LABEL_ASSUME, LABEL_PRICE, tier_label  # noqa: E402
 
 CSS = """
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -175,13 +176,7 @@ def cny(x: float) -> str:
 
 # 金额来源标签（README 第六节）：一页纸会被单独转发给采购，
 # 只在这儿松开标签，CLI/JSON 标得再严也等于没标。
-LABEL_PRICE = "[价目]"
-LABEL_ASSUME = "[假设]"
-
-
-def tier_label(tier) -> str:
-    """档位的来源标签。没补 URL 的档位一律按假设处理，不猜。"""
-    return str(getattr(tier, "source_label", "") or LABEL_ASSUME)
+# 定义住在 model/labels.py，四个出口引用同一处。
 
 
 def money(x: float, tier) -> str:

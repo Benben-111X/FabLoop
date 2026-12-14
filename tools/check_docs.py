@@ -69,6 +69,26 @@ def git_ignored(path: str) -> bool:
     return proc.returncode == 0
 
 
+def broken_doc_links() -> list[str]:
+    """docs/ 与 README 里所有相对链接都要能落地。
+
+    原来只查 README：于是 `docs/RELEASE_NOTES_v0.1.0.md` 里按仓库根目录写的
+    ``docs/VERIFY.md`` 一直 404 —— 它相对 docs/ 解析成 ``docs/docs/VERIFY.md``。
+    链接不会报错，只会让人在评审时多点一次空。
+    """
+    bad: list[str] = []
+    files = sorted((ROOT / "docs").glob("*.md")) + [ROOT / "README.md"]
+    for md in files:
+        text = md.read_text(encoding="utf-8")
+        for match in re.finditer(r"\]\(([^)#\s]+)(?:#[^)]*)?\)", text):
+            target = match.group(1)
+            if target.startswith(("http://", "https://", "mailto:", "#")):
+                continue
+            if not (md.parent / target).exists():
+                bad.append(f"{md.relative_to(ROOT).as_posix()} -> {target}")
+    return bad
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="FabLoop 文档一致性检查")
     ap.add_argument("--quiet", action="store_true", help="只打印失败项")
@@ -108,13 +128,19 @@ def main() -> int:
     # 运行记录是「可复现」的唯一依据：被 out/* 吞掉的话，文档里那条命令写完就找不到了
     c.report(not git_ignored("out/agent/run.json"), ".gitignore 放行 out/agent（运行记录可入库）")
 
-    # 5) README 里的相对链接
+    # 5) 相对链接
     missing: list[str] = []
     for target in re.findall(r"\]\(((?:docs|agent|tools|model)/[^)#]+)\)", readme):
         if not (ROOT / target).exists():
             missing.append(target)
     c.report(not missing, "README 相对链接存在",
              "全部存在" if not missing else "缺失：" + "、".join(missing))
+
+    broken = broken_doc_links()
+    c.report(not broken, "文档间链接存在",
+             f"共 {len(broken)} 处失效" if broken else "全部存在")
+    for item in broken[:10]:
+        print(f"        {item}")
 
     print("-" * 56)
     if c.failures:

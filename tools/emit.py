@@ -26,6 +26,7 @@ from typing import Iterable, Sequence
 
 from model import factory_ledger as fl
 from model import verdict as vd
+from model.labels import LABEL_ASSUME, LABEL_PRICE
 
 REPORT_SCHEMA = "fabiloop.report/1"
 SARIF_VERSION = "2.1.0"
@@ -35,9 +36,8 @@ SEVERITY_TO_SARIF = {"serious": "error", "general": "warning", "notice": "note"}
 
 ACTION_ORDER = ("covered", "repair", "accept", "manual")
 
-# 金额来源标签（README 第六节）。没有这两个标签的数字不允许进报告。
-LABEL_PRICE = "[价目]"
-LABEL_ASSUME = "[假设]"
+# 金额来源标签（README 第六节）：没有这两个标签的数字不允许进报告。
+# 定义住在 model/labels.py —— 四个出口引用同一处，改一处不会再漏三处。
 
 
 # --------------------------------------------------------------------------

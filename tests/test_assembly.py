@@ -14,6 +14,7 @@
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -24,6 +25,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from model import assembly as asm  # noqa: E402
+from model.units import from_mm  # noqa: E402
 
 PAYLOAD_555 = ROOT / "tests" / "data" / "components_555_raw.json"
 
@@ -162,3 +164,76 @@ def test_rotation_residue_does_not_break_geometry(rot: float):
     p = _payload([_comp("a", "R1", 0, 0, rot=rot)], [_pad("a1", 0, 0, 40, 20, rot=rot)])
     box = asm.analyze(p)["boxes"][0]
     assert box["w_mm"] > 0 and box["h_mm"] > 0
+
+
+# --------------------------------------------------------------------------
+# CLI：退出码是契约（0 完成 / 1 有疑似且 --gate / 2 用法错 / 3 数据不足）
+# --------------------------------------------------------------------------
+
+CLI = ROOT / "tools" / "assembly.py"
+
+
+def _cli(*args: str):
+    return subprocess.run([sys.executable, str(CLI), *args],
+                          capture_output=True, text=True, encoding="utf-8",
+                          cwd=str(ROOT))
+
+
+def test_cli_case_without_payload_is_usage_error():
+    """案例里没有 components.json 时不能假装查过：给用法错，并指出去哪生成。"""
+    r = _cli("--case", "demo_3ph_motor")
+    assert r.returncode == 2
+    assert "components.py export" in r.stderr
+
+
+def test_cli_refuses_mixed_geometry():
+    """--case 与 --payload 同时给 = 两块板的坐标混用，必须拒绝。"""
+    r = _cli("--case", "demo_3ph_motor", "--payload", str(PAYLOAD_555))
+    assert r.returncode == 2
+    assert "出界" in r.stderr
+
+
+def test_cli_bad_outline_is_usage_error():
+    r = _cli("--payload", str(PAYLOAD_555), "--outline", "1,2,3")
+    assert r.returncode == 2
+
+
+def test_cli_empty_payload_writes_nothing(tmp_path):
+    """数据不足时退出码 3 且**不写产物**：空表会被读成「没有干涉」。"""
+    empty = tmp_path / "empty.json"
+    empty.write_text(json.dumps({"components": [], "pads": []}), encoding="utf-8")
+    r = _cli("--payload", str(empty), "--out", str(tmp_path))
+    assert r.returncode == 3
+    assert not (tmp_path / "assembly.json").exists()
+
+
+def test_cli_gate_only_fails_when_asked(tmp_path):
+    """「疑似」不该默认阻断，只有显式 --gate 才给退出码 1。"""
+    conflict = tmp_path / "conflict.json"
+    conflict.write_text(json.dumps(_payload(
+        [_comp("a", "R1", 0, 0), _comp("b", "R2", 20, 0)],
+        [_pad("a1", 0, 0, 40, 40), _pad("b1", 20, 0, 40, 40)],
+    )), encoding="utf-8")
+
+    assert _cli("--payload", str(conflict), "--out", str(tmp_path)).returncode == 0
+    r = _cli("--payload", str(conflict), "--out", str(tmp_path), "--gate")
+    assert r.returncode == 1
+
+
+def test_cli_case_uses_its_own_geometry(tmp_path):
+    """--case 时读该案例自己的孔位：器件压孔应当被找出来。"""
+    case = tmp_path / "board"
+    case.mkdir()
+    (case / "extract.json").write_text(json.dumps({
+        "mech": {"board_w": 20, "board_h": 20,
+                 "holes": [{"ref": "M1", "x": 5, "y": 5, "drill": 3.2}]}
+    }), encoding="utf-8")
+    (case / "components.json").write_text(json.dumps(_payload(
+        [_comp("a", "U1", from_mm(5, "mil"), from_mm(5, "mil"))],
+        [_pad("a1", from_mm(5, "mil"), from_mm(5, "mil"), 40, 40)],
+    )), encoding="utf-8")
+
+    r = _cli("--case", str(case))
+    assert r.returncode == 0, r.stderr
+    doc = json.loads((case / "assembly.json").read_text(encoding="utf-8"))
+    assert [c["kind"] for c in doc["conflicts"]] == ["hole"]

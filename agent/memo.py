@@ -16,10 +16,9 @@ from __future__ import annotations
 from typing import Any
 
 from model.factory_ledger import ESTIMATE_NOTICE, Plan
+from model.labels import LABEL_ASSUME, LABEL_PRICE
+from model.labels import tier_label as _tier_label
 from model.verdict import BUCKET_LABEL
-
-LABEL_PRICE = "[价目]"
-LABEL_ASSUME = "[假设]"
 
 ACTION_LABEL = {
     "covered": "档位覆盖",
@@ -30,8 +29,12 @@ ACTION_LABEL = {
 
 
 def tier_label(tier: Any) -> str:
-    """档位的来源标签。默认按假设处理，只有显式声明价目才升级。"""
-    return str(getattr(tier, "source_label", "") or LABEL_ASSUME)
+    """档位的来源标签。默认按假设处理，只有显式声明价目才升级。
+
+    实现住在 ``model.labels``：备忘单、CLI、一页纸、报告必须给出同一个答案，
+    否则同一个金额在四个出口会有两种来源说法。
+    """
+    return _tier_label(tier)
 
 
 def _money(value: float, label: str) -> str:

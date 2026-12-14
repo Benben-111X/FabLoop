@@ -64,7 +64,7 @@ python -m pip install -r requirements.txt pytest
 python tools/check_env.py && python -m pytest tests/ -q && python tools/replay.py
 ```
 
-**想验证它没在骗人**：见 [docs/VERIFY.md](docs/VERIFY.md) 的三处破坏——
+**想验证它没在骗人**：见 [docs/VERIFY.md](VERIFY.md) 的三处破坏——
 清空违规应变满分、改基准应报错、改下单包 sha256 应校验失败。
 工具从不承认「测不到」的话，它的「通过」也不值钱。
 
@@ -91,5 +91,5 @@ python tools/check_env.py && python -m pytest tests/ -q && python tools/replay.p
 
 ---
 
-**完整说明**：[README.md](README.md) · **怎么验**：[docs/VERIFY.md](docs/VERIFY.md) ·
-**八周计划与验收表**：[docs/PLAN.md](docs/PLAN.md)
+**完整说明**：[README.md](../README.md) · **怎么验**：[docs/VERIFY.md](VERIFY.md) ·
+**八周计划与验收表**：[docs/PLAN.md](PLAN.md)
