@@ -391,3 +391,17 @@ def test_scan_with_external_payload_skips_case_outline(tmp_path):
     assert any("不同源" in n for n in json.loads(
         run("scan", str(DEMO), "--out", str(out), "--payload", str(payload),
             "--json").stdout)["skipped"])
+
+
+def test_scan_unavailable_still_gives_assembly_and_report(tmp_path):
+    """标准构建没有官方判定，但电性能报告与二维干涉不依赖它，必须照给。"""
+    out = tmp_path / "scan"
+    payload = ROOT / "tests" / "data" / "components_555_raw.json"
+    r = run("scan", "demo_fab", "--out", str(out), "--payload", str(payload))
+    assert r.returncode == 3
+    assert (out / "assembly.json").exists(), "干涉检查与 DFM 判定是两条独立通道"
+    assert (out / "report.md").exists()
+    assert not (out / "onepager.html").exists(), "仍然不能给一页「放行」单"
+    summary = (out / "summary.md").read_text(encoding="utf-8")
+    assert "assembly.json" in summary
+    assert "拒绝" in summary

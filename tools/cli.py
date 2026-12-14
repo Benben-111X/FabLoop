@@ -271,55 +271,10 @@ def cmd_scan(args: argparse.Namespace) -> int:
     except (OSError, json.JSONDecodeError) as exc:
         notes.append(f"没生成电性能报告：{exc}")
 
-    # ---- 判定（DFM + 决策 + 成本）：缺能力时拒答，不给「部分结论」 ----
-    try:
-        a = pl.analyze(case_dir, lam=args.lam, waiver_path=waiver_path,
-                       use_waivers=not args.no_waiver,
-                       labor_rate_cny_h=args.labor_rate, quantity=args.quantity)
-    except pl.DfmUnavailable as exc:
-        summary = [
-            "# FabLoop 扫描摘要",
-            "",
-            f"- 案例：`{case_dir.name}`",
-            "- 结论：**拒绝给出**（官方 DFM 未执行，不冒充通过）",
-            f"- 原因：{exc}",
-            "",
-            "## 已产出",
-            "",
-            "- `report.md` / `report.html`：电性能与结构结论不受影响（第 1~9 节）",
-            "",
-            "## 口径",
-            "",
-            "没有官方判定时，「放不放行」这句话不给。这就是退出码 3 的含义。",
-        ]
-        (out_dir / "summary.md").write_text("\n".join(summary) + "\n", encoding="utf-8")
-        print(f"拒绝出结论：{exc}", file=sys.stderr)
-        for label, p in written:
-            print(f"[{label}] {p}", file=sys.stderr)
-        print(f"[摘要] {out_dir / 'summary.md'}", file=sys.stderr)
-        return EXIT_DFM_UNAVAILABLE
-    except FileNotFoundError as exc:
-        print(f"错误：{exc}", file=sys.stderr)
-        return EXIT_USAGE
-
-    g = pl.gate(a, args.gate, strict_waivers=args.strict_waivers)
-
-    board_uri = f"{a.case}.eprj3"
-    payload = emit.to_dict(a, gate_result=g, board_uri=board_uri)
-    payload["gate"]["level"] = args.gate
-    payload["tool"]["version"] = VERSION
-    (out_dir / "verdict.json").write_text(
-        json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    written.append(("判定（与 check --format json 同源）", out_dir / "verdict.json"))
-
-    # ---- 一页纸：用同一个 Analysis 渲染，不重算 ----
-    from tools import onepager as op
-    (out_dir / "onepager.html").write_text(op.render(a), encoding="utf-8")
-    written.append(("一页结论单", out_dir / "onepager.html"))
-
-    # ---- 二维器件干涉：只在有载荷时跑，没有就说没有 ----
-    # 几何同源：只有载荷就是本案例的 components.json 时，才用本案例的孔位与板框。
-    # 用户手动 --payload 指向别的板时，坐标原点不同，套本案例板框会把所有器件判成出界。
+    # ---- 二维器件干涉：不依赖官方 DFM，所以放在判定之前 ----
+    # 标准构建（官方引擎不可用）上，用户仍应拿到「电性能 + 干涉」，只是拿不到放行结论。
+    # 几何同源：只有载荷就是本案例的 components.json 时，才用本案例的孔位与板框；
+    # 手动 --payload 指向别的板时坐标原点不同，套本案例板框会把所有器件判成出界。
     asm_doc = None
     payload_path = Path(args.payload) if args.payload else (case_dir / "components.json")
     same_board = args.payload is None
@@ -350,6 +305,56 @@ def cmd_scan(args: argparse.Namespace) -> int:
             written.append(("二维器件干涉", out_dir / "assembly.json"))
     else:
         notes.append("没有 components.json，二维器件干涉未做（不是「没有干涉」）")
+
+    # ---- 判定（DFM + 决策 + 成本）：缺能力时拒答，不给「部分结论」 ----
+    try:
+        a = pl.analyze(case_dir, lam=args.lam, waiver_path=waiver_path,
+                       use_waivers=not args.no_waiver,
+                       labor_rate_cny_h=args.labor_rate, quantity=args.quantity)
+    except pl.DfmUnavailable as exc:
+        summary = [
+            "# FabLoop 扫描摘要",
+            "",
+            f"- 案例：`{case_dir.name}`",
+            "- 结论：**拒绝给出**（官方 DFM 未执行，不冒充通过）",
+            f"- 原因：{exc}",
+            "",
+            "## 已产出",
+            "",
+            "- `report.md` / `report.html`：电性能与结构结论不受影响（第 1~9 节）",
+        ]
+        if asm_doc is not None:
+            summary.append(f"- `assembly.json`：二维器件干涉 "
+                           f"{len(asm_doc['boxes'])} 个器件、"
+                           f"{len(asm_doc['conflicts'])} 处疑似（**不含三维高度干涉**）")
+        if notes:
+            summary += ["", "## 未做或跳过", ""] + [f"- {n}" for n in notes]
+        summary += ["", "## 口径", "",
+                    "没有官方判定时，「放不放行」这句话不给。这就是退出码 3 的含义。"]
+        (out_dir / "summary.md").write_text("\n".join(summary) + "\n", encoding="utf-8")
+        print(f"拒绝出结论：{exc}", file=sys.stderr)
+        for label, p in written:
+            print(f"[{label}] {p}", file=sys.stderr)
+        print(f"[摘要] {out_dir / 'summary.md'}", file=sys.stderr)
+        return EXIT_DFM_UNAVAILABLE
+    except FileNotFoundError as exc:
+        print(f"错误：{exc}", file=sys.stderr)
+        return EXIT_USAGE
+
+    g = pl.gate(a, args.gate, strict_waivers=args.strict_waivers)
+
+    board_uri = f"{a.case}.eprj3"
+    payload = emit.to_dict(a, gate_result=g, board_uri=board_uri)
+    payload["gate"]["level"] = args.gate
+    payload["tool"]["version"] = VERSION
+    (out_dir / "verdict.json").write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    written.append(("判定（与 check --format json 同源）", out_dir / "verdict.json"))
+
+    # ---- 一页纸：用同一个 Analysis 渲染，不重算 ----
+    from tools import onepager as op
+    (out_dir / "onepager.html").write_text(op.render(a), encoding="utf-8")
+    written.append(("一页结论单", out_dir / "onepager.html"))
 
     v = a.verdict
     size = list(a.board.get("size_mm") or [0, 0]) + [0, 0]

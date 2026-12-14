@@ -125,12 +125,12 @@ N12 环宽阈值 0.020 mm 配 ±0.015 mm 的显微镜，TUR = 1.33 —— 表里
 一条 `python tools/cli.py scan <case>` 出全套产物：判定（`verdict.json`）、电性能与结构报告
 （`report.md/html`）、一页结论单（`onepager.html`）、扫描摘要（`summary.md`）；
 有器件载荷时再加二维干涉（焊盘包络互压/压孔/出界，明确不含三维）。
-508 项测试全绿，CI 在 `main` 上跑 3.12 / 3.13 双版本测试（覆盖率 ≥ 88%）+ 生成 SARIF + 棘轮门禁（只拦新增严重项）
+509 项测试全绿，CI 在 `main` 上跑 3.12 / 3.13 双版本测试（覆盖率 ≥ 88%）+ 生成 SARIF + 棘轮门禁（只拦新增严重项）
 + 复现校验（8 个案例逐个对 `expected.json`）+ 合规检查（无第三方二进制）。
 复现校验里有个细节值得说：`exit 3` 不是失败，是「官方 DFM 在本机不可执行，拒绝放行」——
 它必须**不产出报告**且原因码可复现，才算跑通。把「没测到」当「没问题」，是这类工具最容易犯的错。
 
-正在做的：A/B 两块板已出 Gerber，唯一差异是 N12 盘径 0.508 → 0.5588 mm（20 → 22 mil），
+正在做的：A/B 两块板已出 Gerber，唯一差异是 N12 盘径 0.509 → 0.5588 mm（20 → 22 mil），
 `tools/verify_gerber.py` 对两包做文件级比对，结论是「实际绘制恰好 1 处变更」——
 单一变量不是口头声明，是被逐字节证明的（未使用的孔径定义会被剔除，否则会出现假差异）。
 流程是「上传板厂下单页 → 抄 DFM 原文 → 三方对照判定」，
@@ -145,7 +145,7 @@ N12 环宽阈值 0.020 mm 配 ±0.015 mm 的显微镜，TUR = 1.33 —— 表里
 git clone https://github.com/Benben-111X/FabLoop.git && cd FabLoop
 python -m pip install -r requirements.txt pytest
 python tools/check_env.py
-python -m pytest tests/ -q                                  # 508 项，约 25 秒
+python -m pytest tests/ -q                                  # 509 项，约 25 秒
 python tools/cli.py check cases/demo_3ph_motor --gate serious --brief
 python tools/cli.py scan  cases/demo_3ph_motor --out out/scan   # 一条命令出全套产物
 python tools/bench.py plan --case cases/ab_asis             # 该量什么、量具够不够格
