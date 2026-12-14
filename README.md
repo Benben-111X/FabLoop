@@ -25,7 +25,7 @@
 | 我凭什么信它 | 三处「故意改坏输入」，它每次都报警；改坏基准、改坏下单包也一样 | [docs/VERIFY.md](docs/VERIFY.md) |
 | 有没有在吹牛 | 平台已有的能力全部标注「官方」，创新点只有双账本与闭环 | [第零节](#零先读这一节我们不重写检测) |
 | 验收表填了几分 | 10 条里 6 条现在就能当场复算，2 条**验证手段不存在**，2 条**该做没做**——逐条写了证据与补法 | [docs/PLAN.md](docs/PLAN.md#验收状态2026-12-14-核对) |
-| 怎么最快看到结果 | 双击 `verify.cmd`，11 项自动检查，看完 `ALL PASSED` 即可 | [第七节](#七快速开始5-分钟不需要板子) |
+| 怎么最快看到结果 | 双击 `verify.cmd`，13 项自动检查，看完 `ALL PASSED` 即可 | [第七节](#七快速开始5-分钟不需要板子) |
 | AI 到底在哪 | 模型只做两件事：把中文需求翻成工具调用、把结果讲成人话；**判定与金额一行都不经过它** | [第八节](#八ai-agent-层模型做什么不做什么) |
 | 怎么复现模型那段 | 无 Key：`python -m agent.cli demo`；有 Key：`run --record` 再 `replay` | [docs/MODEL_INTEGRATION.md](docs/MODEL_INTEGRATION.md) |
 | 它不能做什么 | 不自动重布线、不重写 DFM 规则、不做外壳干涉、本轮不打板实测 | [第二节](#二能力边界主动划死不做的事明确写出来) |
@@ -438,7 +438,7 @@ FabLoop/
 │   ├── CODEOWNERS           门禁文件（豁免/基线/档位表）需 owner 复核
 │   └── dependabot.yml       依赖与 Actions 的周更 PR（不自动合并）
 ├── fabiloop.cmd             CLI 包装：等价于 python tools\cli.py，同样先探活 Python
-├── verify.cmd               Windows 双击自检：11 项、三关，输出 ALL PASSED
+├── verify.cmd               Windows 双击自检：13 项、三关，输出 ALL PASSED
 ├── tests/                   508 项校验，全部对业界对照表核过
 ├── data/
 │   ├── process_tiers.json   工艺档位能力与成本参数（每项标来源与估算性质）
@@ -482,7 +482,7 @@ FabLoop/
 ## 七、快速开始（5 分钟，不需要板子）
 
 **不想敲命令？** 装好 Python 后，双击仓库根目录的 `verify.cmd`。
-它会自己跑完 11 项检查（能不能跑起来 / 结论是不是算出来的 / Gerber 文件对不对），
+它会自己跑完 13 项检查（能不能跑起来 / 结论是不是算出来的 / Gerber 文件对不对），
 逐项打印 `[PASS]` 或 `[FAIL]`，最后给一句总结。第 2 关会临时改动 3 个文件，
 跑完自动还原，可反复运行。
 

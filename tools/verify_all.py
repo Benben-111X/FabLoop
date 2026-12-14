@@ -98,6 +98,22 @@ def main() -> int:
     detail = next((ln.strip() for ln in out.splitlines() if "89/100" in ln), out[-300:])
     record("判定结果与预期一致（有条件可投产 89/100 B）", ok, detail)
 
+    scan_out = ROOT / "tests" / "out" / "verify_scan"
+    code, out = run(["tools/cli.py", "scan", "cases/demo_3ph_motor",
+                     "--out", str(scan_out)])
+    need = ("verdict.json", "report.md", "report.html", "onepager.html", "summary.md")
+    missing = [n for n in need if not (scan_out / n).exists()]
+    record("一键扫描产出全套文件（判定/报告/一页纸/摘要）",
+           code == 0 and not missing,
+           ("缺：" + "、".join(missing)) if missing else "5 个产物齐全")
+
+    code, out = run(["tools/assembly.py", "--payload",
+                     "tests/data/components_555_raw.json",
+                     "--out", str(ROOT / "tests" / "out" / "verify_asm")])
+    record("二维器件干涉能算（并按实际写明不含三维）",
+           code == 0 and "11 个器件" in out and "三维" in out,
+           next((ln.strip() for ln in out.splitlines() if "个器件" in ln), out[-200:]))
+
     # ---------------- 第 2 关 ----------------
     print("第 2 关  结论是算出来的吗（故意改坏输入，看它报不报警）")
     print("-" * 66)

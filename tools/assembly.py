@@ -141,6 +141,8 @@ def main() -> int:
               f"{len(doc['conflicts'])} 处疑似")
         for c in doc["conflicts"]:
             print(f"  ! {c['kind']}  {c['detail']}")
+        # 边界必须打在终端上：只看这一屏的人不该以为三维也查过了
+        print("  边界：只算焊盘包络，不含三维高度/外壳干涉")
         for w in doc["warnings"]:
             print(f"  [提醒] {w}")
         print(f"[ok] {path}")

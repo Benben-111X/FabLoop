@@ -131,7 +131,7 @@ python -m pytest tests/ -q
 # 3. 复现校验 8/8
 python tools/replay.py
 
-# 4. 一键自检 11 项
+# 4. 一键自检 13 项
 python tools/verify_all.py
 
 # 5. Agent 离线链路
